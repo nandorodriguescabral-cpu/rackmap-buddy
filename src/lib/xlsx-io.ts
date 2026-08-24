@@ -141,40 +141,52 @@ export async function patchWorkbook(
   let xml = (await zip.file(path)!.async("string")) as string;
 
   const targetColIdx = colIndexFromRef(codigoColLetter + "1");
+  // some producers namespace every tag (<x:c ...>); detect and reuse the prefix
+  const prefix = /<(\w+:)?worksheet/.exec(xml)?.[1] ?? "";
+  const P = prefix.replace(":", "\\:");
+  const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const keepAttrs = (attrs: string) =>
+    attrs
+      .replace(/\s*\bt="[^"]*"/g, "")
+      .replace(/\s*\br="[^"]*"/g, "")
+      .trim();
 
   for (const change of changes) {
     const ref = `${codigoColLetter}${change.sheetRow}`;
-    const cellRe = new RegExp(`<c r="${ref}"([^>]*?)(\\/>|>[\\s\\S]*?<\\/c>)`);
+    const cellRe = new RegExp(
+      `<${P}c\\b([^>]*\\br="${ref}"[^>]*?)(\\/>|>[\\s\\S]*?<\\/${P}c>)`,
+    );
     const match = xml.match(cellRe);
     const value = change.codigo;
+    const cellFor = (attrs: string) =>
+      value
+        ? `<${prefix}c r="${ref}"${attrs ? " " + attrs : ""} t="inlineStr"><${prefix}is><${prefix}t>${esc(value)}</${prefix}t></${prefix}is></${prefix}c>`
+        : `<${prefix}c r="${ref}"${attrs ? " " + attrs : ""}/>`;
     if (match) {
-      const attrs = (match[1] ?? "").replace(/\s*t="[^"]*"/, "");
-      const replacement = value
-        ? `<c r="${ref}"${attrs} t="inlineStr"><is><t>${value}</t></is></c>`
-        : `<c r="${ref}"${attrs}/>`;
-      xml = xml.replace(cellRe, replacement);
+      xml = xml.replace(cellRe, cellFor(keepAttrs(match[1] ?? "")));
       continue;
     }
     if (!value) continue;
     // cell does not exist yet: insert it inside its row, in column order
-    const rowRe = new RegExp(`(<row r="${change.sheetRow}"[^>]*>)([\\s\\S]*?)(<\\/row>)`);
+    const rowRe = new RegExp(`(<${P}row\\b[^>]*\\br="${change.sheetRow}"[^>]*>)([\\s\\S]*?)(<\\/${P}row>)`);
     const rowMatch = xml.match(rowRe);
-    const newCell = `<c r="${ref}" t="inlineStr"><is><t>${value}</t></is></c>`;
+    const newCell = cellFor("");
     if (rowMatch) {
       const rowInner = rowMatch[2] ?? "";
-      const cells = [...rowInner.matchAll(/<c r="([A-Z]+\d+)"[\s\S]*?(?:\/>|<\/c>)/g)];
+      const cells = [
+        ...rowInner.matchAll(new RegExp(`<${P}c\\b[^>]*\\br="([A-Z]+\\d+)"[\\s\\S]*?(?:\\/>|<\\/${P}c>)`, "g")),
+      ];
       const after = cells.filter((c) => colIndexFromRef(c[1]!) < targetColIdx).pop();
-      const inner = after
-        ? rowInner.replace(after[0], after[0] + newCell)
-        : newCell + rowInner;
+      const inner = after ? rowInner.replace(after[0], after[0] + newCell) : newCell + rowInner;
       xml = xml.replace(rowRe, `$1${inner}$3`);
     } else {
-      const emptyRowRe = new RegExp(`<row r="${change.sheetRow}"([^>]*)\\/>`);
+      const emptyRowRe = new RegExp(`<${P}row\\b([^>]*\\br="${change.sheetRow}"[^>]*)\\/>`);
       if (emptyRowRe.test(xml)) {
-        xml = xml.replace(emptyRowRe, `<row r="${change.sheetRow}"$1>${newCell}</row>`);
+        xml = xml.replace(emptyRowRe, `<${prefix}row$1>${newCell}</${prefix}row>`);
       }
     }
   }
+
 
   zip.file(path, xml);
   return zip.generateAsync({
