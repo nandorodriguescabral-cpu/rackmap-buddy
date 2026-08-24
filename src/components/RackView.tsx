@@ -1,0 +1,286 @@
+import { useEffect, useRef, useState } from "react";
+import { Trash2, Check, AlertTriangle } from "lucide-react";
+import { toast } from "sonner";
+import type { Rack } from "@/lib/store";
+import { useApp } from "@/lib/store";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+
+type Props = {
+  rack: Rack;
+  edicao: boolean;
+  posSelecionada: string | null;
+  destaque?: string | null | undefined;
+  onSelecionar: (id: string | null) => void;
+  onAvancar: (id: string) => void;
+};
+
+export function RackView({ rack, edicao, posSelecionada, destaque, onSelecionar, onAvancar }: Props) {
+  const definirCodigo = useApp((s) => s.definirCodigo);
+  const limparPosicao = useApp((s) => s.limparPosicao);
+  const limparRack = useApp((s) => s.limparRack);
+  const alteracoes = useApp((s) => s.alteracoes);
+  const produtos = useApp((s) => s.produtos);
+  const alteradas = new Set(alteracoes.flatMap((a) => [a.de, a.para].filter(Boolean) as string[]));
+
+  return (
+    <section className="rounded-xl border border-border bg-card">
+      <header className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
+        <div>
+          <h2 className="text-sm font-semibold tracking-wide uppercase">Rack {rack.rack}</h2>
+          <p className="text-[11px] text-muted-foreground">
+            {rack.posicoes.filter((p) => p.codigo).length}/{rack.posicoes.length} ocupadas
+          </p>
+        </div>
+        {edicao && (
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="ghost" size="sm" className="text-destructive">
+                <Trash2 className="size-4" /> Limpar rack
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Limpar todos os endereçamentos deste rack?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Os produtos continuam na base, apenas os endereços do rack {rack.rack} serão removidos.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={() => {
+                    limparRack(rack.rack);
+                    toast.success(`Rack ${rack.rack} limpo`);
+                  }}
+                >
+                  Limpar rack
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
+      </header>
+
+      <div className="p-2">
+        <div
+          className="grid gap-1.5"
+          style={{ gridTemplateColumns: `1.4rem repeat(${rack.colunas.length}, minmax(0,1fr))` }}
+        >
+          <span />
+          {rack.colunas.map((c) => (
+            <span key={c} className="pb-1 text-center text-[11px] font-semibold text-muted-foreground">
+              {c}
+            </span>
+          ))}
+          {rack.linhas.map((l) => (
+            <FragmentRow
+              key={l}
+              linha={l}
+              rack={rack}
+              edicao={edicao}
+              posSelecionada={posSelecionada}
+              destaque={destaque}
+              alteradas={alteradas}
+              produtos={produtos}
+              onSelecionar={onSelecionar}
+              onAvancar={onAvancar}
+              definirCodigo={definirCodigo}
+              limparPosicao={limparPosicao}
+            />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function FragmentRow({
+  linha,
+  rack,
+  edicao,
+  posSelecionada,
+  destaque,
+  alteradas,
+  produtos,
+  onSelecionar,
+  onAvancar,
+  definirCodigo,
+  limparPosicao,
+}: {
+  linha: string;
+  rack: Rack;
+  edicao: boolean;
+  posSelecionada: string | null;
+  destaque?: string | null | undefined;
+  alteradas: Set<string>;
+  produtos: { codigo: string; descricao: string }[];
+  onSelecionar: (id: string | null) => void;
+  onAvancar: (id: string) => void;
+  definirCodigo: (id: string, codigo: string) => { ok: boolean; msg?: string };
+  limparPosicao: (id: string) => void;
+}) {
+  return (
+    <>
+      <span className="flex items-center justify-center text-[11px] font-semibold text-muted-foreground">
+        {linha}
+      </span>
+      {rack.colunas.map((c) => {
+        const pos = rack.posicoes.find((p) => p.linha === linha && p.coluna === c);
+        if (!pos) return <div key={c} className="rounded-md border border-dashed border-border/50" />;
+        return (
+          <Celula
+            key={c}
+            id={pos.id}
+            codigo={pos.codigo}
+            descricao={produtos.find((p) => p.codigo === pos.codigo)?.descricao ?? ""}
+            edicao={edicao}
+            selecionada={posSelecionada === pos.id}
+            destacada={destaque === pos.id}
+            alterada={alteradas.has(pos.id)}
+            onSelecionar={onSelecionar}
+            onAvancar={onAvancar}
+            definirCodigo={definirCodigo}
+            limparPosicao={limparPosicao}
+          />
+        );
+      })}
+    </>
+  );
+}
+
+function Celula({
+  id,
+  codigo,
+  descricao,
+  edicao,
+  selecionada,
+  destacada,
+  alterada,
+  onSelecionar,
+  onAvancar,
+  definirCodigo,
+  limparPosicao,
+}: {
+  id: string;
+  codigo: string | null;
+  descricao: string;
+  edicao: boolean;
+  selecionada: boolean;
+  destacada: boolean;
+  alterada: boolean;
+  onSelecionar: (id: string | null) => void;
+  onAvancar: (id: string) => void;
+  definirCodigo: (id: string, codigo: string) => { ok: boolean; msg?: string };
+  limparPosicao: (id: string) => void;
+}) {
+  const [valor, setValor] = useState("");
+  const [erro, setErro] = useState(false);
+  const ref = useRef<HTMLInputElement>(null);
+  const editando = edicao && selecionada;
+
+  useEffect(() => {
+    if (editando) {
+      setValor("");
+      setErro(false);
+      ref.current?.focus();
+      ref.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  }, [editando]);
+
+  const digitar = (v: string) => {
+    const limpo = v.replace(/\D/g, "").slice(0, 5);
+    setValor(limpo);
+    setErro(false);
+    if (limpo.length === 5) {
+      const r = definirCodigo(id, limpo);
+      if (r.ok) {
+        onAvancar(id);
+      } else {
+        setErro(true);
+        setValor("");
+        toast.error(r.msg ?? "Código inválido");
+      }
+    }
+  };
+
+  if (editando) {
+    return (
+      <div
+        className={cn(
+          "relative rounded-md border-2 bg-background p-1",
+          erro ? "border-destructive" : "border-primary",
+        )}
+      >
+        <input
+          ref={ref}
+          value={valor}
+          onChange={(e) => digitar(e.target.value)}
+          onBlur={() => onSelecionar(null)}
+          inputMode="numeric"
+          pattern="\d*"
+          maxLength={5}
+          placeholder={codigo ?? "-----"}
+          className="w-full bg-transparent text-center font-mono text-base font-bold tracking-widest text-foreground outline-none placeholder:text-muted-foreground/60"
+        />
+        <div className="flex items-center justify-between px-0.5">
+          <span className="text-[9px] text-muted-foreground">{id}</span>
+          {codigo && (
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                limparPosicao(id);
+                setValor("");
+              }}
+              className="text-[9px] font-semibold text-destructive uppercase"
+            >
+              limpar
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => onSelecionar(edicao ? id : selecionada ? null : id)}
+      className={cn(
+        "min-h-16 rounded-md border p-1 text-left transition-colors",
+        codigo ? "border-border bg-secondary" : "border-dashed border-border bg-background/40",
+        alterada && "border-primary/70 ring-1 ring-primary/40",
+        destacada && "border-accent ring-2 ring-accent",
+      )}
+    >
+      <div className="flex items-center justify-between">
+        <span className="text-[9px] text-muted-foreground">{id}</span>
+        {alterada && <Check className="size-3 text-primary" />}
+      </div>
+      {codigo ? (
+        <>
+          <p className="font-mono text-sm leading-tight font-bold tracking-wider">{codigo}</p>
+          <p className="line-clamp-2 text-[10px] leading-tight text-muted-foreground">
+            {descricao || "Produto"}
+          </p>
+        </>
+      ) : (
+        <p className="mt-1 flex items-center gap-1 text-[10px] font-medium text-muted-foreground uppercase">
+          <AlertTriangle className="size-3" /> vazio
+        </p>
+      )}
+    </button>
+  );
+}

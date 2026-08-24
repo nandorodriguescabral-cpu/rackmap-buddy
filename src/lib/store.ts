@@ -1,0 +1,281 @@
+import { create } from "zustand";
+import { get as idbGet, set as idbSet } from "idb-keyval";
+import type { Alteracao, BaseData, Position, Produto, Versao } from "./types";
+import { nomeArquivoExportado, parseWorkbook, patchWorkbook } from "./xlsx-io";
+
+const K_BASE = "end.base";
+const K_ALT = "end.alteracoes";
+const K_VER = "end.versoes";
+const K_FILE = "end.original";
+const K_CFG = "end.config";
+
+export type Config = {
+  /** aceita códigos que não existem na base */
+  permitirCodigosNovos: boolean;
+  /** rótulo do indicador principal */
+  rotuloIndicador: string;
+};
+
+const configPadrao: Config = { permitirCodigosNovos: false, rotuloIndicador: "Posições ocupadas" };
+
+export const RACKS_PADRAO = 50;
+const colunasPadrao = (rack: number) => (rack === 30 || rack === 32 ? ["A", "B", "C", "D"] : ["A", "B", "C"]);
+
+function layoutPadrao(): Position[] {
+  const out: Position[] = [];
+  for (let rack = 1; rack <= RACKS_PADRAO; rack++)
+    for (let l = 1; l <= 6; l++)
+      for (const c of colunasPadrao(rack))
+        out.push({
+          id: `${rack}-${l}-${c}`,
+          rack,
+          linha: String(l),
+          coluna: c,
+          estacao: "",
+          sheetRow: 0,
+          codigo: null,
+        });
+  return out;
+}
+
+export type Rack = { rack: number; linhas: string[]; colunas: string[]; posicoes: Position[] };
+
+type State = {
+  pronto: boolean;
+  base: BaseData | null;
+  posicoes: Position[];
+  produtos: Produto[];
+  alteracoes: Alteracao[];
+  versoes: Versao[];
+  config: Config;
+  posSelecionada: string | null;
+  carregar: () => Promise<void>;
+  importar: (file: File) => Promise<void>;
+  setSelecionada: (id: string | null) => void;
+  definirCodigo: (posId: string, codigo: string) => { ok: boolean; msg?: string };
+  limparPosicao: (posId: string) => void;
+  limparRack: (rack: number) => void;
+  desfazer: () => void;
+  exportar: () => Promise<{ nome: string; url: string } | null>;
+  setConfig: (c: Partial<Config>) => void;
+};
+
+const persistir = async (s: Pick<State, "base" | "posicoes" | "produtos" | "alteracoes" | "versoes" | "config">) => {
+  await Promise.all([
+    idbSet(K_BASE, { base: s.base, posicoes: s.posicoes, produtos: s.produtos }),
+    idbSet(K_ALT, s.alteracoes),
+    idbSet(K_VER, s.versoes),
+    idbSet(K_CFG, s.config),
+  ]);
+};
+
+const agora = () => new Date().toISOString();
+const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+
+export const useApp = create<State>((set, get) => ({
+  pronto: false,
+  base: null,
+  posicoes: layoutPadrao(),
+  produtos: [],
+  alteracoes: [],
+  versoes: [],
+  config: configPadrao,
+  posSelecionada: null,
+
+  carregar: async () => {
+    const saved = await idbGet<{ base: BaseData | null; posicoes: Position[]; produtos: Produto[] }>(K_BASE);
+    const alteracoes = (await idbGet<Alteracao[]>(K_ALT)) ?? [];
+    const versoes = (await idbGet<Versao[]>(K_VER)) ?? [];
+    const config = { ...configPadrao, ...((await idbGet<Config>(K_CFG)) ?? {}) };
+    set({
+      pronto: true,
+      base: saved?.base ?? null,
+      posicoes: saved?.posicoes?.length ? saved.posicoes : layoutPadrao(),
+      produtos: saved?.produtos ?? [],
+      alteracoes,
+      versoes,
+      config,
+    });
+  },
+
+  importar: async (file: File) => {
+    const buf = await file.arrayBuffer();
+    const base = parseWorkbook(buf, file.name);
+    await idbSet(K_FILE, buf);
+    const state = {
+      base,
+      posicoes: base.posicoes,
+      produtos: base.produtos,
+      alteracoes: [] as Alteracao[],
+      versoes: get().versoes,
+      config: get().config,
+    };
+    set(state);
+    await persistir(state);
+  },
+
+  setSelecionada: (id) => set({ posSelecionada: id }),
+
+  definirCodigo: (posId, codigo) => {
+    const s = get();
+    if (!/^\d{5}$/.test(codigo)) return { ok: false, msg: "O código deve ter 5 dígitos." };
+    const existe = s.produtos.some((p) => p.codigo === codigo);
+    if (!existe && !s.config.permitirCodigosNovos)
+      return { ok: false, msg: "Código não encontrado na base." };
+
+    const anterior = s.posicoes.find((p) => p.codigo === codigo && p.id !== posId) ?? null;
+    const destinoAtual = s.posicoes.find((p) => p.id === posId);
+    if (destinoAtual?.codigo === codigo) return { ok: true };
+
+    const novasPos = s.posicoes.map((p) => {
+      if (p.id === posId) return { ...p, codigo };
+      if (anterior && p.id === anterior.id) return { ...p, codigo: null };
+      return p;
+    });
+    const novasAlt: Alteracao[] = [...s.alteracoes];
+    // se a posição de destino estava ocupada por outro código, ele fica sem endereço
+    if (destinoAtual?.codigo && destinoAtual.codigo !== codigo)
+      novasAlt.push({ id: uid(), codigo: destinoAtual.codigo, de: posId, para: null, dataHora: agora() });
+    novasAlt.push({ id: uid(), codigo, de: anterior?.id ?? null, para: posId, dataHora: agora() });
+
+    const produtos = existe
+      ? s.produtos.map((p) => (p.codigo === codigo ? { ...p, posicaoId: posId } : p))
+      : [...s.produtos, { codigo, descricao: "", posicaoId: posId }];
+
+    const next = { ...s, posicoes: novasPos, alteracoes: novasAlt, produtos };
+    set({ posicoes: novasPos, alteracoes: novasAlt, produtos });
+    void persistir(next);
+    return { ok: true };
+  },
+
+  limparPosicao: (posId) => {
+    const s = get();
+    const pos = s.posicoes.find((p) => p.id === posId);
+    if (!pos?.codigo) return;
+    const posicoes = s.posicoes.map((p) => (p.id === posId ? { ...p, codigo: null } : p));
+    const alteracoes = [
+      ...s.alteracoes,
+      { id: uid(), codigo: pos.codigo, de: posId, para: null, dataHora: agora() },
+    ];
+    set({ posicoes, alteracoes });
+    void persistir({ ...s, posicoes, alteracoes });
+  },
+
+  limparRack: (rack) => {
+    const s = get();
+    const alvos = s.posicoes.filter((p) => p.rack === rack && p.codigo);
+    if (!alvos.length) return;
+    const posicoes = s.posicoes.map((p) => (p.rack === rack ? { ...p, codigo: null } : p));
+    const alteracoes = [
+      ...s.alteracoes,
+      ...alvos.map((p) => ({ id: uid(), codigo: p.codigo!, de: p.id, para: null, dataHora: agora() })),
+    ];
+    set({ posicoes, alteracoes });
+    void persistir({ ...s, posicoes, alteracoes });
+  },
+
+  desfazer: () => {
+    const s = get();
+    const ultima = s.alteracoes[s.alteracoes.length - 1];
+    if (!ultima) return;
+    const posicoes = s.posicoes.map((p) => {
+      if (ultima.para && p.id === ultima.para && p.codigo === ultima.codigo) return { ...p, codigo: null };
+      if (ultima.de && p.id === ultima.de) return { ...p, codigo: ultima.codigo };
+      return p;
+    });
+    const alteracoes = s.alteracoes.slice(0, -1);
+    set({ posicoes, alteracoes });
+    void persistir({ ...s, posicoes, alteracoes });
+  },
+
+  exportar: async () => {
+    const s = get();
+    if (!s.base) return null;
+    const buf = await idbGet<ArrayBuffer>(K_FILE);
+    if (!buf) return null;
+    const changes = s.posicoes
+      .filter((p) => p.sheetRow > 0)
+      .map((p) => ({ sheetRow: p.sheetRow, codigo: p.codigo }));
+    const blob = await patchWorkbook(buf, s.base.sheetName, s.base.codigoColLetter, changes);
+    const nome = nomeArquivoExportado(s.base.nomeArquivoOriginal);
+    const versao: Versao = {
+      id: uid(),
+      numero: s.versoes.length + 1,
+      dataHora: agora(),
+      nomeArquivo: nome,
+      quantidadeAlteracoes: s.alteracoes.length,
+      alteracoes: s.alteracoes,
+    };
+    const versoes = [versao, ...s.versoes];
+    set({ versoes, alteracoes: [] });
+    await persistir({ ...s, versoes, alteracoes: [] });
+    return { nome, url: URL.createObjectURL(blob) };
+  },
+
+  setConfig: (c) => {
+    const s = get();
+    const config = { ...s.config, ...c };
+    set({ config });
+    void persistir({ ...s, config });
+  },
+}));
+
+export function agruparRacks(posicoes: Position[]): Rack[] {
+  const map = new Map<number, Position[]>();
+  for (const p of posicoes) {
+    const arr = map.get(p.rack) ?? [];
+    arr.push(p);
+    map.set(p.rack, arr);
+  }
+  const ordenar = (a: string, b: string) => {
+    const na = Number(a);
+    const nb = Number(b);
+    if (!Number.isNaN(na) && !Number.isNaN(nb)) return na - nb;
+    return a.localeCompare(b);
+  };
+  return [...map.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([rack, ps]) => ({
+      rack,
+      linhas: [...new Set(ps.map((p) => p.linha))].sort(ordenar),
+      colunas: [...new Set(ps.map((p) => p.coluna))].sort(ordenar),
+      posicoes: ps,
+    }));
+}
+
+/** ordem de navegação: linha 1 A→C, linha 2 A→C ... depois próximo rack */
+export function ordemNavegacao(racks: Rack[]): string[] {
+  const ids: string[] = [];
+  for (const r of racks)
+    for (const l of r.linhas)
+      for (const c of r.colunas) {
+        const p = r.posicoes.find((x) => x.linha === l && x.coluna === c);
+        if (p) ids.push(p.id);
+      }
+  return ids;
+}
+
+const normalizar = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+
+export function pesquisar(
+  termo: string,
+  produtos: Produto[],
+  posicoes: Position[],
+): { produto: Produto; posicao: Position | null }[] {
+  const t = normalizar(termo);
+  const porCodigo = new Map(posicoes.filter((p) => p.codigo).map((p) => [p.codigo!, p]));
+  const lista = produtos.map((p) => ({ produto: p, posicao: porCodigo.get(p.codigo) ?? null }));
+  if (!t) return lista;
+  const tokens = t.split(/\s+/);
+  return lista.filter(({ produto, posicao }) => {
+    const alvo = normalizar(
+      `${produto.codigo} ${produto.descricao} ${posicao ? `rack ${posicao.rack} ${posicao.id}` : "sem endereco"}`,
+    );
+    return tokens.every((tk) => alvo.includes(tk));
+  });
+}
