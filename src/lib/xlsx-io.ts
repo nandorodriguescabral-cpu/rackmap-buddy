@@ -15,14 +15,29 @@ const colLetter = (index0: number) => {
   return s;
 };
 
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]/g, "");
+
+/** exact match first, then startsWith, then includes — evita "Linha" casar com "Area Linha Separaçao" */
 const findCol = (header: string[], candidates: string[]) => {
-  const norm = (s: string) =>
-    s
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]/g, "");
-  return header.findIndex((h) => candidates.some((c) => norm(h ?? "").includes(norm(c))));
+  const hs = header.map((h) => norm(h ?? ""));
+  for (const c of candidates.map(norm)) {
+    const exato = hs.indexOf(c);
+    if (exato >= 0) return exato;
+  }
+  for (const c of candidates.map(norm)) {
+    const i = hs.findIndex((h) => h.startsWith(c));
+    if (i >= 0) return i;
+  }
+  for (const c of candidates.map(norm)) {
+    const i = hs.findIndex((h) => h.includes(c));
+    if (i >= 0) return i;
+  }
+  return -1;
 };
 
 /** Reads the workbook into positions + products, keeping the original row numbers. */
@@ -61,13 +76,16 @@ export function parseWorkbook(buffer: ArrayBuffer, fileName: string): BaseData {
     const coluna = clean(row[iColuna]).toUpperCase();
     if (!rack || !linha || !coluna) continue;
     const codigo = clean(row[iCodigo]) || null;
-    const id = `${rack}-${linha}-${coluna}`;
+    const estacao = iEstacao >= 0 ? clean(row[iEstacao]) : "";
+    const label = `${rack}-${linha}-${coluna}`;
+    const id = estacao ? `${estacao}|${label}` : label;
     posicoes.push({
       id,
+      label,
       rack,
       linha,
       coluna,
-      estacao: iEstacao >= 0 ? clean(row[iEstacao]) : "",
+      estacao,
       sheetRow: r + 1,
       codigo,
     });

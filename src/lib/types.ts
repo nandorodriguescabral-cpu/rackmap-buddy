@@ -1,6 +1,8 @@
 export type Position = {
-  /** unique id: rack-linha-coluna */
+  /** unique id: estacao|rack-linha-coluna */
   id: string;
+  /** rótulo curto: rack-linha-coluna */
+  label: string;
   rack: number;
   linha: string;
   coluna: string;
