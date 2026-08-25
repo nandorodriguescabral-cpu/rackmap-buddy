@@ -99,7 +99,7 @@ function Pesquisa() {
                 <span className="font-mono text-base font-bold tracking-wider">{produto.codigo}</span>
                 {posicao ? (
                   <span className="rounded-md bg-secondary px-2 py-0.5 font-mono text-xs font-bold">
-                    {posicao.id}
+                    {posicao.label}
                   </span>
                 ) : (
                   <span className="rounded-md bg-destructive/20 px-2 py-0.5 text-[10px] font-bold text-destructive uppercase">

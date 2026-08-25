@@ -34,7 +34,7 @@ function Mapa() {
   const { modo, pos } = Route.useSearch();
   const { pronto, carregar, posicoes, alteracoes, desfazer, posSelecionada, setSelecionada } = useApp();
   const [edicao, setEdicao] = useState(modo === "edicao");
-  const [rackAtual, setRackAtual] = useState(1);
+  const [rackKey, setRackKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (!pronto) void carregar();
@@ -44,11 +44,17 @@ function Mapa() {
   const ordem = useMemo(() => ordemNavegacao(racks), [racks]);
 
   useEffect(() => {
-    if (pos) setRackAtual(Number(pos.split("-")[0]));
-  }, [pos]);
+    if (pos) {
+      const alvo = posicoes.find((p) => p.id === pos);
+      if (alvo) setRackKey(`${alvo.estacao}||${alvo.rack}`);
+    }
+  }, [pos, posicoes]);
 
-  const rack = racks.find((r) => r.rack === rackAtual) ?? racks[0];
-  const indice = racks.findIndex((r) => r.rack === rack?.rack);
+  const rack = racks.find((r) => r.key === rackKey) ?? racks[0];
+  const indice = racks.findIndex((r) => r.key === rack?.key);
+  const estacoes = [...new Set(racks.map((r) => r.estacao))].filter(Boolean);
+  const estacaoAtual = rack?.estacao ?? "";
+  const racksVisiveis = estacoes.length > 1 ? racks.filter((r) => r.estacao === estacaoAtual) : racks;
 
   const avancar = (id: string) => {
     const i = ordem.indexOf(id);
@@ -57,7 +63,8 @@ function Mapa() {
       setSelecionada(null);
       return;
     }
-    setRackAtual(Number(proximo.split("-")[0]));
+    const alvo = posicoes.find((p) => p.id === proximo);
+    if (alvo) setRackKey(`${alvo.estacao}||${alvo.rack}`);
     setSelecionada(proximo);
   };
 
@@ -98,14 +105,30 @@ function Mapa() {
             <Undo2 className="size-4" /> {alteracoes.length}
           </Button>
         </div>
+        {estacoes.length > 1 && (
+          <div className="mt-2 flex gap-1 overflow-x-auto">
+            {estacoes.map((e) => (
+              <button
+                key={e}
+                onClick={() => setRackKey(racks.find((r) => r.estacao === e)?.key ?? null)}
+                className={cn(
+                  "shrink-0 rounded-full border border-border px-3 py-1 text-xs font-semibold",
+                  e === estacaoAtual ? "border-accent bg-accent text-accent-foreground" : "bg-card",
+                )}
+              >
+                {e}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="mt-2 flex gap-1 overflow-x-auto pb-1">
-          {racks.map((r) => (
+          {racksVisiveis.map((r) => (
             <button
-              key={r.rack}
-              onClick={() => setRackAtual(r.rack)}
+              key={r.key}
+              onClick={() => setRackKey(r.key)}
               className={cn(
                 "min-w-11 shrink-0 rounded-md border border-border px-2 py-1.5 font-mono text-xs font-bold",
-                r.rack === rack?.rack ? "border-primary bg-primary text-primary-foreground" : "bg-card",
+                r.key === rack?.key ? "border-primary bg-primary text-primary-foreground" : "bg-card",
               )}
             >
               {String(r.rack).padStart(2, "0")}
@@ -128,14 +151,14 @@ function Mapa() {
             <Button
               variant="secondary"
               disabled={indice <= 0}
-              onClick={() => setRackAtual(racks[indice - 1]!.rack)}
+              onClick={() => setRackKey(racks[indice - 1]!.key)}
             >
               <ChevronLeft className="size-4" /> Anterior
             </Button>
             <Button
               variant="secondary"
               disabled={indice >= racks.length - 1}
-              onClick={() => setRackAtual(racks[indice + 1]!.rack)}
+              onClick={() => setRackKey(racks[indice + 1]!.key)}
             >
               Próximo <ChevronRight className="size-4" />
             </Button>

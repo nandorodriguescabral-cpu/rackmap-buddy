@@ -38,7 +38,10 @@ export function RackView({ rack, edicao, posSelecionada, destaque, onSelecionar,
     <section className="rounded-xl border border-border bg-card">
       <header className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
         <div>
-          <h2 className="text-sm font-semibold tracking-wide uppercase">Rack {rack.rack}</h2>
+          <h2 className="text-sm font-semibold tracking-wide uppercase">
+            Rack {rack.rack}
+            {rack.estacao ? ` · ${rack.estacao}` : ""}
+          </h2>
           <p className="text-[11px] text-muted-foreground">
             {rack.posicoes.filter((p) => p.codigo).length}/{rack.posicoes.length} ocupadas
           </p>
@@ -143,6 +146,7 @@ function FragmentRow({
           <Celula
             key={c}
             id={pos.id}
+            label={pos.label}
             codigo={pos.codigo}
             descricao={produtos.find((p) => p.codigo === pos.codigo)?.descricao ?? ""}
             edicao={edicao}
@@ -162,6 +166,7 @@ function FragmentRow({
 
 function Celula({
   id,
+  label,
   codigo,
   descricao,
   edicao,
@@ -174,6 +179,7 @@ function Celula({
   limparPosicao,
 }: {
   id: string;
+  label: string;
   codigo: string | null;
   descricao: string;
   edicao: boolean;
@@ -235,7 +241,7 @@ function Celula({
           className="w-full bg-transparent text-center font-mono text-base font-bold tracking-widest text-foreground outline-none placeholder:text-muted-foreground/60"
         />
         <div className="flex items-center justify-between px-0.5">
-          <span className="text-[9px] text-muted-foreground">{id}</span>
+          <span className="text-[9px] text-muted-foreground">{label}</span>
           {codigo && (
             <button
               type="button"
@@ -266,7 +272,7 @@ function Celula({
       )}
     >
       <div className="flex items-center justify-between">
-        <span className="text-[9px] text-muted-foreground">{id}</span>
+        <span className="text-[9px] text-muted-foreground">{label}</span>
         {alterada && <Check className="size-3 text-primary" />}
       </div>
       {codigo ? (
