@@ -28,6 +28,7 @@ function layoutPadrao(): Position[] {
       for (const c of colunasPadrao(rack))
         out.push({
           id: `${rack}-${l}-${c}`,
+          label: `${rack}-${l}-${c}`,
           rack,
           linha: String(l),
           coluna: c,
@@ -38,7 +39,14 @@ function layoutPadrao(): Position[] {
   return out;
 }
 
-export type Rack = { rack: number; linhas: string[]; colunas: string[]; posicoes: Position[] };
+export type Rack = {
+  key: string;
+  rack: number;
+  estacao: string;
+  linhas: string[];
+  colunas: string[];
+  posicoes: Position[];
+};
 
 type State = {
   pronto: boolean;
@@ -221,11 +229,12 @@ export const useApp = create<State>((set, get) => ({
 }));
 
 export function agruparRacks(posicoes: Position[]): Rack[] {
-  const map = new Map<number, Position[]>();
+  const map = new Map<string, Position[]>();
   for (const p of posicoes) {
-    const arr = map.get(p.rack) ?? [];
+    const key = `${p.estacao}||${p.rack}`;
+    const arr = map.get(key) ?? [];
     arr.push(p);
-    map.set(p.rack, arr);
+    map.set(key, arr);
   }
   const ordenar = (a: string, b: string) => {
     const na = Number(a);
@@ -234,13 +243,15 @@ export function agruparRacks(posicoes: Position[]): Rack[] {
     return a.localeCompare(b);
   };
   return [...map.entries()]
-    .sort((a, b) => a[0] - b[0])
-    .map(([rack, ps]) => ({
-      rack,
+    .map(([key, ps]) => ({
+      key,
+      rack: ps[0]!.rack,
+      estacao: ps[0]!.estacao,
       linhas: [...new Set(ps.map((p) => p.linha))].sort(ordenar),
       colunas: [...new Set(ps.map((p) => p.coluna))].sort(ordenar),
       posicoes: ps,
-    }));
+    }))
+    .sort((a, b) => a.estacao.localeCompare(b.estacao) || a.rack - b.rack);
 }
 
 /** ordem de navegação: linha 1 A→C, linha 2 A→C ... depois próximo rack */
@@ -274,7 +285,7 @@ export function pesquisar(
   const tokens = t.split(/\s+/);
   return lista.filter(({ produto, posicao }) => {
     const alvo = normalizar(
-      `${produto.codigo} ${produto.descricao} ${posicao ? `rack ${posicao.rack} ${posicao.id}` : "sem endereco"}`,
+      `${produto.codigo} ${produto.descricao} ${posicao ? `rack ${posicao.rack} ${posicao.label} ${posicao.estacao}` : "sem endereco"}`,
     );
     return tokens.every((tk) => alvo.includes(tk));
   });
