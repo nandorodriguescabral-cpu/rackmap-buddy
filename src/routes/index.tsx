@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
+import { MigracaoNuvem } from "@/components/MigracaoNuvem";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -52,6 +53,9 @@ function Painel() {
     importar,
     desfazer,
     exportar,
+    sincronizando,
+    pendentes,
+    ultimaSync,
   } = useApp();
   const [busca, setBusca] = useState("");
   const [exportando, setExportando] = useState(false);
@@ -109,7 +113,9 @@ function Painel() {
 
   return (
     <AppShell title="Endereçamento">
+      <MigracaoNuvem />
       <form
+
         onSubmit={(e) => {
           e.preventDefault();
           void navigate({ to: "/pesquisa", search: { q: busca } });
@@ -181,7 +187,26 @@ function Painel() {
           A planilha original nunca é sobrescrita: a exportação cria uma cópia e altera apenas as células de
           código.
         </p>
+        <p className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <span
+            className={
+              pendentes > 0
+                ? "size-1.5 rounded-full bg-warning"
+                : ultimaSync
+                  ? "size-1.5 rounded-full bg-success"
+                  : "size-1.5 rounded-full bg-muted-foreground/50"
+            }
+          />
+          {sincronizando
+            ? "Sincronizando com o banco central…"
+            : pendentes > 0
+              ? `${pendentes} alteração(ões) aguardando envio`
+              : ultimaSync
+                ? "Sincronizado com o banco central"
+                : "Somente neste dispositivo"}
+        </p>
       </div>
+
 
       <div className="mt-4 rounded-xl border border-border bg-card p-3">
         <div className="flex items-center justify-between">

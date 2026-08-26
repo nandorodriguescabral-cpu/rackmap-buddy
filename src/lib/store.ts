@@ -2,12 +2,15 @@ import { create } from "zustand";
 import { get as idbGet, set as idbSet } from "idb-keyval";
 import type { Alteracao, BaseData, Position, Produto, Versao } from "./types";
 import { nomeArquivoExportado, parseWorkbook, patchWorkbook } from "./xlsx-io";
+import { K, baixarOriginal, jaMigrado, puxarDaNuvem } from "./cloud";
+import { aoMudarFila, enfileirar, enviarFila, iniciarSync } from "./sync";
+import { supabase } from "@/integrations/supabase/client";
 
-const K_BASE = "end.base";
-const K_ALT = "end.alteracoes";
-const K_VER = "end.versoes";
-const K_FILE = "end.original";
-const K_CFG = "end.config";
+const K_BASE = K.BASE;
+const K_ALT = K.ALT;
+const K_VER = K.VER;
+const K_FILE = K.ORIGINAL;
+const K_CFG = K.CFG;
 
 export type Config = {
   /** aceita códigos que não existem na base */
@@ -57,6 +60,10 @@ type State = {
   versoes: Versao[];
   config: Config;
   posSelecionada: string | null;
+  /** estado da sincronização com o banco central */
+  sincronizando: boolean;
+  pendentes: number;
+  ultimaSync: string | null;
   carregar: () => Promise<void>;
   importar: (file: File) => Promise<void>;
   setSelecionada: (id: string | null) => void;
@@ -66,6 +73,8 @@ type State = {
   desfazer: () => void;
   exportar: () => Promise<{ nome: string; url: string } | null>;
   setConfig: (c: Partial<Config>) => void;
+  /** puxa o estado do banco central e atualiza o cache local */
+  sincronizarDaNuvem: () => Promise<void>;
 };
 
 const persistir = async (s: Pick<State, "base" | "posicoes" | "produtos" | "alteracoes" | "versoes" | "config">) => {
@@ -80,6 +89,30 @@ const persistir = async (s: Pick<State, "base" | "posicoes" | "produtos" | "alte
 const agora = () => new Date().toISOString();
 const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 
+/** Envia à fila de sincronização apenas as posições cujo código mudou. */
+const enfileirarMudancas = (antes: Position[], depois: Position[]) => {
+  const anterior = new Map(antes.map((p) => [p.id, p.codigo]));
+  enfileirar(depois.filter((p) => anterior.get(p.id) !== p.codigo));
+};
+
+
+/** Assina as mudanças do banco para manter os dispositivos em sincronia. */
+let canalAtivo = false;
+function assinarRealtime(aoMudar: () => void) {
+  if (canalAtivo || typeof window === "undefined") return;
+  canalAtivo = true;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  supabase
+    .channel("posicoes-sync")
+    .on("postgres_changes", { event: "*", schema: "public", table: "posicoes" }, () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(aoMudar, 800); // agrupa rajadas de bipagem
+    })
+    .subscribe();
+}
+
+
+
 export const useApp = create<State>((set, get) => ({
   pronto: false,
   base: null,
@@ -89,8 +122,12 @@ export const useApp = create<State>((set, get) => ({
   versoes: [],
   config: configPadrao,
   posSelecionada: null,
+  sincronizando: false,
+  pendentes: 0,
+  ultimaSync: null,
 
   carregar: async () => {
+    // 1. cache local primeiro — o app abre instantaneamente e funciona offline
     const saved = await idbGet<{ base: BaseData | null; posicoes: Position[]; produtos: Produto[] }>(K_BASE);
     const alteracoes = (await idbGet<Alteracao[]>(K_ALT)) ?? [];
     const versoes = (await idbGet<Versao[]>(K_VER)) ?? [];
@@ -104,6 +141,38 @@ export const useApp = create<State>((set, get) => ({
       versoes,
       config,
     });
+
+    // 2. fila offline + sincronização com o banco central
+    iniciarSync();
+    aoMudarFila((n) => set({ pendentes: n }));
+    if (await jaMigrado()) {
+      await enviarFila();
+      await get().sincronizarDaNuvem();
+      assinarRealtime(() => void get().sincronizarDaNuvem());
+    }
+  },
+
+  sincronizarDaNuvem: async () => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) return;
+    set({ sincronizando: true });
+    try {
+      const remoto = await puxarDaNuvem();
+      if (!remoto) return;
+      const s = get();
+      const base: BaseData | null = remoto.base
+        ? {
+            ...(s.base ?? { posicoes: [], produtos: [], importadoEm: new Date().toISOString() }),
+            ...remoto.base,
+          }
+        : s.base;
+      set({ base, posicoes: remoto.posicoes, produtos: remoto.produtos, ultimaSync: new Date().toISOString() });
+      await idbSet(K_BASE, { base, posicoes: remoto.posicoes, produtos: remoto.produtos });
+      if (!(await idbGet<ArrayBuffer>(K_FILE))) await baixarOriginal();
+    } catch {
+      // offline ou banco indisponível: segue com o cache local, sem perder nada
+    } finally {
+      set({ sincronizando: false });
+    }
   },
 
   importar: async (file: File) => {
@@ -153,6 +222,7 @@ export const useApp = create<State>((set, get) => ({
     const next = { ...s, posicoes: novasPos, alteracoes: novasAlt, produtos };
     set({ posicoes: novasPos, alteracoes: novasAlt, produtos });
     void persistir(next);
+    enfileirarMudancas(s.posicoes, novasPos);
     return { ok: true };
   },
 
@@ -167,6 +237,7 @@ export const useApp = create<State>((set, get) => ({
     ];
     set({ posicoes, alteracoes });
     void persistir({ ...s, posicoes, alteracoes });
+    enfileirarMudancas(s.posicoes, posicoes);
   },
 
   limparRack: (rack) => {
@@ -180,6 +251,7 @@ export const useApp = create<State>((set, get) => ({
     ];
     set({ posicoes, alteracoes });
     void persistir({ ...s, posicoes, alteracoes });
+    enfileirarMudancas(s.posicoes, posicoes);
   },
 
   desfazer: () => {
@@ -194,13 +266,17 @@ export const useApp = create<State>((set, get) => ({
     const alteracoes = s.alteracoes.slice(0, -1);
     set({ posicoes, alteracoes });
     void persistir({ ...s, posicoes, alteracoes });
+    enfileirarMudancas(s.posicoes, posicoes);
   },
+
 
   exportar: async () => {
     const s = get();
     if (!s.base) return null;
-    const buf = await idbGet<ArrayBuffer>(K_FILE);
+    // usa o arquivo local; se este dispositivo não tiver, busca o original na nuvem
+    const buf = (await idbGet<ArrayBuffer>(K_FILE)) ?? (await baixarOriginal());
     if (!buf) return null;
+
     const changes = s.posicoes
       .filter((p) => p.sheetRow > 0)
       .map((p) => ({ sheetRow: p.sheetRow, codigo: p.codigo }));
