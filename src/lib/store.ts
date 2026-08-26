@@ -204,13 +204,14 @@ export const useApp = create<State>((set, get) => ({
 
   setSelecionada: (id) => set({ posSelecionada: id }),
 
-  definirCodigo: (posId, codigo) => {
+  definirCodigo: (posId, entrada) => {
     const s = get();
-    const sku = extrairSku(codigo);
-    if (!sku) return { ok: false, msg: "Código inválido." };
-    codigo = sku;
+    // o leitor pode enviar o código completo: guardamos apenas o SKU de 5 dígitos
+    const codigo = extrairSku(entrada);
+    if (!codigo) return { ok: false, msg: "Código inválido." };
     const existe =
       s.produtos.some((p) => p.codigo === codigo) || s.materiais.some((m) => m.sku === codigo);
+
     if (!existe && !s.config.permitirCodigosNovos)
       return { ok: false, msg: "Código não encontrado na base." };
 
