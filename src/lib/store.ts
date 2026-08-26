@@ -89,6 +89,13 @@ const persistir = async (s: Pick<State, "base" | "posicoes" | "produtos" | "alte
 const agora = () => new Date().toISOString();
 const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 
+/** Envia à fila de sincronização apenas as posições cujo código mudou. */
+const enfileirarMudancas = (antes: Position[], depois: Position[]) => {
+  const anterior = new Map(antes.map((p) => [p.id, p.codigo]));
+  enfileirar(depois.filter((p) => anterior.get(p.id) !== p.codigo));
+};
+
+
 /** Assina as mudanças do banco para manter os dispositivos em sincronia. */
 let canalAtivo = false;
 function assinarRealtime(aoMudar: () => void) {
