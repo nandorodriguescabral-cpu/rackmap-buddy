@@ -110,7 +110,10 @@ function PortaPalete() {
     setOcupado(true);
     try {
       const r = await exportarPortaPalete(posicoes);
-      if (!r) return toast.error("Nenhuma planilha original de Porta-Palete na nuvem.");
+      if (!r) {
+        toast.error("Nenhuma planilha original de Porta-Palete na nuvem.");
+        return;
+      }
       const a = document.createElement("a");
       a.href = r.url;
       a.download = r.nome;
@@ -229,7 +232,8 @@ function CardPosicao({
     const sku = extrairSku(bruto);
     if (!sku) {
       somErro();
-      return toast.error("✕ Código inválido");
+      toast.error("✕ Código inválido");
+      return;
     }
     if (pos.itens.some((i) => i.sku === sku)) {
       somAtencao();
@@ -239,7 +243,8 @@ function CardPosicao({
     }
     if (pos.itens.length >= SLOTS) {
       somErro();
-      return toast.error(`✕ Posição cheia (máximo ${SLOTS} SKUs)`);
+      toast.error(`✕ Posição cheia (máximo ${SLOTS} SKUs)`);
+      return;
     }
     somSucesso();
     setNovo("");
