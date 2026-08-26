@@ -49,3 +49,10 @@ export function somErro() {
   tocar(180, 0.22, 0.14, "sawtooth");
   if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate([60, 40, 60]);
 }
+
+/** Aviso: operação concluída, mas com ressalva (SKU já endereçado / realocação). */
+export function somAtencao() {
+  tocar(880, 0.09, 0, "triangle");
+  tocar(660, 0.12, 0.11, "triangle");
+  if (typeof navigator !== "undefined" && navigator.vibrate) navigator.vibrate(90);
+}
