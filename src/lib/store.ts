@@ -98,8 +98,12 @@ export const useApp = create<State>((set, get) => ({
   versoes: [],
   config: configPadrao,
   posSelecionada: null,
+  sincronizando: false,
+  pendentes: 0,
+  ultimaSync: null,
 
   carregar: async () => {
+    // 1. cache local primeiro — o app abre instantaneamente e funciona offline
     const saved = await idbGet<{ base: BaseData | null; posicoes: Position[]; produtos: Produto[] }>(K_BASE);
     const alteracoes = (await idbGet<Alteracao[]>(K_ALT)) ?? [];
     const versoes = (await idbGet<Versao[]>(K_VER)) ?? [];
@@ -113,6 +117,38 @@ export const useApp = create<State>((set, get) => ({
       versoes,
       config,
     });
+
+    // 2. fila offline + sincronização com o banco central
+    iniciarSync();
+    aoMudarFila((n) => set({ pendentes: n }));
+    if (await jaMigrado()) {
+      await enviarFila();
+      await get().sincronizarDaNuvem();
+      assinarRealtime(() => void get().sincronizarDaNuvem());
+    }
+  },
+
+  sincronizarDaNuvem: async () => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) return;
+    set({ sincronizando: true });
+    try {
+      const remoto = await puxarDaNuvem();
+      if (!remoto) return;
+      const s = get();
+      const base: BaseData | null = remoto.base
+        ? {
+            ...(s.base ?? { posicoes: [], produtos: [], importadoEm: new Date().toISOString() }),
+            ...remoto.base,
+          }
+        : s.base;
+      set({ base, posicoes: remoto.posicoes, produtos: remoto.produtos, ultimaSync: new Date().toISOString() });
+      await idbSet(K_BASE, { base, posicoes: remoto.posicoes, produtos: remoto.produtos });
+      if (!(await idbGet<ArrayBuffer>(K_FILE))) await baixarOriginal();
+    } catch {
+      // offline ou banco indisponível: segue com o cache local, sem perder nada
+    } finally {
+      set({ sincronizando: false });
+    }
   },
 
   importar: async (file: File) => {
