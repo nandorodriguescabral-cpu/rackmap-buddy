@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { get as idbGet, set as idbSet } from "idb-keyval";
 import type { Alteracao, BaseData, Position, Produto, Versao } from "./types";
 import { nomeArquivoExportado, parseWorkbook, patchWorkbook } from "./xlsx-io";
-import { K, baixarOriginal, jaMigrado, puxarDaNuvem } from "./cloud";
+import { K, baixarOriginal, puxarDaNuvem } from "./cloud";
 import { aoMudarFila, enfileirar, enviarFila, iniciarSync } from "./sync";
 import { supabase } from "@/integrations/supabase/client";
 import { extrairSku } from "./sku";
