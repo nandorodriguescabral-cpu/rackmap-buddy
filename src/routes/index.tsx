@@ -53,6 +53,9 @@ function Painel() {
     importar,
     desfazer,
     exportar,
+    sincronizando,
+    pendentes,
+    ultimaSync,
   } = useApp();
   const [busca, setBusca] = useState("");
   const [exportando, setExportando] = useState(false);
