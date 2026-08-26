@@ -5,7 +5,6 @@ import {
   FileSpreadsheet,
   Map as MapIcon,
   Pencil,
-  Search,
   History,
   Undo2,
   Share2,
@@ -14,7 +13,6 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { MigracaoNuvem } from "@/components/MigracaoNuvem";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { useApp } from "@/lib/store";
 
@@ -57,7 +55,6 @@ function Painel() {
     pendentes,
     ultimaSync,
   } = useApp();
-  const [busca, setBusca] = useState("");
   const [exportando, setExportando] = useState(false);
   const [arquivo, setArquivo] = useState<{ nome: string; url: string } | null>(null);
   const inputFile = useRef<HTMLInputElement>(null);
