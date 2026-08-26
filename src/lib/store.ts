@@ -266,7 +266,9 @@ export const useApp = create<State>((set, get) => ({
     const alteracoes = s.alteracoes.slice(0, -1);
     set({ posicoes, alteracoes });
     void persistir({ ...s, posicoes, alteracoes });
+    enfileirarMudancas(s.posicoes, posicoes);
   },
+
 
   exportar: async () => {
     const s = get();
