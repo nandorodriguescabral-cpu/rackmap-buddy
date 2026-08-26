@@ -8,27 +8,37 @@ import {
   History,
   Undo2,
   Share2,
+  LayoutGrid,
+  CheckCircle2,
+  Package,
+  Tag,
+  Database,
+  TriangleAlert,
+  Info,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { AppShell } from "@/components/AppShell";
 import { MigracaoNuvem } from "@/components/MigracaoNuvem";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useApp } from "@/lib/store";
+import { useAuth } from "@/lib/auth";
+import { historicoImportacoes, type RegistroImportacao } from "@/lib/materiais";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Endereçamento — Mapa de racks e exportação Excel" },
+      { title: "Painel — RackMap Buddy | Endereçamento de estoque" },
       {
         name: "description",
         content:
-          "Aplicativo offline para endereçamento físico de produtos: mapa visual de 50 racks, edição por toque e exportação da planilha preservando a formatação original.",
+          "Painel com indicadores reais de endereçamento: posições totais, ocupadas, livres, percentual por rua e alertas operacionais do estoque.",
       },
-      { property: "og:title", content: "Endereçamento — Mapa visual de racks" },
+      { property: "og:title", content: "RackMap Buddy — Painel de endereçamento" },
       {
         property: "og:description",
-        content: "Endereçe produtos direto no mapa e exporte uma nova versão da planilha .xlsx.",
+        content: "Indicadores reais de ocupação por rua, alertas e exportação da planilha original.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -37,14 +47,20 @@ export const Route = createFileRoute("/")({
   component: Painel,
 });
 
+const pct = (a: number, b: number) => (b > 0 ? (a / b) * 100 : 0);
+const fmt = (n: number) => n.toLocaleString("pt-BR");
+const fmtPct = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 1, minimumFractionDigits: 1 })}%`;
+
 function Painel() {
   const navigate = useNavigate();
+  const perfil = useAuth((s) => s.perfil);
   const {
     pronto,
     carregar,
     base,
     posicoes,
     produtos,
+    materiais,
     alteracoes,
     config,
     setConfig,
@@ -57,22 +73,78 @@ function Painel() {
   } = useApp();
   const [exportando, setExportando] = useState(false);
   const [arquivo, setArquivo] = useState<{ nome: string; url: string } | null>(null);
+  const [importacoes, setImportacoes] = useState<RegistroImportacao[]>([]);
   const inputFile = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!pronto) void carregar();
   }, [pronto, carregar]);
 
-  const stats = useMemo(() => {
-    const ocupadas = posicoes.filter((p) => p.codigo);
-    const enderecados = new Set(ocupadas.map((p) => p.codigo!));
-    return {
-      produtos: produtos.length,
-      enderecados: enderecados.size,
-      sem: Math.max(produtos.length - enderecados.size, 0),
-      indicador: ocupadas.length,
-    };
-  }, [posicoes, produtos]);
+  useEffect(() => {
+    void historicoImportacoes().then(setImportacoes);
+  }, []);
+
+  const s = useMemo(() => {
+    const totais = posicoes.length;
+    const ocupadas = posicoes.filter((p) => p.codigo).length;
+    const livres = totais - ocupadas;
+    const skusEnderecados = new Set(posicoes.filter((p) => p.codigo).map((p) => p.codigo!));
+    const naBase = materiais.length || produtos.length;
+    const semEndereco = Math.max(naBase - skusEnderecados.size, 0);
+
+    const ruas = new Map<string, { total: number; ocupadas: number }>();
+    for (const p of posicoes) {
+      const nome = p.estacao?.trim() || "Sem rua";
+      const r = ruas.get(nome) ?? { total: 0, ocupadas: 0 };
+      r.total += 1;
+      if (p.codigo) r.ocupadas += 1;
+      ruas.set(nome, r);
+    }
+    const porRua = [...ruas.entries()]
+      .map(([rua, v]) => ({ rua, ...v, livres: v.total - v.ocupadas, perc: pct(v.ocupadas, v.total) }))
+      .sort((a, b) => a.rua.localeCompare(b.rua, "pt-BR", { numeric: true }));
+
+    return { totais, ocupadas, livres, enderecados: skusEnderecados.size, naBase, semEndereco, porRua };
+  }, [posicoes, produtos, materiais]);
+
+  const alertas = useMemo(() => {
+    const out: { tom: "erro" | "atencao" | "info"; titulo: string; detalhe: string }[] = [];
+    if (s.semEndereco > 0)
+      out.push({
+        tom: "erro",
+        titulo: `${fmt(s.semEndereco)} produtos sem endereço.`,
+        detalhe: `${fmtPct(pct(s.semEndereco, Math.max(s.naBase, 1)))} da base geral`,
+      });
+    const fraca = [...s.porRua].sort((a, b) => a.perc - b.perc)[0];
+    if (fraca && fraca.perc < 50)
+      out.push({
+        tom: "atencao",
+        titulo: `${fraca.rua} com baixo índice de endereçamento.`,
+        detalhe: `${fmtPct(fraca.perc)} de ocupação`,
+      });
+    if (s.livres > 0)
+      out.push({ tom: "info", titulo: `${fmt(s.livres)} posições livres.`, detalhe: "Disponíveis para endereçamento" });
+    if (pendentes > 0)
+      out.push({
+        tom: "atencao",
+        titulo: `${pendentes} alteração(ões) aguardando envio.`,
+        detalhe: "Serão sincronizadas quando a conexão voltar",
+      });
+    const erroImport = importacoes.find((i) => i.erros > 0);
+    if (erroImport)
+      out.push({
+        tom: "erro",
+        titulo: `Importação com ${erroImport.erros} erro(s).`,
+        detalhe: erroImport.nome_arquivo,
+      });
+    return out;
+  }, [s, pendentes, importacoes]);
+
+  const donut = [
+    { nome: "Ocupadas", valor: s.ocupadas, cor: "var(--color-success)" },
+    { nome: "Livres", valor: s.livres, cor: "var(--color-primary)" },
+    { nome: "Sem endereço", valor: s.semEndereco, cor: "var(--color-destructive)" },
+  ].filter((d) => d.valor > 0);
 
   const onImportar = async (file: File) => {
     if (base && !confirm("Substituir a base atual por esta planilha? O histórico será mantido.")) return;
@@ -88,7 +160,7 @@ function Painel() {
     setExportando(true);
     try {
       const r = await exportar();
-      if (!r) toast.error("Carregue a planilha original antes de exportar.");
+      if (!r) toast.error("Nenhuma planilha base encontrada no banco central.");
       else {
         setArquivo(r);
         toast.success("Planilha exportada com sucesso");
@@ -108,69 +180,20 @@ function Painel() {
     else window.open(arquivo.url, "_blank");
   };
 
+  const primeiroNome = (perfil?.nome || perfil?.email || "").split(/[\s@]/)[0];
+
   return (
-    <AppShell title="Endereçamento">
+    <AppShell title="Painel">
       <MigracaoNuvem />
 
-
-
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        <Card valor={stats.indicador} rotulo={config.rotuloIndicador} destaque />
-        <Card valor={stats.enderecados} rotulo="Produtos endereçados" />
-        <Card valor={stats.produtos} rotulo="Produtos na base" />
-        <Card valor={stats.sem} rotulo="Produtos sem endereço" />
-      </div>
-
-      <div className="mt-4 grid gap-2">
-        <Button size="lg" className="h-14 justify-start text-base" onClick={() => navigate({ to: "/mapa" })}>
-          <MapIcon className="size-5" /> Mapa
-        </Button>
-        <Button
-          size="lg"
-          variant="secondary"
-          className="h-14 justify-start text-base"
-          onClick={() => navigate({ to: "/mapa", search: { modo: "edicao" } })}
-        >
-          <Pencil className="size-5" /> Edição
-        </Button>
-        <Button
-          size="lg"
-          variant="secondary"
-          className="h-14 justify-start text-base"
-          onClick={() => navigate({ to: "/historico" })}
-        >
-          <History className="size-5" /> Histórico
-        </Button>
-      </div>
-
-      <div className="mt-4 rounded-xl border border-border bg-card p-3">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold tracking-wide uppercase">Planilha base</p>
-            <p className="truncate text-sm text-muted-foreground">
-              {base ? base.nomeArquivoOriginal : "Nenhuma planilha carregada"}
-            </p>
-          </div>
-          <Button variant="outline" size="sm" onClick={() => inputFile.current?.click()}>
-            <FileSpreadsheet className="size-4" /> {base ? "Trocar" : "Carregar"}
-          </Button>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold tracking-tight">
+            Olá{primeiroNome ? `, ${primeiroNome}` : ""}!
+          </h2>
+          <p className="text-sm text-muted-foreground">Resumo do seu estoque e endereçamento.</p>
         </div>
-        <input
-          ref={inputFile}
-          type="file"
-          accept=".xlsx"
-          hidden
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) void onImportar(f);
-            e.target.value = "";
-          }}
-        />
-        <p className="mt-2 text-[11px] text-muted-foreground">
-          A planilha original nunca é sobrescrita: a exportação cria uma cópia e altera apenas as células de
-          código.
-        </p>
-        <p className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
           <span
             className={
               pendentes > 0
@@ -190,71 +213,306 @@ function Painel() {
         </p>
       </div>
 
-
-      <div className="mt-4 rounded-xl border border-border bg-card p-3">
-        <div className="flex items-center justify-between">
-          <p className="text-sm">
-            <span className="font-semibold">{alteracoes.length}</span> alterações pendentes
-          </p>
-          <Button variant="ghost" size="sm" disabled={!alteracoes.length} onClick={desfazer}>
-            <Undo2 className="size-4" /> Desfazer
-          </Button>
-        </div>
-        <Button
-          className="mt-2 h-14 w-full text-base"
-          disabled={!base || exportando}
-          onClick={() => void onExportar()}
-        >
-          <Download className="size-5" /> Exportar Excel
-        </Button>
-        {arquivo && (
-          <div className="mt-3 rounded-lg border border-success/40 bg-success/10 p-3">
-            <p className="text-sm font-medium">Planilha exportada com sucesso</p>
-            <p className="truncate text-[11px] text-muted-foreground">{arquivo.nome}</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <Button asChild size="sm">
-                <a href={arquivo.url} download={arquivo.nome}>
-                  Baixar
-                </a>
-              </Button>
-              <Button size="sm" variant="secondary" onClick={() => void compartilhar()}>
-                <Share2 className="size-4" /> Compartilhar
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setArquivo(null)}>
-                Fechar
-              </Button>
-            </div>
-          </div>
-        )}
+      <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-6">
+        <Kpi icone={LayoutGrid} tom="primary" valor={s.totais} rotulo="Posições Totais" nota="Todas as ruas" />
+        <Kpi
+          icone={CheckCircle2}
+          tom="success"
+          valor={s.ocupadas}
+          rotulo="Posições Ocupadas"
+          nota={`${fmtPct(pct(s.ocupadas, s.totais))} do total`}
+        />
+        <Kpi
+          icone={Package}
+          tom="warning"
+          valor={s.livres}
+          rotulo="Posições Livres"
+          nota={`${fmtPct(pct(s.livres, s.totais))} do total`}
+        />
+        <Kpi icone={Tag} tom="primary" valor={s.enderecados} rotulo="Produtos Endereçados" nota="SKUs únicos" />
+        <Kpi icone={Database} tom="accent" valor={s.naBase} rotulo="Produtos na Base" nota="Base geral" />
+        <Kpi
+          icone={TriangleAlert}
+          tom="destructive"
+          valor={s.semEndereco}
+          rotulo="Sem Endereço"
+          nota={`${fmtPct(pct(s.semEndereco, Math.max(s.naBase, 1)))} da base`}
+        />
       </div>
 
-      <div className="mt-4 flex items-center justify-between rounded-xl border border-border bg-card p-3">
-        <div className="pr-3">
-          <p className="text-sm font-medium">Aceitar códigos fora da base</p>
-          <p className="text-[11px] text-muted-foreground">
-            Desligado: só é possível endereçar códigos existentes na planilha.
+      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+        <Painelzinho titulo="Percentual de Endereçamento por Rua" className="xl:col-span-2">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-[11px] tracking-wide text-muted-foreground uppercase">
+                  <th className="pb-2 font-medium">Rua</th>
+                  <th className="pb-2 text-right font-medium">Ocupadas</th>
+                  <th className="pb-2 text-right font-medium">Livres</th>
+                  <th className="pb-2 text-right font-medium">Total</th>
+                  <th className="pb-2 pl-4 font-medium">% Endereçado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {s.porRua.map((r) => (
+                  <tr key={r.rua} className="border-t border-border/70">
+                    <td className="py-2 font-medium">{r.rua}</td>
+                    <td className="py-2 text-right font-mono">{fmt(r.ocupadas)}</td>
+                    <td className="py-2 text-right font-mono">{fmt(r.livres)}</td>
+                    <td className="py-2 text-right font-mono">{fmt(r.total)}</td>
+                    <td className="py-2 pl-4">
+                      <div className="flex items-center gap-2">
+                        <div className="h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-muted">
+                          <div className="h-full rounded-full bg-primary" style={{ width: `${r.perc}%` }} />
+                        </div>
+                        <span className="w-14 shrink-0 text-right font-mono text-xs">{fmtPct(r.perc)}</span>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                <tr className="border-t border-border bg-muted/40 font-semibold">
+                  <td className="py-2">Total Geral</td>
+                  <td className="py-2 text-right font-mono">{fmt(s.ocupadas)}</td>
+                  <td className="py-2 text-right font-mono">{fmt(s.livres)}</td>
+                  <td className="py-2 text-right font-mono">{fmt(s.totais)}</td>
+                  <td className="py-2 pl-4 text-primary">{fmtPct(pct(s.ocupadas, s.totais))}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </Painelzinho>
+
+        <Painelzinho titulo="Distribuição por Status">
+          {donut.length ? (
+            <div className="flex items-center gap-4">
+              <div className="h-40 w-40 shrink-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={donut} dataKey="valor" nameKey="nome" innerRadius={38} outerRadius={62} strokeWidth={0}>
+                      {donut.map((d) => (
+                        <Cell key={d.nome} fill={d.cor} />
+                      ))}
+                    </Pie>
+                    <Tooltip formatter={(v: number) => fmt(v)} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <ul className="space-y-2 text-sm">
+                {donut.map((d) => (
+                  <li key={d.nome}>
+                    <span className="flex items-center gap-2 font-medium">
+                      <span className="size-2 rounded-full" style={{ background: d.cor }} />
+                      {d.nome}
+                    </span>
+                    <span className="pl-4 font-mono text-xs text-muted-foreground">{fmt(d.valor)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">Sem dados suficientes ainda.</p>
+          )}
+        </Painelzinho>
+      </div>
+
+      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+        <Painelzinho titulo="Alertas" className="xl:col-span-2">
+          {alertas.length ? (
+            <ul className="space-y-2">
+              {alertas.map((a) => (
+                <li key={a.titulo} className="flex items-start gap-3 rounded-lg border border-border/70 p-2.5">
+                  <span
+                    className={
+                      a.tom === "erro"
+                        ? "mt-0.5 text-destructive"
+                        : a.tom === "atencao"
+                          ? "mt-0.5 text-warning"
+                          : "mt-0.5 text-primary"
+                    }
+                  >
+                    {a.tom === "info" ? <Info className="size-4" /> : <TriangleAlert className="size-4" />}
+                  </span>
+                  <span className="min-w-0">
+                    <p className="text-sm font-medium">{a.titulo}</p>
+                    <p className="truncate text-xs text-muted-foreground">{a.detalhe}</p>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">Nenhum alerta no momento.</p>
+          )}
+        </Painelzinho>
+
+        <Painelzinho titulo="Importações Recentes">
+          {importacoes.length ? (
+            <ul className="space-y-2">
+              {importacoes.slice(0, 4).map((i) => (
+                <li key={i.id} className="flex items-center justify-between gap-2 rounded-lg border border-border/70 p-2.5">
+                  <span className="min-w-0">
+                    <p className="truncate text-sm font-medium">{i.nome_arquivo}</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {new Date(i.created_at).toLocaleString("pt-BR")}
+                    </p>
+                  </span>
+                  <span
+                    className={
+                      i.erros > 0
+                        ? "rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] text-destructive"
+                        : "rounded-full bg-success/10 px-2 py-0.5 text-[11px] text-success"
+                    }
+                  >
+                    {i.erros > 0 ? "Com erros" : "Sucesso"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">Nenhuma importação registrada.</p>
+          )}
+        </Painelzinho>
+      </div>
+
+      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+        <Painelzinho titulo="Operação">
+          <div className="grid gap-2">
+            <Button className="h-12 justify-start" onClick={() => navigate({ to: "/mapa" })}>
+              <MapIcon className="size-5" /> Mapa
+            </Button>
+            <Button
+              variant="secondary"
+              className="h-12 justify-start"
+              onClick={() => navigate({ to: "/mapa", search: { modo: "edicao" } })}
+            >
+              <Pencil className="size-5" /> Edição / Bipagem
+            </Button>
+            <Button variant="secondary" className="h-12 justify-start" onClick={() => navigate({ to: "/historico" })}>
+              <History className="size-5" /> Histórico
+            </Button>
+          </div>
+        </Painelzinho>
+
+        <Painelzinho titulo="Planilha base">
+          <div className="flex items-start justify-between gap-3">
+            <p className="min-w-0 truncate text-sm text-muted-foreground">
+              {base ? base.nomeArquivoOriginal : "Nenhuma planilha carregada"}
+            </p>
+            <Button variant="outline" size="sm" onClick={() => inputFile.current?.click()}>
+              <FileSpreadsheet className="size-4" /> {base ? "Trocar" : "Carregar"}
+            </Button>
+          </div>
+          <input
+            ref={inputFile}
+            type="file"
+            accept=".xlsx"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void onImportar(f);
+              e.target.value = "";
+            }}
+          />
+          <p className="mt-2 text-[11px] text-muted-foreground">
+            A planilha original fica guardada no banco central: qualquer dispositivo autorizado exporta preservando a
+            formatação.
           </p>
-        </div>
-        <Switch
-          checked={config.permitirCodigosNovos}
-          onCheckedChange={(v) => setConfig({ permitirCodigosNovos: v })}
-        />
+          <div className="mt-3 flex items-center justify-between">
+            <p className="text-sm">
+              <span className="font-semibold">{alteracoes.length}</span> alterações pendentes
+            </p>
+            <Button variant="ghost" size="sm" disabled={!alteracoes.length} onClick={desfazer}>
+              <Undo2 className="size-4" /> Desfazer
+            </Button>
+          </div>
+          <Button className="mt-2 h-12 w-full" disabled={exportando} onClick={() => void onExportar()}>
+            <Download className="size-5" /> Exportar Excel
+          </Button>
+          {arquivo && (
+            <div className="mt-3 rounded-lg border border-success/40 bg-success/10 p-3">
+              <p className="text-sm font-medium">Última exportação</p>
+              <p className="truncate text-[11px] text-muted-foreground">{arquivo.nome}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button asChild size="sm">
+                  <a href={arquivo.url} download={arquivo.nome}>
+                    Baixar
+                  </a>
+                </Button>
+                <Button size="sm" variant="secondary" onClick={() => void compartilhar()}>
+                  <Share2 className="size-4" /> Compartilhar
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setArquivo(null)}>
+                  Fechar
+                </Button>
+              </div>
+            </div>
+          )}
+        </Painelzinho>
+
+        <Painelzinho titulo="Configurações rápidas">
+          <div className="flex items-start justify-between gap-3">
+            <div className="pr-3">
+              <p className="text-sm font-medium">Aceitar códigos fora da base</p>
+              <p className="text-[11px] text-muted-foreground">
+                Desligado: só é possível endereçar códigos existentes na base.
+              </p>
+            </div>
+            <Switch
+              checked={config.permitirCodigosNovos}
+              onCheckedChange={(v) => setConfig({ permitirCodigosNovos: v })}
+            />
+          </div>
+        </Painelzinho>
       </div>
     </AppShell>
   );
 }
 
-function Card({ valor, rotulo, destaque }: { valor: number; rotulo: string; destaque?: boolean }) {
+function Painelzinho({
+  titulo,
+  className,
+  children,
+}: {
+  titulo: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div
-      className={
-        destaque
-          ? "rounded-xl border border-primary/50 bg-primary/10 p-3"
-          : "rounded-xl border border-border bg-card p-3"
-      }
-    >
-      <p className="font-mono text-2xl font-bold">{valor.toLocaleString("pt-BR")}</p>
-      <p className="text-[11px] tracking-wide text-muted-foreground uppercase">{rotulo}</p>
+    <section className={`rounded-xl border border-border bg-card p-4 shadow-sm ${className ?? ""}`}>
+      <h3 className="mb-3 text-sm font-semibold tracking-tight">{titulo}</h3>
+      {children}
+    </section>
+  );
+}
+
+const tons = {
+  primary: "bg-primary/10 text-primary",
+  success: "bg-success/10 text-success",
+  warning: "bg-warning/10 text-warning",
+  destructive: "bg-destructive/10 text-destructive",
+  accent: "bg-accent text-accent-foreground",
+} as const;
+
+function Kpi({
+  icone: Icone,
+  tom,
+  valor,
+  rotulo,
+  nota,
+}: {
+  icone: React.ComponentType<{ className?: string }>;
+  tom: keyof typeof tons;
+  valor: number;
+  rotulo: string;
+  nota: string;
+}) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-3 shadow-sm">
+      <span className={`flex size-9 items-center justify-center rounded-xl ${tons[tom]}`}>
+        <Icone className="size-4.5" />
+      </span>
+      <p className="mt-2 font-mono text-2xl font-bold">{fmt(valor)}</p>
+      <p className="text-[11px] font-medium">{rotulo}</p>
+      <p className="text-[11px] text-muted-foreground">{nota}</p>
     </div>
   );
 }
