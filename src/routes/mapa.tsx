@@ -4,7 +4,9 @@ import { ChevronLeft, ChevronRight, Eye, Pencil, Undo2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { RackView } from "@/components/RackView";
 import { Button } from "@/components/ui/button";
-import { agruparRacks, ordemNavegacao, useApp } from "@/lib/store";
+import { acharRackPorQr, agruparRacks, ordemNavegacao, primeiraPosicaoLivre, useApp } from "@/lib/store";
+import { QrCode } from "lucide-react";
+import { liberarAudio, somErro, somSucesso } from "@/lib/sons";
 import { cn } from "@/lib/utils";
 
 type MapaSearch = { modo?: "visualizacao" | "edicao"; pos?: string };
@@ -35,6 +37,7 @@ function Mapa() {
   const { pronto, carregar, posicoes, alteracoes, desfazer, posSelecionada, setSelecionada } = useApp();
   const [edicao, setEdicao] = useState(modo === "edicao");
   const [rackKey, setRackKey] = useState<string | null>(null);
+  const [qr, setQr] = useState("");
 
   useEffect(() => {
     if (!pronto) void carregar();
@@ -67,6 +70,25 @@ function Mapa() {
     if (alvo) setRackKey(`${alvo.estacao}||${alvo.rack}`);
     setSelecionada(proximo);
   };
+
+  /** QR do rack: "RUA-RACK" abre o rack e já seleciona a primeira posição livre. */
+  const lerQr = (texto: string) => {
+    liberarAudio();
+    const alvo = acharRackPorQr(texto, racks);
+    setQr("");
+    if (!alvo) {
+      somErro();
+      return;
+    }
+    somSucesso();
+    setEdicao(true);
+    setRackKey(alvo.key);
+    setSelecionada(primeiraPosicaoLivre(alvo));
+  };
+
+  const ocupadasRua = racksVisiveis.flatMap((r) => r.posicoes);
+  const ocupadas = ocupadasRua.filter((p) => p.codigo).length;
+  const totalRua = ocupadasRua.length;
 
   return (
     <AppShell title="Mapa">
@@ -136,6 +158,31 @@ function Mapa() {
           ))}
         </div>
       </div>
+
+      {!posSelecionada && (
+        <div className="mb-3 flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2">
+          <QrCode className="size-4 shrink-0 text-muted-foreground" />
+          <input
+            value={qr}
+            onChange={(e) => setQr(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                lerQr(qr);
+              }
+            }}
+            placeholder="Bipe o QR do rack (Rua-Rack)"
+            className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+          />
+        </div>
+      )}
+
+      {totalRua > 0 && (
+        <p className="mb-2 text-[11px] text-muted-foreground uppercase">
+          {estacaoAtual || "Rua"} · {ocupadas}/{totalRua} ocupadas ·{" "}
+          {Math.round((ocupadas / totalRua) * 100)}% endereçado · {totalRua - ocupadas} livres
+        </p>
+      )}
 
       {rack ? (
         <>

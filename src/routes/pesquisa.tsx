@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { MapPin, Search } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
-import { pesquisar, useApp } from "@/lib/store";
+import { enderecoCompleto, pesquisar, useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 type PesquisaSearch = { q?: string };
@@ -27,12 +27,12 @@ export const Route = createFileRoute("/pesquisa")({
   component: Pesquisa,
 });
 
-type Filtro = "todos" | "enderecados" | "sem";
+type Filtro = "todos" | "enderecados" | "sem" | "comestoque" | "semestoque";
 
 function Pesquisa() {
   const { q } = Route.useSearch();
   const navigate = useNavigate();
-  const { pronto, carregar, produtos, posicoes } = useApp();
+  const { pronto, carregar, produtos, posicoes, materiais } = useApp();
   const [termo, setTermo] = useState(q ?? "");
   const [filtro, setFiltro] = useState<Filtro>("todos");
 
@@ -41,11 +41,19 @@ function Pesquisa() {
   }, [pronto, carregar]);
 
   const resultados = useMemo(() => {
-    const base = pesquisar(termo, produtos, posicoes);
+    const base = pesquisar(termo, produtos, posicoes, materiais);
     const filtrado =
-      filtro === "todos" ? base : base.filter((r) => (filtro === "sem" ? !r.posicao : !!r.posicao));
+      filtro === "todos"
+        ? base
+        : filtro === "sem"
+          ? base.filter((r) => !r.posicao)
+          : filtro === "enderecados"
+            ? base.filter((r) => !!r.posicao)
+            : filtro === "comestoque"
+              ? base.filter((r) => (r.estoque ?? 0) > 0)
+              : base.filter((r) => (r.estoque ?? 0) <= 0);
     return filtrado.slice(0, 300);
-  }, [termo, produtos, posicoes, filtro]);
+  }, [termo, produtos, posicoes, materiais, filtro]);
 
   return (
     <AppShell title="Pesquisa">
@@ -55,24 +63,26 @@ function Pesquisa() {
           autoFocus
           value={termo}
           onChange={(e) => setTermo(e.target.value)}
-          placeholder="Código, descrição ou rack"
+          placeholder="SKU, descrição, rua ou rack"
           className="h-12 pl-9"
         />
       </div>
 
-      <div className="mt-3 flex gap-2">
+      <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
         {(
           [
             ["todos", "Todos"],
             ["enderecados", "Endereçados"],
             ["sem", "Sem endereço"],
+            ["comestoque", "Com estoque"],
+            ["semestoque", "Sem estoque"],
           ] as const
         ).map(([v, label]) => (
           <button
             key={v}
             onClick={() => setFiltro(v)}
             className={cn(
-              "rounded-full border border-border px-3 py-1.5 text-xs font-semibold",
+              "shrink-0 rounded-full border border-border px-3 py-1.5 text-xs font-semibold",
               filtro === v ? "border-primary bg-primary text-primary-foreground" : "bg-card",
             )}
           >
@@ -84,35 +94,37 @@ function Pesquisa() {
       <p className="mt-3 text-[11px] text-muted-foreground uppercase">{resultados.length} resultado(s)</p>
 
       <ul className="mt-2 space-y-2">
-        {resultados.map(({ produto, posicao }) => (
-          <li key={produto.codigo}>
+        {resultados.map((r) => (
+          <li key={r.codigo}>
             <button
               onClick={() =>
                 navigate({
                   to: "/mapa",
-                  search: posicao ? { modo: "visualizacao", pos: posicao.id } : { modo: "edicao" },
+                  search: r.posicao ? { modo: "visualizacao", pos: r.posicao.id } : { modo: "edicao" },
                 })
               }
               className="w-full rounded-xl border border-border bg-card p-3 text-left"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-base font-bold tracking-wider">{produto.codigo}</span>
-                {posicao ? (
-                  <span className="rounded-md bg-secondary px-2 py-0.5 font-mono text-xs font-bold">
-                    {posicao.label}
-                  </span>
-                ) : (
-                  <span className="rounded-md bg-destructive/20 px-2 py-0.5 text-[10px] font-bold text-destructive uppercase">
-                    sem endereço
+                <span className="font-mono text-base font-bold tracking-wider">{r.codigo}</span>
+                {r.estoque != null && (
+                  <span
+                    className={cn(
+                      "rounded-md px-2 py-0.5 text-[10px] font-bold uppercase",
+                      r.estoque > 0 ? "bg-success/20 text-success" : "bg-muted text-muted-foreground",
+                    )}
+                  >
+                    estoque {r.estoque}
                   </span>
                 )}
               </div>
-              <p className="text-sm text-muted-foreground">{produto.descricao || "Produto sem descrição"}</p>
-              {posicao && (
-                <p className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
-                  <MapPin className="size-3" /> Rack {posicao.rack} · Linha {posicao.linha} · Coluna{" "}
-                  {posicao.coluna}
+              <p className="text-sm text-muted-foreground">{r.descricao || "Produto sem descrição"}</p>
+              {r.posicao ? (
+                <p className="mt-1 flex items-center gap-1 text-[11px] font-medium">
+                  <MapPin className="size-3" /> {enderecoCompleto(r.posicao)}
                 </p>
+              ) : (
+                <p className="mt-1 text-[11px] font-semibold text-destructive uppercase">sem endereço</p>
               )}
             </button>
           </li>

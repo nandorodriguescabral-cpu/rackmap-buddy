@@ -5,6 +5,8 @@ import { nomeArquivoExportado, parseWorkbook, patchWorkbook } from "./xlsx-io";
 import { K, baixarOriginal, jaMigrado, puxarDaNuvem } from "./cloud";
 import { aoMudarFila, enfileirar, enviarFila, iniciarSync } from "./sync";
 import { supabase } from "@/integrations/supabase/client";
+import { extrairSku } from "./sku";
+import { carregarMateriais, type Material } from "./materiais";
 
 const K_BASE = K.BASE;
 const K_ALT = K.ALT;
@@ -64,6 +66,9 @@ type State = {
   sincronizando: boolean;
   pendentes: number;
   ultimaSync: string | null;
+  /** Base Geral de Materiais (SKU, descrição, estoque) */
+  materiais: Material[];
+  recarregarMateriais: () => Promise<void>;
   carregar: () => Promise<void>;
   importar: (file: File) => Promise<void>;
   setSelecionada: (id: string | null) => void;
@@ -125,6 +130,11 @@ export const useApp = create<State>((set, get) => ({
   sincronizando: false,
   pendentes: 0,
   ultimaSync: null,
+  materiais: [],
+
+  recarregarMateriais: async () => {
+    set({ materiais: await carregarMateriais() });
+  },
 
   carregar: async () => {
     // 1. cache local primeiro — o app abre instantaneamente e funciona offline
@@ -145,6 +155,7 @@ export const useApp = create<State>((set, get) => ({
     // 2. fila offline + sincronização com o banco central
     iniciarSync();
     aoMudarFila((n) => set({ pendentes: n }));
+    void get().recarregarMateriais();
     if (await jaMigrado()) {
       await enviarFila();
       await get().sincronizarDaNuvem();
@@ -193,10 +204,14 @@ export const useApp = create<State>((set, get) => ({
 
   setSelecionada: (id) => set({ posSelecionada: id }),
 
-  definirCodigo: (posId, codigo) => {
+  definirCodigo: (posId, entrada) => {
     const s = get();
-    if (!/^\d{5}$/.test(codigo)) return { ok: false, msg: "O código deve ter 5 dígitos." };
-    const existe = s.produtos.some((p) => p.codigo === codigo);
+    // o leitor pode enviar o código completo: guardamos apenas o SKU de 5 dígitos
+    const codigo = extrairSku(entrada);
+    if (!codigo) return { ok: false, msg: "Código inválido." };
+    const existe =
+      s.produtos.some((p) => p.codigo === codigo) || s.materiais.some((m) => m.sku === codigo);
+
     if (!existe && !s.config.permitirCodigosNovos)
       return { ok: false, msg: "Código não encontrado na base." };
 
@@ -349,20 +364,88 @@ const normalizar = (s: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .trim();
 
+/** Endereço sempre na ordem RUA → RACK → LINHA → COLUNA. */
+export function enderecoCompleto(p: Position): string {
+  const rua = p.estacao ? p.estacao.replace(/^(rua)\s*/i, "Rua ") : "Rua —";
+  return `${rua} — Rack ${p.rack} — Linha ${p.linha} — Coluna ${p.coluna}`;
+}
+
+/** Primeira posição sem código de um rack, seguindo a ordem de navegação. */
+export function primeiraPosicaoLivre(rack: Rack): string | null {
+  for (const l of rack.linhas)
+    for (const c of rack.colunas) {
+      const p = rack.posicoes.find((x) => x.linha === l && x.coluna === c);
+      if (p && !p.codigo) return p.id;
+    }
+  return rack.posicoes[0]?.id ?? null;
+}
+
+/**
+ * QR do rack: texto simples "RUA-RACK" (ex.: "RUA 1-05", "Rua 2 - 12").
+ * Retorna o rack correspondente, quando existir.
+ */
+export function acharRackPorQr(texto: string, racks: Rack[]): Rack | null {
+  const nums = (texto.match(/\d+/g) ?? []).map(Number);
+  if (nums.length < 2) return null;
+  const [rua, rack] = nums;
+  return (
+    racks.find((r) => r.rack === rack && Number(r.estacao.match(/\d+/)?.[0] ?? -1) === rua) ??
+    racks.find((r) => r.rack === rack) ??
+    null
+  );
+}
+
+export type ResultadoPesquisa = {
+  codigo: string;
+  descricao: string;
+  estoque: number | null;
+  posicao: Position | null;
+};
+
+/**
+ * Pesquisa combinada: Base Geral de Materiais + base de endereçamento.
+ * Busca flexível por SKU, descrição (parcial), rua, rack ou endereço.
+ */
 export function pesquisar(
   termo: string,
   produtos: Produto[],
   posicoes: Position[],
-): { produto: Produto; posicao: Position | null }[] {
-  const t = normalizar(termo);
+  materiais: Material[] = [],
+): ResultadoPesquisa[] {
   const porCodigo = new Map(posicoes.filter((p) => p.codigo).map((p) => [p.codigo!, p]));
-  const lista = produtos.map((p) => ({ produto: p, posicao: porCodigo.get(p.codigo) ?? null }));
+  const mapa = new Map<string, ResultadoPesquisa>();
+
+  for (const m of materiais)
+    mapa.set(m.sku, {
+      codigo: m.sku,
+      descricao: m.descricao,
+      estoque: m.estoque,
+      posicao: porCodigo.get(m.sku) ?? null,
+    });
+
+  for (const p of produtos) {
+    const atual = mapa.get(p.codigo);
+    if (atual) {
+      if (!atual.descricao && p.descricao) atual.descricao = p.descricao;
+      continue;
+    }
+    mapa.set(p.codigo, {
+      codigo: p.codigo,
+      descricao: p.descricao,
+      estoque: null,
+      posicao: porCodigo.get(p.codigo) ?? null,
+    });
+  }
+
+  const lista = [...mapa.values()].sort((a, b) => a.codigo.localeCompare(b.codigo));
+  const t = normalizar(termo);
   if (!t) return lista;
   const tokens = t.split(/\s+/);
-  return lista.filter(({ produto, posicao }) => {
+  return lista.filter((r) => {
     const alvo = normalizar(
-      `${produto.codigo} ${produto.descricao} ${posicao ? `rack ${posicao.rack} ${posicao.label} ${posicao.estacao}` : "sem endereco"}`,
+      `${r.codigo} ${r.descricao} ${r.posicao ? enderecoCompleto(r.posicao) + " " + r.posicao.label : "sem endereco"}`,
     );
     return tokens.every((tk) => alvo.includes(tk));
   });
 }
+

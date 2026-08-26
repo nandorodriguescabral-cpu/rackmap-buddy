@@ -5,7 +5,6 @@ import {
   FileSpreadsheet,
   Map as MapIcon,
   Pencil,
-  Search,
   History,
   Undo2,
   Share2,
@@ -14,7 +13,6 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { MigracaoNuvem } from "@/components/MigracaoNuvem";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { useApp } from "@/lib/store";
 
@@ -57,7 +55,6 @@ function Painel() {
     pendentes,
     ultimaSync,
   } = useApp();
-  const [busca, setBusca] = useState("");
   const [exportando, setExportando] = useState(false);
   const [arquivo, setArquivo] = useState<{ nome: string; url: string } | null>(null);
   const inputFile = useRef<HTMLInputElement>(null);
@@ -114,22 +111,8 @@ function Painel() {
   return (
     <AppShell title="Endereçamento">
       <MigracaoNuvem />
-      <form
 
-        onSubmit={(e) => {
-          e.preventDefault();
-          void navigate({ to: "/pesquisa", search: { q: busca } });
-        }}
-        className="relative"
-      >
-        <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-          placeholder="Pesquisar produto, código ou rack"
-          className="h-12 pl-9"
-        />
-      </form>
+
 
       <div className="mt-4 grid grid-cols-2 gap-3">
         <Card valor={stats.indicador} rotulo={config.rotuloIndicador} destaque />

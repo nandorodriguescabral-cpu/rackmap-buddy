@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import type { Rack } from "@/lib/store";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { somErro, somSucesso } from "@/lib/sons";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -205,21 +206,38 @@ function Celula({
     }
   }, [editando]);
 
-  const digitar = (v: string) => {
-    const limpo = v.replace(/\D/g, "").slice(0, 5);
-    setValor(limpo);
-    setErro(false);
-    if (limpo.length === 5) {
-      const r = definirCodigo(id, limpo);
-      if (r.ok) {
-        onAvancar(id);
-      } else {
-        setErro(true);
-        setValor("");
-        toast.error(r.msg ?? "Código inválido");
-      }
+  /**
+   * Bipagem: o leitor pode mandar o código completo. Esperamos um instante
+   * após o último dígito (ou o Enter do leitor) e então extraímos o SKU,
+   * gravamos, tocamos o som e avançamos — sem toque na tela.
+   */
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const gravar = (bruto: string) => {
+    if (timer.current) clearTimeout(timer.current);
+    if (!bruto) return;
+    const r = definirCodigo(id, bruto);
+    if (r.ok) {
+      somSucesso();
+      setValor("");
+      onAvancar(id);
+    } else {
+      somErro();
+      setErro(true);
+      setValor("");
+      toast.error(r.msg ?? "Código inválido");
     }
   };
+
+  const digitar = (v: string) => {
+    const limpo = v.replace(/\D/g, "").slice(0, 20);
+    setValor(limpo);
+    setErro(false);
+    if (timer.current) clearTimeout(timer.current);
+    if (limpo.length >= 5) timer.current = setTimeout(() => gravar(limpo), 120);
+  };
+
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
   if (editando) {
     return (
@@ -233,10 +251,16 @@ function Celula({
           ref={ref}
           value={valor}
           onChange={(e) => digitar(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              gravar(valor);
+            }
+          }}
           onBlur={() => onSelecionar(null)}
           inputMode="numeric"
           pattern="\d*"
-          maxLength={5}
+          maxLength={20}
           placeholder={codigo ?? "-----"}
           className="w-full bg-transparent text-center font-mono text-base font-bold tracking-widest text-foreground outline-none placeholder:text-muted-foreground/60"
         />
@@ -266,7 +290,7 @@ function Celula({
       onClick={() => onSelecionar(edicao ? id : selecionada ? null : id)}
       className={cn(
         "min-h-16 rounded-md border p-1 text-left transition-colors",
-        codigo ? "border-border bg-secondary" : "border-dashed border-border bg-background/40",
+        codigo ? "border-success/60 bg-secondary" : "border-dashed border-destructive/50 bg-background/40",
         alterada && "border-primary/70 ring-1 ring-primary/40",
         destacada && "border-accent ring-2 ring-accent",
       )}

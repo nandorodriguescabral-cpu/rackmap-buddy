@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as HistoricoRouteImport } from './routes/historico'
+import { Route as ImportacoesRouteImport } from './routes/importacoes'
 import { Route as MapaRouteImport } from './routes/mapa'
 import { Route as PesquisaRouteImport } from './routes/pesquisa'
 
@@ -22,6 +23,11 @@ const IndexRoute = IndexRouteImport.update({
 const HistoricoRoute = HistoricoRouteImport.update({
   id: '/historico',
   path: '/historico',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImportacoesRoute = ImportacoesRouteImport.update({
+  id: '/importacoes',
+  path: '/importacoes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MapaRoute = MapaRouteImport.update({
@@ -38,12 +44,14 @@ const PesquisaRoute = PesquisaRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/historico': typeof HistoricoRoute
+  '/importacoes': typeof ImportacoesRoute
   '/mapa': typeof MapaRoute
   '/pesquisa': typeof PesquisaRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/historico': typeof HistoricoRoute
+  '/importacoes': typeof ImportacoesRoute
   '/mapa': typeof MapaRoute
   '/pesquisa': typeof PesquisaRoute
 }
@@ -51,20 +59,22 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/historico': typeof HistoricoRoute
+  '/importacoes': typeof ImportacoesRoute
   '/mapa': typeof MapaRoute
   '/pesquisa': typeof PesquisaRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/historico' | '/mapa' | '/pesquisa'
+  fullPaths: '/' | '/historico' | '/importacoes' | '/mapa' | '/pesquisa'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/historico' | '/mapa' | '/pesquisa'
-  id: '__root__' | '/' | '/historico' | '/mapa' | '/pesquisa'
+  to: '/' | '/historico' | '/importacoes' | '/mapa' | '/pesquisa'
+  id: '__root__' | '/' | '/historico' | '/importacoes' | '/mapa' | '/pesquisa'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   HistoricoRoute: typeof HistoricoRoute
+  ImportacoesRoute: typeof ImportacoesRoute
   MapaRoute: typeof MapaRoute
   PesquisaRoute: typeof PesquisaRoute
 }
@@ -83,6 +93,13 @@ declare module '@tanstack/react-router' {
       path: '/historico'
       fullPath: '/historico'
       preLoaderRoute: typeof HistoricoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/importacoes': {
+      id: '/importacoes'
+      path: '/importacoes'
+      fullPath: '/importacoes'
+      preLoaderRoute: typeof ImportacoesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mapa': {
@@ -105,6 +122,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   HistoricoRoute: HistoricoRoute,
+  ImportacoesRoute: ImportacoesRoute,
   MapaRoute: MapaRoute,
   PesquisaRoute: PesquisaRoute,
 }
