@@ -2,12 +2,15 @@ import { create } from "zustand";
 import { get as idbGet, set as idbSet } from "idb-keyval";
 import type { Alteracao, BaseData, Position, Produto, Versao } from "./types";
 import { nomeArquivoExportado, parseWorkbook, patchWorkbook } from "./xlsx-io";
+import { K, baixarOriginal, jaMigrado, puxarDaNuvem } from "./cloud";
+import { aoMudarFila, enfileirar, enviarFila, iniciarSync } from "./sync";
+import { supabase } from "@/integrations/supabase/client";
 
-const K_BASE = "end.base";
-const K_ALT = "end.alteracoes";
-const K_VER = "end.versoes";
-const K_FILE = "end.original";
-const K_CFG = "end.config";
+const K_BASE = K.BASE;
+const K_ALT = K.ALT;
+const K_VER = K.VER;
+const K_FILE = K.ORIGINAL;
+const K_CFG = K.CFG;
 
 export type Config = {
   /** aceita códigos que não existem na base */
