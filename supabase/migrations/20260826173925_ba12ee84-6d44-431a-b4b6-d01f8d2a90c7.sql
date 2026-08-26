@@ -1,0 +1,32 @@
+DROP POLICY IF EXISTS "TEMP_SEM_LOGIN_bases_insert" ON public.bases;
+DROP POLICY IF EXISTS "TEMP_SEM_LOGIN_bases_select" ON public.bases;
+DROP POLICY IF EXISTS "TEMP_SEM_LOGIN_bases_update" ON public.bases;
+DROP POLICY IF EXISTS "TEMP_SEM_LOGIN_importacoes_insert" ON public.importacoes;
+DROP POLICY IF EXISTS "TEMP_SEM_LOGIN_importacoes_select" ON public.importacoes;
+DROP POLICY IF EXISTS "TEMP_SEM_LOGIN_posicoes" ON public.posicoes;
+DROP POLICY IF EXISTS "TEMP_SEM_LOGIN_pp_itens" ON public.pp_itens;
+DROP POLICY IF EXISTS "TEMP_SEM_LOGIN_pp_posicoes" ON public.pp_posicoes;
+DROP POLICY IF EXISTS "TEMP_SEM_LOGIN_produtos" ON public.produtos;
+DROP POLICY IF EXISTS "TEMP_SEM_LOGIN_versoes_insert" ON public.versoes;
+DROP POLICY IF EXISTS "TEMP_SEM_LOGIN_versoes_select" ON public.versoes;
+
+REVOKE ALL ON public.bases FROM anon;
+REVOKE ALL ON public.importacoes FROM anon;
+REVOKE ALL ON public.posicoes FROM anon;
+REVOKE ALL ON public.pp_itens FROM anon;
+REVOKE ALL ON public.pp_posicoes FROM anon;
+REVOKE ALL ON public.produtos FROM anon;
+REVOKE ALL ON public.versoes FROM anon;
+REVOKE ALL ON public.profiles FROM anon;
+REVOKE ALL ON public.user_roles FROM anon;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.bases TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.importacoes TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.posicoes TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.pp_itens TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.pp_posicoes TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.produtos TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.versoes TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.historico TO authenticated;
+GRANT SELECT, UPDATE ON public.profiles TO authenticated;
+GRANT SELECT ON public.user_roles TO authenticated;
