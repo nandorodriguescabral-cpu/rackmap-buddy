@@ -14,16 +14,346 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      bases: {
+        Row: {
+          codigo_col: string
+          header_row: number
+          id: string
+          importado_em: string
+          importado_por: string | null
+          nome_arquivo: string
+          sheet_name: string
+          storage_path: string
+        }
+        Insert: {
+          codigo_col?: string
+          header_row?: number
+          id: string
+          importado_em?: string
+          importado_por?: string | null
+          nome_arquivo: string
+          sheet_name?: string
+          storage_path: string
+        }
+        Update: {
+          codigo_col?: string
+          header_row?: number
+          id?: string
+          importado_em?: string
+          importado_por?: string | null
+          nome_arquivo?: string
+          sheet_name?: string
+          storage_path?: string
+        }
+        Relationships: []
+      }
+      historico: {
+        Row: {
+          acao: string
+          created_at: string
+          de_valor: string | null
+          detalhes: Json
+          id: string
+          para_valor: string | null
+          reverte_id: string | null
+          sku: string | null
+          tipo: string
+          user_id: string | null
+          usuario_nome: string
+        }
+        Insert: {
+          acao: string
+          created_at?: string
+          de_valor?: string | null
+          detalhes?: Json
+          id?: string
+          para_valor?: string | null
+          reverte_id?: string | null
+          sku?: string | null
+          tipo: string
+          user_id?: string | null
+          usuario_nome?: string
+        }
+        Update: {
+          acao?: string
+          created_at?: string
+          de_valor?: string | null
+          detalhes?: Json
+          id?: string
+          para_valor?: string | null
+          reverte_id?: string | null
+          sku?: string | null
+          tipo?: string
+          user_id?: string | null
+          usuario_nome?: string
+        }
+        Relationships: []
+      }
+      importacoes: {
+        Row: {
+          alteracoes: number
+          created_at: string
+          erros: number
+          id: string
+          nome_arquivo: string
+          novos: number
+          removidos: number
+          status: string
+          tipo_base: string
+          total_registros: number
+          user_id: string | null
+          usuario_nome: string
+          validos: number
+        }
+        Insert: {
+          alteracoes?: number
+          created_at?: string
+          erros?: number
+          id?: string
+          nome_arquivo: string
+          novos?: number
+          removidos?: number
+          status?: string
+          tipo_base: string
+          total_registros?: number
+          user_id?: string | null
+          usuario_nome?: string
+          validos?: number
+        }
+        Update: {
+          alteracoes?: number
+          created_at?: string
+          erros?: number
+          id?: string
+          nome_arquivo?: string
+          novos?: number
+          removidos?: number
+          status?: string
+          tipo_base?: string
+          total_registros?: number
+          user_id?: string | null
+          usuario_nome?: string
+          validos?: number
+        }
+        Relationships: []
+      }
+      posicoes: {
+        Row: {
+          coluna: string
+          estacao: string
+          id: string
+          linha: string
+          rack: number
+          sheet_row: number | null
+          sku: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          coluna: string
+          estacao: string
+          id: string
+          linha: string
+          rack: number
+          sheet_row?: number | null
+          sku?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          coluna?: string
+          estacao?: string
+          id?: string
+          linha?: string
+          rack?: number
+          sheet_row?: number | null
+          sku?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      pp_itens: {
+        Row: {
+          caixas: number
+          id: string
+          posicao_id: string
+          sku: string
+          slot: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          caixas?: number
+          id?: string
+          posicao_id: string
+          sku: string
+          slot: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          caixas?: number
+          id?: string
+          posicao_id?: string
+          sku?: string
+          slot?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pp_itens_posicao_id_fkey"
+            columns: ["posicao_id"]
+            isOneToOne: false
+            referencedRelation: "pp_posicoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pp_posicoes: {
+        Row: {
+          id: string
+          label: string
+          sheet_row: number | null
+          updated_at: string
+        }
+        Insert: {
+          id: string
+          label?: string
+          sheet_row?: number | null
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          label?: string
+          sheet_row?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      produtos: {
+        Row: {
+          dados_extra: Json
+          descricao: string
+          estoque: number | null
+          sku: string
+          updated_at: string
+        }
+        Insert: {
+          dados_extra?: Json
+          descricao?: string
+          estoque?: number | null
+          sku: string
+          updated_at?: string
+        }
+        Update: {
+          dados_extra?: Json
+          descricao?: string
+          estoque?: number | null
+          sku?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          aprovado_em: string | null
+          aprovado_por: string | null
+          created_at: string
+          email: string
+          id: string
+          nome: string
+          status: string
+          ultimo_acesso: string | null
+        }
+        Insert: {
+          aprovado_em?: string | null
+          aprovado_por?: string | null
+          created_at?: string
+          email?: string
+          id: string
+          nome?: string
+          status?: string
+          ultimo_acesso?: string | null
+        }
+        Update: {
+          aprovado_em?: string | null
+          aprovado_por?: string | null
+          created_at?: string
+          email?: string
+          id?: string
+          nome?: string
+          status?: string
+          ultimo_acesso?: string | null
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      versoes: {
+        Row: {
+          created_at: string
+          descricao: string
+          id: string
+          numero: number
+          snapshot: Json
+          user_id: string | null
+          usuario_nome: string
+        }
+        Insert: {
+          created_at?: string
+          descricao?: string
+          id?: string
+          numero: number
+          snapshot: Json
+          user_id?: string | null
+          usuario_nome?: string
+        }
+        Update: {
+          created_at?: string
+          descricao?: string
+          id?: string
+          numero?: number
+          snapshot?: Json
+          user_id?: string | null
+          usuario_nome?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_approved: { Args: { _user_id: string }; Returns: boolean }
+      registrar_acesso: { Args: never; Returns: undefined }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +480,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const
