@@ -60,6 +60,10 @@ type State = {
   versoes: Versao[];
   config: Config;
   posSelecionada: string | null;
+  /** estado da sincronização com o banco central */
+  sincronizando: boolean;
+  pendentes: number;
+  ultimaSync: string | null;
   carregar: () => Promise<void>;
   importar: (file: File) => Promise<void>;
   setSelecionada: (id: string | null) => void;
@@ -69,6 +73,8 @@ type State = {
   desfazer: () => void;
   exportar: () => Promise<{ nome: string; url: string } | null>;
   setConfig: (c: Partial<Config>) => void;
+  /** puxa o estado do banco central e atualiza o cache local */
+  sincronizarDaNuvem: () => Promise<void>;
 };
 
 const persistir = async (s: Pick<State, "base" | "posicoes" | "produtos" | "alteracoes" | "versoes" | "config">) => {
