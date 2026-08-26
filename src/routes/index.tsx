@@ -114,22 +114,8 @@ function Painel() {
   return (
     <AppShell title="Endereçamento">
       <MigracaoNuvem />
-      <form
 
-        onSubmit={(e) => {
-          e.preventDefault();
-          void navigate({ to: "/pesquisa", search: { q: busca } });
-        }}
-        className="relative"
-      >
-        <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-          placeholder="Pesquisar produto, código ou rack"
-          className="h-12 pl-9"
-        />
-      </form>
+
 
       <div className="mt-4 grid grid-cols-2 gap-3">
         <Card valor={stats.indicador} rotulo={config.rotuloIndicador} destaque />
