@@ -273,8 +273,10 @@ export const useApp = create<State>((set, get) => ({
   exportar: async () => {
     const s = get();
     if (!s.base) return null;
-    const buf = await idbGet<ArrayBuffer>(K_FILE);
+    // usa o arquivo local; se este dispositivo não tiver, busca o original na nuvem
+    const buf = (await idbGet<ArrayBuffer>(K_FILE)) ?? (await baixarOriginal());
     if (!buf) return null;
+
     const changes = s.posicoes
       .filter((p) => p.sheetRow > 0)
       .map((p) => ({ sheetRow: p.sheetRow, codigo: p.codigo }));
