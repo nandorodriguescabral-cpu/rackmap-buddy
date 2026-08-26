@@ -7,6 +7,7 @@ import { aoMudarFila, enfileirar, enviarFila, iniciarSync } from "./sync";
 import { supabase } from "@/integrations/supabase/client";
 import { extrairSku } from "./sku";
 import { carregarMateriais, type Material } from "./materiais";
+import { registrarAuditoria } from "./auditoria";
 
 const K_BASE = K.BASE;
 const K_ALT = K.ALT;
@@ -238,6 +239,22 @@ export const useApp = create<State>((set, get) => ({
     set({ posicoes: novasPos, alteracoes: novasAlt, produtos });
     void persistir(next);
     enfileirarMudancas(s.posicoes, novasPos);
+    const destinoNovo = novasPos.find((p) => p.id === posId);
+    registrarAuditoria({
+      tipo: "enderecamento",
+      acao: "Endereçamento",
+      sku: codigo,
+      de: anterior ? enderecoCompleto(anterior) : null,
+      para: destinoNovo ? enderecoCompleto(destinoNovo) : posId,
+    });
+    if (destinoAtual?.codigo && destinoAtual.codigo !== codigo)
+      registrarAuditoria({
+        tipo: "remocao",
+        acao: "SKU deslocado da posição",
+        sku: destinoAtual.codigo,
+        de: enderecoCompleto(destinoAtual),
+        para: null,
+      });
     return { ok: true };
   },
 
@@ -253,6 +270,13 @@ export const useApp = create<State>((set, get) => ({
     set({ posicoes, alteracoes });
     void persistir({ ...s, posicoes, alteracoes });
     enfileirarMudancas(s.posicoes, posicoes);
+    registrarAuditoria({
+      tipo: "remocao",
+      acao: "Posição liberada",
+      sku: pos.codigo,
+      de: enderecoCompleto(pos),
+      para: null,
+    });
   },
 
   limparRack: (rack) => {
@@ -267,6 +291,14 @@ export const useApp = create<State>((set, get) => ({
     set({ posicoes, alteracoes });
     void persistir({ ...s, posicoes, alteracoes });
     enfileirarMudancas(s.posicoes, posicoes);
+    for (const p of alvos)
+      registrarAuditoria({
+        tipo: "remocao",
+        acao: `Rack ${rack} limpo`,
+        sku: p.codigo,
+        de: enderecoCompleto(p),
+        para: null,
+      });
   },
 
   desfazer: () => {
@@ -282,6 +314,16 @@ export const useApp = create<State>((set, get) => ({
     set({ posicoes, alteracoes });
     void persistir({ ...s, posicoes, alteracoes });
     enfileirarMudancas(s.posicoes, posicoes);
+    const de = posicoes.find((p) => p.id === ultima.para) ?? null;
+    const para = posicoes.find((p) => p.id === ultima.de) ?? null;
+    // A auditoria nunca é apagada: o desfazer gera um novo registro de REVERSÃO.
+    registrarAuditoria({
+      tipo: "reversao",
+      acao: "Reversão de alteração",
+      sku: ultima.codigo,
+      de: de ? enderecoCompleto(de) : null,
+      para: para ? enderecoCompleto(para) : null,
+    });
   },
 
 

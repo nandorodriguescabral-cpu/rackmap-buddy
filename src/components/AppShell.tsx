@@ -1,48 +1,166 @@
-import { Link, useRouterState } from "@tanstack/react-router";
-import type { ReactNode } from "react";
-import { Map, Search, History, LayoutDashboard, Upload } from "lucide-react";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  Map,
+  Search,
+  History,
+  LayoutDashboard,
+  Upload,
+  Users,
+  Boxes,
+  Menu,
+  LogOut,
+  Loader2,
+  Clock,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/lib/auth";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 
 const nav = [
-  { to: "/", label: "Painel", icon: LayoutDashboard },
-  { to: "/mapa", label: "Mapa", icon: Map },
-  { to: "/pesquisa", label: "Pesquisa", icon: Search },
-  { to: "/importacoes", label: "Importar", icon: Upload },
-  { to: "/historico", label: "Histórico", icon: History },
+  { to: "/", label: "Painel", icon: LayoutDashboard, admin: false },
+  { to: "/mapa", label: "Mapa", icon: Map, admin: false },
+  { to: "/pesquisa", label: "Pesquisa", icon: Search, admin: false },
+  { to: "/importacoes", label: "Importações", icon: Upload, admin: false },
+  { to: "/historico", label: "Histórico", icon: History, admin: false },
+  { to: "/usuarios", label: "Usuários", icon: Users, admin: true },
 ] as const;
 
-export function AppShell({ title, children }: { title: string; children: ReactNode }) {
+function Navegacao({ aoNavegar }: { aoNavegar?: () => void }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const admin = useAuth((s) => s.admin);
   return (
-    <div className="min-h-screen bg-background pb-20">
-      <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-3xl items-center gap-3 px-4">
-          <span className="h-6 w-1.5 rounded-full bg-primary" />
-          <h1 className="text-base font-semibold tracking-wide uppercase">{title}</h1>
+    <nav className="flex flex-col gap-1">
+      {nav
+        .filter((n) => !n.admin || admin)
+        .map((n) => {
+          const ativo = n.to === "/" ? path === "/" : path.startsWith(n.to);
+          const Icon = n.icon;
+          return (
+            <Link
+              key={n.to}
+              to={n.to}
+              onClick={aoNavegar}
+              className={cn(
+                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                ativo ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+            >
+              <Icon className="size-4.5" />
+              {n.label}
+            </Link>
+          );
+        })}
+    </nav>
+  );
+}
+
+function Marca() {
+  return (
+    <div className="flex items-center gap-2.5 px-3 py-4">
+      <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+        <Boxes className="size-5" />
+      </span>
+      <div className="leading-tight">
+        <p className="text-sm font-semibold">RackMap Buddy</p>
+        <p className="text-[11px] text-muted-foreground">Endereçamento físico</p>
+      </div>
+    </div>
+  );
+}
+
+/** Tela de bloqueio enquanto o cadastro aguarda aprovação do administrador. */
+function Pendente() {
+  const { perfil, sair, recarregarPerfil } = useAuth();
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
+      <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 text-center shadow-sm">
+        <Clock className="mx-auto size-8 text-primary" />
+        <h1 className="mt-4 text-lg font-semibold">Cadastro em análise</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Olá {perfil?.nome || perfil?.email}. Sua conta precisa ser aprovada por um administrador antes de acessar o
+          sistema.
+        </p>
+        <div className="mt-6 flex gap-2">
+          <Button variant="outline" className="flex-1" onClick={() => void recarregarPerfil()}>
+            Verificar
+          </Button>
+          <Button variant="ghost" className="flex-1" onClick={() => void sair()}>
+            Sair
+          </Button>
         </div>
-      </header>
-      <main className="mx-auto max-w-3xl px-4 py-4">{children}</main>
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card">
-        <div className="mx-auto flex max-w-3xl">
-          {nav.map((n) => {
-            const ativo = n.to === "/" ? path === "/" : path.startsWith(n.to);
-            const Icon = n.icon;
-            return (
-              <Link
-                key={n.to}
-                to={n.to}
-                className={cn(
-                  "flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors",
-                  ativo ? "text-primary" : "text-muted-foreground",
-                )}
-              >
-                <Icon className="size-5" />
-                {n.label}
-              </Link>
-            );
-          })}
+      </div>
+    </main>
+  );
+}
+
+export function AppShell({ title, children }: { title: string; children: ReactNode }) {
+  const navigate = useNavigate();
+  const { carregando, usuario, perfil, iniciar, sair } = useAuth();
+  const [aberto, setAberto] = useState(false);
+
+  useEffect(() => {
+    iniciar();
+  }, [iniciar]);
+
+  useEffect(() => {
+    if (!carregando && !usuario) void navigate({ to: "/auth" });
+  }, [carregando, usuario, navigate]);
+
+  if (carregando || !usuario)
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <Loader2 className="size-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+
+  if (perfil && perfil.status !== "ativo") return <Pendente />;
+
+  return (
+    <div className="min-h-screen bg-muted/30 lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border bg-card px-3 lg:flex">
+        <Marca />
+        <div className="mt-2 flex-1">
+          <Navegacao />
         </div>
-      </nav>
+        <div className="border-t border-border px-3 py-3">
+          <p className="truncate text-xs font-medium">{perfil?.nome || perfil?.email}</p>
+          <button
+            onClick={() => void sair()}
+            className="mt-2 flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
+          >
+            <LogOut className="size-3.5" /> Sair
+          </button>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
+          <div className="flex h-14 items-center gap-3 px-4">
+            <Sheet open={aberto} onOpenChange={setAberto}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Abrir menu">
+                  <Menu className="size-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-64 p-3">
+                <SheetTitle className="sr-only">Menu</SheetTitle>
+                <Marca />
+                <Navegacao aoNavegar={() => setAberto(false)} />
+                <button
+                  onClick={() => void sair()}
+                  className="mt-4 flex items-center gap-2 px-3 text-xs text-muted-foreground hover:text-foreground"
+                >
+                  <LogOut className="size-3.5" /> Sair
+                </button>
+              </SheetContent>
+            </Sheet>
+            <h1 className="text-base font-semibold tracking-tight">{title}</h1>
+          </div>
+        </header>
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5">{children}</main>
+      </div>
     </div>
   );
 }
