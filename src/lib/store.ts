@@ -270,6 +270,13 @@ export const useApp = create<State>((set, get) => ({
     set({ posicoes, alteracoes });
     void persistir({ ...s, posicoes, alteracoes });
     enfileirarMudancas(s.posicoes, posicoes);
+    registrarAuditoria({
+      tipo: "remocao",
+      acao: "Posição liberada",
+      sku: pos.codigo,
+      de: enderecoCompleto(pos),
+      para: null,
+    });
   },
 
   limparRack: (rack) => {
@@ -284,6 +291,14 @@ export const useApp = create<State>((set, get) => ({
     set({ posicoes, alteracoes });
     void persistir({ ...s, posicoes, alteracoes });
     enfileirarMudancas(s.posicoes, posicoes);
+    for (const p of alvos)
+      registrarAuditoria({
+        tipo: "remocao",
+        acao: `Rack ${rack} limpo`,
+        sku: p.codigo,
+        de: enderecoCompleto(p),
+        para: null,
+      });
   },
 
   desfazer: () => {
@@ -299,6 +314,16 @@ export const useApp = create<State>((set, get) => ({
     set({ posicoes, alteracoes });
     void persistir({ ...s, posicoes, alteracoes });
     enfileirarMudancas(s.posicoes, posicoes);
+    const de = posicoes.find((p) => p.id === ultima.para) ?? null;
+    const para = posicoes.find((p) => p.id === ultima.de) ?? null;
+    // A auditoria nunca é apagada: o desfazer gera um novo registro de REVERSÃO.
+    registrarAuditoria({
+      tipo: "reversao",
+      acao: "Reversão de alteração",
+      sku: ultima.codigo,
+      de: de ? enderecoCompleto(de) : null,
+      para: para ? enderecoCompleto(para) : null,
+    });
   },
 
 
