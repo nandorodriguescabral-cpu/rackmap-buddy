@@ -41,6 +41,9 @@ export function MigracaoNuvem() {
       if (!r.temDados) return;
       try {
         const nuvem = await estadoNuvem();
+        // O banco central já contém tudo o que existe neste aparelho:
+        // não há o que migrar, o dispositivo apenas consome o banco.
+        if (nuvem.posicoes >= r.posicoes && nuvem.produtos >= r.produtos) return;
         setNuvemTemDados(nuvem.temDados);
       } catch {
         return; // sem conexão com o banco: segue offline, sem incomodar
@@ -49,6 +52,7 @@ export function MigracaoNuvem() {
       setAberto(true);
     })();
   }, []);
+
 
   const migrar = async () => {
     setErro(null);

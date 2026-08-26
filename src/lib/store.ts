@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { get as idbGet, set as idbSet } from "idb-keyval";
 import type { Alteracao, BaseData, Position, Produto, Versao } from "./types";
 import { nomeArquivoExportado, parseWorkbook, patchWorkbook } from "./xlsx-io";
-import { K, baixarOriginal, jaMigrado, puxarDaNuvem } from "./cloud";
+import { K, baixarOriginal, puxarDaNuvem } from "./cloud";
 import { aoMudarFila, enfileirar, enviarFila, iniciarSync } from "./sync";
 import { supabase } from "@/integrations/supabase/client";
 import { extrairSku } from "./sku";
@@ -153,16 +153,17 @@ export const useApp = create<State>((set, get) => ({
       config,
     });
 
-    // 2. fila offline + sincronização com o banco central
+    // 2. fila offline + banco central (fonte oficial dos dados)
     iniciarSync();
     aoMudarFila((n) => set({ pendentes: n }));
     void get().recarregarMateriais();
-    if (await jaMigrado()) {
-      await enviarFila();
-      await get().sincronizarDaNuvem();
-      assinarRealtime(() => void get().sincronizarDaNuvem());
-    }
+    // O banco central é sempre consultado: qualquer dispositivo autorizado
+    // recebe os mesmos dados, mesmo sem nunca ter feito a migração local.
+    await enviarFila();
+    await get().sincronizarDaNuvem();
+    assinarRealtime(() => void get().sincronizarDaNuvem());
   },
+
 
   sincronizarDaNuvem: async () => {
     if (typeof navigator !== "undefined" && !navigator.onLine) return;
