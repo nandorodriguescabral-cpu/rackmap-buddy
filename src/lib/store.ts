@@ -89,6 +89,23 @@ const persistir = async (s: Pick<State, "base" | "posicoes" | "produtos" | "alte
 const agora = () => new Date().toISOString();
 const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 
+/** Assina as mudanças do banco para manter os dispositivos em sincronia. */
+let canalAtivo = false;
+function assinarRealtime(aoMudar: () => void) {
+  if (canalAtivo || typeof window === "undefined") return;
+  canalAtivo = true;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  supabase
+    .channel("posicoes-sync")
+    .on("postgres_changes", { event: "*", schema: "public", table: "posicoes" }, () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(aoMudar, 800); // agrupa rajadas de bipagem
+    })
+    .subscribe();
+}
+
+
+
 export const useApp = create<State>((set, get) => ({
   pronto: false,
   base: null,
