@@ -215,6 +215,7 @@ export const useApp = create<State>((set, get) => ({
     const next = { ...s, posicoes: novasPos, alteracoes: novasAlt, produtos };
     set({ posicoes: novasPos, alteracoes: novasAlt, produtos });
     void persistir(next);
+    enfileirarMudancas(s.posicoes, novasPos);
     return { ok: true };
   },
 
@@ -229,6 +230,7 @@ export const useApp = create<State>((set, get) => ({
     ];
     set({ posicoes, alteracoes });
     void persistir({ ...s, posicoes, alteracoes });
+    enfileirarMudancas(s.posicoes, posicoes);
   },
 
   limparRack: (rack) => {
@@ -242,6 +244,7 @@ export const useApp = create<State>((set, get) => ({
     ];
     set({ posicoes, alteracoes });
     void persistir({ ...s, posicoes, alteracoes });
+    enfileirarMudancas(s.posicoes, posicoes);
   },
 
   desfazer: () => {
