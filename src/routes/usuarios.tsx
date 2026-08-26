@@ -60,7 +60,10 @@ function Usuarios() {
         ...(status === "ativo" ? { aprovado_em: new Date().toISOString() } : {}),
       })
       .eq("id", p.id);
-    if (error) return toast.error(error.message);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     registrarAuditoria({
       tipo: "administracao",
       acao: status === "ativo" ? "Aprovação de usuário" : status === "inativo" ? "Desativação de usuário" : "Usuário voltou a pendente",
