@@ -256,7 +256,18 @@ export const useApp = create<State>((set, get) => ({
         de: enderecoCompleto(destinoAtual),
         para: null,
       });
-    return { ok: true };
+    // duplicidade: o SKU já estava endereçado -> realocação (com aviso de atenção)
+    if (anterior)
+      return {
+        ok: true,
+        atencao: true,
+        sku: codigo,
+        de: enderecoCompleto(anterior),
+        para: destinoNovo ? enderecoCompleto(destinoNovo) : posId,
+        msg: "SKU já endereçado — realocado.",
+      };
+    return { ok: true, sku: codigo };
+
   },
 
   limparPosicao: (posId) => {
