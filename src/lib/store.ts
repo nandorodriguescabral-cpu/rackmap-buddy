@@ -5,6 +5,8 @@ import { nomeArquivoExportado, parseWorkbook, patchWorkbook } from "./xlsx-io";
 import { K, baixarOriginal, jaMigrado, puxarDaNuvem } from "./cloud";
 import { aoMudarFila, enfileirar, enviarFila, iniciarSync } from "./sync";
 import { supabase } from "@/integrations/supabase/client";
+import { extrairSku } from "./sku";
+import { carregarMateriais, type Material } from "./materiais";
 
 const K_BASE = K.BASE;
 const K_ALT = K.ALT;
@@ -64,6 +66,9 @@ type State = {
   sincronizando: boolean;
   pendentes: number;
   ultimaSync: string | null;
+  /** Base Geral de Materiais (SKU, descrição, estoque) */
+  materiais: Material[];
+  recarregarMateriais: () => Promise<void>;
   carregar: () => Promise<void>;
   importar: (file: File) => Promise<void>;
   setSelecionada: (id: string | null) => void;
@@ -125,6 +130,11 @@ export const useApp = create<State>((set, get) => ({
   sincronizando: false,
   pendentes: 0,
   ultimaSync: null,
+  materiais: [],
+
+  recarregarMateriais: async () => {
+    set({ materiais: await carregarMateriais() });
+  },
 
   carregar: async () => {
     // 1. cache local primeiro — o app abre instantaneamente e funciona offline
@@ -145,6 +155,7 @@ export const useApp = create<State>((set, get) => ({
     // 2. fila offline + sincronização com o banco central
     iniciarSync();
     aoMudarFila((n) => set({ pendentes: n }));
+    void get().recarregarMateriais();
     if (await jaMigrado()) {
       await enviarFila();
       await get().sincronizarDaNuvem();
@@ -195,8 +206,11 @@ export const useApp = create<State>((set, get) => ({
 
   definirCodigo: (posId, codigo) => {
     const s = get();
-    if (!/^\d{5}$/.test(codigo)) return { ok: false, msg: "O código deve ter 5 dígitos." };
-    const existe = s.produtos.some((p) => p.codigo === codigo);
+    const sku = extrairSku(codigo);
+    if (!sku) return { ok: false, msg: "Código inválido." };
+    codigo = sku;
+    const existe =
+      s.produtos.some((p) => p.codigo === codigo) || s.materiais.some((m) => m.sku === codigo);
     if (!existe && !s.config.permitirCodigosNovos)
       return { ok: false, msg: "Código não encontrado na base." };
 
