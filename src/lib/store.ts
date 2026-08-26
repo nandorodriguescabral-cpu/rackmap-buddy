@@ -153,16 +153,17 @@ export const useApp = create<State>((set, get) => ({
       config,
     });
 
-    // 2. fila offline + sincronização com o banco central
+    // 2. fila offline + banco central (fonte oficial dos dados)
     iniciarSync();
     aoMudarFila((n) => set({ pendentes: n }));
     void get().recarregarMateriais();
-    if (await jaMigrado()) {
-      await enviarFila();
-      await get().sincronizarDaNuvem();
-      assinarRealtime(() => void get().sincronizarDaNuvem());
-    }
+    // O banco central é sempre consultado: qualquer dispositivo autorizado
+    // recebe os mesmos dados, mesmo sem nunca ter feito a migração local.
+    await enviarFila();
+    await get().sincronizarDaNuvem();
+    assinarRealtime(() => void get().sincronizarDaNuvem());
   },
+
 
   sincronizarDaNuvem: async () => {
     if (typeof navigator !== "undefined" && !navigator.onLine) return;
