@@ -12,6 +12,11 @@ import {
   LogOut,
   Loader2,
   Clock,
+  Package,
+  Download,
+  Settings,
+  HelpCircle,
+  Layers,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
@@ -22,10 +27,16 @@ const nav = [
   { to: "/", label: "Painel", icon: LayoutDashboard, admin: false },
   { to: "/mapa", label: "Mapa", icon: Map, admin: false },
   { to: "/pesquisa", label: "Pesquisa", icon: Search, admin: false },
+  { to: "/porta-palete", label: "Porta-Palete", icon: Layers, admin: false },
+  { to: "/produtos", label: "Produtos", icon: Package, admin: false },
   { to: "/importacoes", label: "Importações", icon: Upload, admin: false },
   { to: "/historico", label: "Histórico", icon: History, admin: false },
+  { to: "/exportacoes", label: "Exportações", icon: Download, admin: false },
+  { to: "/configuracoes", label: "Configurações", icon: Settings, admin: false },
+  { to: "/ajuda", label: "Ajuda", icon: HelpCircle, admin: false },
   { to: "/usuarios", label: "Usuários", icon: Users, admin: true },
 ] as const;
+
 
 function Navegacao({ aoNavegar }: { aoNavegar?: () => void }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
