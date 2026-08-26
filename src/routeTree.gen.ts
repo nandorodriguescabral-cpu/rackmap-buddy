@@ -10,14 +10,21 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as HistoricoRouteImport } from './routes/historico'
 import { Route as ImportacoesRouteImport } from './routes/importacoes'
 import { Route as MapaRouteImport } from './routes/mapa'
 import { Route as PesquisaRouteImport } from './routes/pesquisa'
+import { Route as UsuariosRouteImport } from './routes/usuarios'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HistoricoRoute = HistoricoRouteImport.update({
@@ -40,43 +47,78 @@ const PesquisaRoute = PesquisaRouteImport.update({
   path: '/pesquisa',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UsuariosRoute = UsuariosRouteImport.update({
+  id: '/usuarios',
+  path: '/usuarios',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/historico': typeof HistoricoRoute
   '/importacoes': typeof ImportacoesRoute
   '/mapa': typeof MapaRoute
   '/pesquisa': typeof PesquisaRoute
+  '/usuarios': typeof UsuariosRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/historico': typeof HistoricoRoute
   '/importacoes': typeof ImportacoesRoute
   '/mapa': typeof MapaRoute
   '/pesquisa': typeof PesquisaRoute
+  '/usuarios': typeof UsuariosRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/historico': typeof HistoricoRoute
   '/importacoes': typeof ImportacoesRoute
   '/mapa': typeof MapaRoute
   '/pesquisa': typeof PesquisaRoute
+  '/usuarios': typeof UsuariosRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/historico' | '/importacoes' | '/mapa' | '/pesquisa'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/historico'
+    | '/importacoes'
+    | '/mapa'
+    | '/pesquisa'
+    | '/usuarios'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/historico' | '/importacoes' | '/mapa' | '/pesquisa'
-  id: '__root__' | '/' | '/historico' | '/importacoes' | '/mapa' | '/pesquisa'
+  to:
+    | '/'
+    | '/auth'
+    | '/historico'
+    | '/importacoes'
+    | '/mapa'
+    | '/pesquisa'
+    | '/usuarios'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth'
+    | '/historico'
+    | '/importacoes'
+    | '/mapa'
+    | '/pesquisa'
+    | '/usuarios'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthRoute: typeof AuthRoute
   HistoricoRoute: typeof HistoricoRoute
   ImportacoesRoute: typeof ImportacoesRoute
   MapaRoute: typeof MapaRoute
   PesquisaRoute: typeof PesquisaRoute
+  UsuariosRoute: typeof UsuariosRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -86,6 +128,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/historico': {
@@ -116,15 +165,24 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PesquisaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/usuarios': {
+      id: '/usuarios'
+      path: '/usuarios'
+      fullPath: '/usuarios'
+      preLoaderRoute: typeof UsuariosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthRoute: AuthRoute,
   HistoricoRoute: HistoricoRoute,
   ImportacoesRoute: ImportacoesRoute,
   MapaRoute: MapaRoute,
   PesquisaRoute: PesquisaRoute,
+  UsuariosRoute: UsuariosRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
