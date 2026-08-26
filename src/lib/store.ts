@@ -7,6 +7,7 @@ import { aoMudarFila, enfileirar, enviarFila, iniciarSync } from "./sync";
 import { supabase } from "@/integrations/supabase/client";
 import { extrairSku } from "./sku";
 import { carregarMateriais, type Material } from "./materiais";
+import { registrarAuditoria } from "./auditoria";
 
 const K_BASE = K.BASE;
 const K_ALT = K.ALT;
