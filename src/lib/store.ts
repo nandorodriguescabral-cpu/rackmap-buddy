@@ -364,20 +364,88 @@ const normalizar = (s: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .trim();
 
+/** Endereço sempre na ordem RUA → RACK → LINHA → COLUNA. */
+export function enderecoCompleto(p: Position): string {
+  const rua = p.estacao ? p.estacao.replace(/^(rua)\s*/i, "Rua ") : "Rua —";
+  return `${rua} — Rack ${p.rack} — Linha ${p.linha} — Coluna ${p.coluna}`;
+}
+
+/** Primeira posição sem código de um rack, seguindo a ordem de navegação. */
+export function primeiraPosicaoLivre(rack: Rack): string | null {
+  for (const l of rack.linhas)
+    for (const c of rack.colunas) {
+      const p = rack.posicoes.find((x) => x.linha === l && x.coluna === c);
+      if (p && !p.codigo) return p.id;
+    }
+  return rack.posicoes[0]?.id ?? null;
+}
+
+/**
+ * QR do rack: texto simples "RUA-RACK" (ex.: "RUA 1-05", "Rua 2 - 12").
+ * Retorna o rack correspondente, quando existir.
+ */
+export function acharRackPorQr(texto: string, racks: Rack[]): Rack | null {
+  const nums = (texto.match(/\d+/g) ?? []).map(Number);
+  if (nums.length < 2) return null;
+  const [rua, rack] = nums;
+  return (
+    racks.find((r) => r.rack === rack && Number(r.estacao.match(/\d+/)?.[0] ?? -1) === rua) ??
+    racks.find((r) => r.rack === rack) ??
+    null
+  );
+}
+
+export type ResultadoPesquisa = {
+  codigo: string;
+  descricao: string;
+  estoque: number | null;
+  posicao: Position | null;
+};
+
+/**
+ * Pesquisa combinada: Base Geral de Materiais + base de endereçamento.
+ * Busca flexível por SKU, descrição (parcial), rua, rack ou endereço.
+ */
 export function pesquisar(
   termo: string,
   produtos: Produto[],
   posicoes: Position[],
-): { produto: Produto; posicao: Position | null }[] {
-  const t = normalizar(termo);
+  materiais: Material[] = [],
+): ResultadoPesquisa[] {
   const porCodigo = new Map(posicoes.filter((p) => p.codigo).map((p) => [p.codigo!, p]));
-  const lista = produtos.map((p) => ({ produto: p, posicao: porCodigo.get(p.codigo) ?? null }));
+  const mapa = new Map<string, ResultadoPesquisa>();
+
+  for (const m of materiais)
+    mapa.set(m.sku, {
+      codigo: m.sku,
+      descricao: m.descricao,
+      estoque: m.estoque,
+      posicao: porCodigo.get(m.sku) ?? null,
+    });
+
+  for (const p of produtos) {
+    const atual = mapa.get(p.codigo);
+    if (atual) {
+      if (!atual.descricao && p.descricao) atual.descricao = p.descricao;
+      continue;
+    }
+    mapa.set(p.codigo, {
+      codigo: p.codigo,
+      descricao: p.descricao,
+      estoque: null,
+      posicao: porCodigo.get(p.codigo) ?? null,
+    });
+  }
+
+  const lista = [...mapa.values()].sort((a, b) => a.codigo.localeCompare(b.codigo));
+  const t = normalizar(termo);
   if (!t) return lista;
   const tokens = t.split(/\s+/);
-  return lista.filter(({ produto, posicao }) => {
+  return lista.filter((r) => {
     const alvo = normalizar(
-      `${produto.codigo} ${produto.descricao} ${posicao ? `rack ${posicao.rack} ${posicao.label} ${posicao.estacao}` : "sem endereco"}`,
+      `${r.codigo} ${r.descricao} ${r.posicao ? enderecoCompleto(r.posicao) + " " + r.posicao.label : "sem endereco"}`,
     );
     return tokens.every((tk) => alvo.includes(tk));
   });
 }
+
