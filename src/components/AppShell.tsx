@@ -1,12 +1,13 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { Map, Search, History, LayoutDashboard } from "lucide-react";
+import { Map, Search, History, LayoutDashboard, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const nav = [
   { to: "/", label: "Painel", icon: LayoutDashboard },
   { to: "/mapa", label: "Mapa", icon: Map },
   { to: "/pesquisa", label: "Pesquisa", icon: Search },
+  { to: "/importacoes", label: "Importar", icon: Upload },
   { to: "/historico", label: "Histórico", icon: History },
 ] as const;
 
