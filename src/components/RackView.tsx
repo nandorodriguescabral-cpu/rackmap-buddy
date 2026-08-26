@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Trash2, Check, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
-import type { Rack } from "@/lib/store";
+import type { Rack, ResultadoBipagem } from "@/lib/store";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { somErro, somSucesso } from "@/lib/sons";
+import { somAtencao, somErro, somSucesso } from "@/lib/sons";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -132,7 +132,7 @@ function FragmentRow({
   produtos: { codigo: string; descricao: string }[];
   onSelecionar: (id: string | null) => void;
   onAvancar: (id: string) => void;
-  definirCodigo: (id: string, codigo: string) => { ok: boolean; msg?: string };
+  definirCodigo: (id: string, codigo: string) => ResultadoBipagem;
   limparPosicao: (id: string) => void;
 }) {
   return (
@@ -189,7 +189,7 @@ function Celula({
   alterada: boolean;
   onSelecionar: (id: string | null) => void;
   onAvancar: (id: string) => void;
-  definirCodigo: (id: string, codigo: string) => { ok: boolean; msg?: string };
+  definirCodigo: (id: string, codigo: string) => ResultadoBipagem;
   limparPosicao: (id: string) => void;
 }) {
   const [valor, setValor] = useState("");
@@ -217,15 +217,23 @@ function Celula({
     if (timer.current) clearTimeout(timer.current);
     if (!bruto) return;
     const r = definirCodigo(id, bruto);
-    if (r.ok) {
+    if (r.ok && r.atencao) {
+      somAtencao();
+      setValor("");
+      toast.warning(`⚠ SKU ${r.sku} já endereçado`, {
+        description: `Movido de ${r.de} para ${r.para}`,
+      });
+      onAvancar(id);
+    } else if (r.ok) {
       somSucesso();
       setValor("");
+      toast.success(`✓ Código aceito — SKU ${r.sku ?? ""}`, { duration: 1200 });
       onAvancar(id);
     } else {
       somErro();
       setErro(true);
       setValor("");
-      toast.error(r.msg ?? "Código inválido");
+      toast.error(`✕ ${r.msg ?? "Código inválido"}`);
     }
   };
 

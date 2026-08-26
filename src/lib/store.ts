@@ -45,6 +45,17 @@ function layoutPadrao(): Position[] {
   return out;
 }
 
+/** Resultado de uma bipagem: aceito, negado ou aceito com atenção (duplicidade). */
+export type ResultadoBipagem = {
+  ok: boolean;
+  /** true quando o SKU já estava endereçado e foi realocado */
+  atencao?: boolean;
+  sku?: string;
+  de?: string | null;
+  para?: string | null;
+  msg?: string;
+};
+
 export type Rack = {
   key: string;
   rack: number;
@@ -73,7 +84,7 @@ type State = {
   carregar: () => Promise<void>;
   importar: (file: File) => Promise<void>;
   setSelecionada: (id: string | null) => void;
-  definirCodigo: (posId: string, codigo: string) => { ok: boolean; msg?: string };
+  definirCodigo: (posId: string, codigo: string) => ResultadoBipagem;
   limparPosicao: (posId: string) => void;
   limparRack: (rack: number) => void;
   desfazer: () => void;
@@ -219,7 +230,7 @@ export const useApp = create<State>((set, get) => ({
 
     const anterior = s.posicoes.find((p) => p.codigo === codigo && p.id !== posId) ?? null;
     const destinoAtual = s.posicoes.find((p) => p.id === posId);
-    if (destinoAtual?.codigo === codigo) return { ok: true };
+    if (destinoAtual?.codigo === codigo) return { ok: true, sku: codigo };
 
     const novasPos = s.posicoes.map((p) => {
       if (p.id === posId) return { ...p, codigo };
