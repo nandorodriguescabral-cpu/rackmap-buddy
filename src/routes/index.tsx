@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
+import { MigracaoNuvem } from "@/components/MigracaoNuvem";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -109,7 +110,9 @@ function Painel() {
 
   return (
     <AppShell title="Endereçamento">
+      <MigracaoNuvem />
       <form
+
         onSubmit={(e) => {
           e.preventDefault();
           void navigate({ to: "/pesquisa", search: { q: busca } });
