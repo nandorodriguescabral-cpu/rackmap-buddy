@@ -238,6 +238,22 @@ export const useApp = create<State>((set, get) => ({
     set({ posicoes: novasPos, alteracoes: novasAlt, produtos });
     void persistir(next);
     enfileirarMudancas(s.posicoes, novasPos);
+    const destinoNovo = novasPos.find((p) => p.id === posId);
+    registrarAuditoria({
+      tipo: "enderecamento",
+      acao: "Endereçamento",
+      sku: codigo,
+      de: anterior ? enderecoCompleto(anterior) : null,
+      para: destinoNovo ? enderecoCompleto(destinoNovo) : posId,
+    });
+    if (destinoAtual?.codigo && destinoAtual.codigo !== codigo)
+      registrarAuditoria({
+        tipo: "remocao",
+        acao: "SKU deslocado da posição",
+        sku: destinoAtual.codigo,
+        de: enderecoCompleto(destinoAtual),
+        para: null,
+      });
     return { ok: true };
   },
 
