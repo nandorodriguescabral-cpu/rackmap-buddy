@@ -29,7 +29,7 @@ export const Route = createFileRoute("/pesquisa")({
   component: Pesquisa,
 });
 
-type Filtro = "todos" | "enderecados" | "sem" | "comestoque" | "semestoque";
+type Filtro = "todos" | "enderecados" | "sem" | "comestoque" | "semestoque" | "duplicados";
 
 function Pesquisa() {
   const { q } = Route.useSearch();
@@ -42,6 +42,36 @@ function Pesquisa() {
   useEffect(() => {
     if (!pronto) void carregar();
   }, [pronto, carregar]);
+
+  /**
+   * DUPLICIDADE INDEVIDA — apenas da Linha de Separação: o mesmo SKU ocupando
+   * mais de um endereço. Múltiplas posições do Porta-Palete são legítimas e
+   * NÃO entram aqui (o Porta-Palete tem base própria).
+   */
+  const duplicados = useMemo(() => {
+    const m = new Map<string, typeof posicoes>();
+    for (const p of posicoes) {
+      if (!p.codigo) continue;
+      const arr = m.get(p.codigo) ?? [];
+      arr.push(p);
+      m.set(p.codigo, arr);
+    }
+    const desc = new Map<string, string>();
+    for (const p of produtos) if (p.descricao) desc.set(p.codigo, p.descricao);
+    for (const x of materiais) desc.set(x.sku, x.descricao);
+    const t = termo.trim().toLowerCase();
+    return [...m.entries()]
+      .filter(([, lista]) => lista.length > 1)
+      .map(([codigo, lista]) => ({ codigo, descricao: desc.get(codigo) ?? "", posicoes: lista }))
+      .filter(
+        (d) =>
+          !t ||
+          d.codigo.includes(t) ||
+          d.descricao.toLowerCase().includes(t) ||
+          d.posicoes.some((p) => enderecoCompleto(p).toLowerCase().includes(t)),
+      )
+      .sort((a, b) => b.posicoes.length - a.posicoes.length || a.codigo.localeCompare(b.codigo));
+  }, [posicoes, produtos, materiais, termo]);
 
   const resultados = useMemo(() => {
     const base = pesquisar(termo, produtos, posicoes, materiais);
@@ -62,6 +92,7 @@ function Pesquisa() {
         : filtrado.filter((r) => (selos[r.codigo]?.selo ?? SELO_DESCONHECIDO) === marca);
     return porMarca.slice(0, 300);
   }, [termo, produtos, posicoes, materiais, filtro, marca, selos]);
+
 
   return (
     <AppShell title="Pesquisa">
