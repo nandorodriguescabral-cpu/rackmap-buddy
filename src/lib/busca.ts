@@ -80,6 +80,9 @@ const mapaSinonimos = (() => {
 const semPlural = (t: string) =>
   t.length > 3 && t.endsWith("s") && !t.endsWith("ss") ? t.slice(0, -1) : t;
 
+/** palavras sem valor de busca */
+const VAZIAS = new Set(["de","da","do","das","dos","para","com","sem","em","no","na","nos","nas","e","o","a","os","as","por","ao","um","uma"]);
+
 const expandir = (token: string): string[] => {
   const base = semPlural(token);
   const out = new Set<string>([token, base]);
@@ -151,9 +154,8 @@ type Consulta = { formas: string[]; sinonimos: string[] };
 function preparar(termo: string): Consulta[] {
   const t = normalizarTexto(termo);
   if (!t) return [];
-  return t
-    .split(" ")
-    .filter(Boolean)
+  const brutos = t.split(" ").filter((x) => x && !VAZIAS.has(x));
+  return (brutos.length ? brutos : t.split(" ").filter(Boolean))
     .map((token) => {
       const formas = expandir(token);
       const sin = new Set<string>();
@@ -195,7 +197,7 @@ export function buscar(indice: IndiceBusca, termo: string, limite = 300): Acerto
       if (melhor === 0 && c.sinonimos.length)
         for (const alvo of e.tokens) {
           for (const s of c.sinonimos)
-            if (alvo === s || alvo.startsWith(s)) {
+            if (alvo === s || alvo.startsWith(s) || (alvo.length >= 3 && s.startsWith(alvo))) {
               melhor = Math.max(melhor, 0.3);
               break;
             }
