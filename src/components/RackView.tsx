@@ -49,8 +49,8 @@ export function RackView({ rack, edicao, posSelecionada, destaque, onSelecionar,
       <header className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
         <div>
           <h2 className="text-sm font-semibold tracking-wide uppercase">
-            Rack {rack.rack}
-            {rack.estacao ? ` · ${rack.estacao}` : ""}
+            {/* A Rua sempre aparece antes do Rack */}
+            {rack.estacao ? `${rack.estacao} · ` : ""}Rack {rack.rack}
           </h2>
           <p className="text-[11px] text-muted-foreground">
             {rack.posicoes.filter((p) => p.codigo).length}/{rack.posicoes.length} ocupadas
