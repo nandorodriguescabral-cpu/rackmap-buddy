@@ -55,8 +55,9 @@ function Mapa() {
 
   const rack = racks.find((r) => r.key === rackKey) ?? racks[0];
   const indice = racks.findIndex((r) => r.key === rack?.key);
-  const estacoes = [...new Set(racks.map((r) => r.estacao))].filter(Boolean);
-  const estacaoAtual = rack?.estacao ?? "";
+  // Ruas e racks são SEMPRE derivados da estrutura atual — nada é fixo no código.
+  const estacoes = [...new Set(racks.map((r) => r.estacao))];
+  const estacaoAtual = rack?.estacao ?? estacoes[0] ?? "";
   const racksVisiveis = estacoes.length > 1 ? racks.filter((r) => r.estacao === estacaoAtual) : racks;
 
   const avancar = (id: string) => {
