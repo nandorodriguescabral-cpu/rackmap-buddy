@@ -268,13 +268,19 @@ function Celula({
     }
   };
 
+  /**
+   * O leitor envia o código completo em rajada. Só processamos quando a
+   * sequência PARA de crescer — assim nunca capturamos um pedaço do código
+   * (que poderia conter outro grupo de 5 dígitos e endereçar outro produto).
+   */
   const digitar = (v: string) => {
-    const limpo = v.replace(/\D/g, "").slice(0, 20);
+    const limpo = v.replace(/\D/g, "").slice(0, 30);
     setValor(limpo);
     setErro(false);
     if (timer.current) clearTimeout(timer.current);
-    if (limpo.length >= 5) timer.current = setTimeout(() => gravar(limpo), 120);
+    if (limpo.length >= 5) timer.current = setTimeout(() => gravar(limpo), 280);
   };
+
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
