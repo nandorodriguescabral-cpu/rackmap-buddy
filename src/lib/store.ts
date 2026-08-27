@@ -282,7 +282,7 @@ export const useApp = create<State>((set, get) => ({
     const destinoNovo = novasPos.find((p) => p.id === posId);
     registrarAuditoria({
       tipo: "enderecamento",
-      acao: "Endereçamento",
+      acao: anterior ? "REALOCAÇÃO CONFIRMADA" : "Endereçamento",
       sku: codigo,
       de: anterior ? enderecoCompleto(anterior) : null,
       para: destinoNovo ? enderecoCompleto(destinoNovo) : posId,
