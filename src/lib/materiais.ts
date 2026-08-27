@@ -178,11 +178,11 @@ export async function carregarMateriais(): Promise<Material[]> {
   if (typeof navigator !== "undefined" && !navigator.onLine) return local;
   try {
     const out: Material[] = [];
-    const passo = 1000;
+    const passo = 5000;
     for (let de = 0; ; de += passo) {
       const { data, error } = await supabase
         .from("produtos")
-        .select("sku, descricao, estoque, dados_extra")
+        .select("sku, descricao, estoque")
         .order("sku")
         .range(de, de + passo - 1);
       if (error) throw new Error(error.message);
@@ -192,7 +192,7 @@ export async function carregarMateriais(): Promise<Material[]> {
           sku: r.sku,
           descricao: r.descricao ?? "",
           estoque: r.estoque == null ? null : Number(r.estoque),
-          extra: (r.dados_extra as Record<string, string>) ?? {},
+          extra: {},
         });
       if (data.length < passo) break;
     }
