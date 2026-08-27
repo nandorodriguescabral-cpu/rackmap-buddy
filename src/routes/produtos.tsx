@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { useApp, enderecoCompleto } from "@/lib/store";
 import { fmt, fmtPct, indicadoresProdutos } from "@/lib/indicadores";
 import { cn } from "@/lib/utils";
+import { SeloMarca } from "@/components/SeloMarca";
 
 export const Route = createFileRoute("/produtos")({
   head: () => ({
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/produtos")({
 type Filtro = "todos" | "estoque" | "sem_estoque" | "pendentes";
 
 function Produtos() {
-  const { pronto, carregar, materiais, posicoes, produtos } = useApp();
+  const { pronto, carregar, materiais, posicoes, produtos, selos } = useApp();
   const [termo, setTermo] = useState("");
   const [filtro, setFiltro] = useState<Filtro>("todos");
 
@@ -122,7 +123,10 @@ function Produtos() {
             return (
               <li key={m.sku} className="rounded-xl border border-border bg-card p-3 shadow-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-base font-bold tracking-wider">{m.sku}</span>
+                  <span className="flex items-center gap-1.5">
+                    <SeloMarca info={selos[m.sku]} />
+                    <span className="font-mono text-base font-bold tracking-wider">{m.sku}</span>
+                  </span>
                   <span
                     className={cn(
                       "rounded-md px-2 py-0.5 text-[10px] font-bold uppercase",
