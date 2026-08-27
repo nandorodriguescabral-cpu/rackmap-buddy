@@ -756,24 +756,29 @@ function PainelPosicao({
                 {descricoes.get(i.sku) || "Produto"}
               </p>
             </div>
-            <div className="flex shrink-0 items-center gap-1">
-              <Button variant="outline" size="icon" className="size-7" onClick={() => mudarQtd(i.sku, -1)}>
-                <Minus className="size-3.5" />
-              </Button>
-              <span className="w-6 text-center font-mono text-sm font-semibold">{i.caixas}</span>
-              <Button variant="outline" size="icon" className="size-7" onClick={() => mudarQtd(i.sku, 1)}>
-                <Plus className="size-3.5" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-7 text-destructive"
-                onClick={() => onAplicar(pos, pos.itens.filter((x) => x.sku !== i.sku))}
-                aria-label={`Remover SKU ${i.sku}`}
-              >
-                <X className="size-3.5" />
-              </Button>
-            </div>
+            {edicao ? (
+              <div className="flex shrink-0 items-center gap-1">
+                <Button variant="outline" size="icon" className="size-7" onClick={() => mudarQtd(i.sku, -1)}>
+                  <Minus className="size-3.5" />
+                </Button>
+                <span className="w-6 text-center font-mono text-sm font-semibold">{i.caixas}</span>
+                <Button variant="outline" size="icon" className="size-7" onClick={() => mudarQtd(i.sku, 1)}>
+                  <Plus className="size-3.5" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-7 text-destructive"
+                  onClick={() => onAplicar(pos, pos.itens.filter((x) => x.sku !== i.sku))}
+                  aria-label={`Remover SKU ${i.sku}`}
+                >
+                  <X className="size-3.5" />
+                </Button>
+              </div>
+            ) : (
+              <span className="shrink-0 font-mono text-sm font-semibold text-primary">{i.caixas} cx</span>
+            )}
+
           </li>
         ))}
         {Array.from({ length: livres }, (_, k) => pos.itens.length + k).map((slot, k) => (
