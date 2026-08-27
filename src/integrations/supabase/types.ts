@@ -137,6 +137,39 @@ export type Database = {
         }
         Relationships: []
       }
+      marcas: {
+        Row: {
+          ativa: boolean
+          created_at: string
+          id: string
+          nome: string
+          palavras: string[]
+          prioridade: number
+          selo: string
+          updated_at: string
+        }
+        Insert: {
+          ativa?: boolean
+          created_at?: string
+          id?: string
+          nome: string
+          palavras?: string[]
+          prioridade?: number
+          selo: string
+          updated_at?: string
+        }
+        Update: {
+          ativa?: boolean
+          created_at?: string
+          id?: string
+          nome?: string
+          palavras?: string[]
+          prioridade?: number
+          selo?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       posicoes: {
         Row: {
           coluna: string
@@ -288,6 +321,53 @@ export type Database = {
           ultimo_acesso?: string | null
         }
         Relationships: []
+      }
+      sku_marcas: {
+        Row: {
+          confianca: string
+          created_at: string
+          descricao_analisada: string
+          marca_id: string | null
+          marca_nome: string
+          metodo: string
+          revisado: boolean
+          selo: string
+          sku: string
+          updated_at: string
+        }
+        Insert: {
+          confianca?: string
+          created_at?: string
+          descricao_analisada?: string
+          marca_id?: string | null
+          marca_nome?: string
+          metodo?: string
+          revisado?: boolean
+          selo?: string
+          sku: string
+          updated_at?: string
+        }
+        Update: {
+          confianca?: string
+          created_at?: string
+          descricao_analisada?: string
+          marca_id?: string | null
+          marca_nome?: string
+          metodo?: string
+          revisado?: boolean
+          selo?: string
+          sku?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sku_marcas_marca_id_fkey"
+            columns: ["marca_id"]
+            isOneToOne: false
+            referencedRelation: "marcas"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
