@@ -199,18 +199,36 @@ export async function carregarPortaPalete(): Promise<PosicaoPP[]> {
   const local = ((await idbGet(K_PP)) as PosicaoPP[] | undefined) ?? [];
   if (typeof navigator !== "undefined" && !navigator.onLine) return local;
   try {
-    const { data: pos, error } = await supabase
-      .from("pp_posicoes")
-      .select("id, label, sheet_row")
-      .order("sheet_row");
-    if (error) throw new Error(error.message);
-    if (!pos?.length) return local;
-    const { data: itens } = await supabase
-      .from("pp_itens")
-      .select("posicao_id, slot, sku, caixas")
-      .order("slot");
+    // paginado: o banco devolve no máximo 1.000 linhas por requisição
+    const pos: { id: string; label: string; sheet_row: number | null }[] = [];
+    for (let de = 0; ; ) {
+      const { data, error } = await supabase
+        .from("pp_posicoes")
+        .select("id, label, sheet_row")
+        .order("sheet_row")
+        .range(de, de + 999);
+      if (error) throw new Error(error.message);
+      if (!data?.length) break;
+      pos.push(...data);
+      de += data.length;
+      if (data.length < 1000) break;
+    }
+    if (!pos.length) return local;
+    const itens: { posicao_id: string; slot: number; sku: string; caixas: number }[] = [];
+    for (let de = 0; ; ) {
+      const { data } = await supabase
+        .from("pp_itens")
+        .select("posicao_id, slot, sku, caixas")
+        .order("posicao_id")
+        .order("slot")
+        .range(de, de + 999);
+      if (!data?.length) break;
+      itens.push(...data);
+      de += data.length;
+      if (data.length < 1000) break;
+    }
     const porPos = new Map<string, ItemPP[]>();
-    for (const i of itens ?? []) {
+    for (const i of itens) {
       const arr = porPos.get(i.posicao_id) ?? [];
       arr.push({ sku: i.sku, caixas: i.caixas });
       porPos.set(i.posicao_id, arr);
