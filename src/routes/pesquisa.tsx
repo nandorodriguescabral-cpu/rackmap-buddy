@@ -251,6 +251,9 @@ function Pesquisa() {
           </li>
         ))}
       </ul>
+        </>
+      )}
     </AppShell>
+
   );
 }
