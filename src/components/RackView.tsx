@@ -224,15 +224,22 @@ function Celula({
    */
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const gravar = (bruto: string) => {
+  const gravar = (bruto: string, confirmarRealocacao = false) => {
     if (timer.current) clearTimeout(timer.current);
     if (!bruto) return;
-    const r = definirCodigo(id, bruto);
+    const r = definirCodigo(id, bruto, { confirmarRealocacao });
+    if (r.duplicado) {
+      // NADA foi alterado: som de atenção e confirmação obrigatória
+      somAtencao();
+      setValor("");
+      setDup({ sku: r.sku ?? "", de: r.de ?? "", para: r.para ?? "" });
+      return;
+    }
     if (r.ok && r.atencao) {
       somAtencao();
       setValor("");
-      toast.warning(`⚠ SKU ${r.sku} já endereçado`, {
-        description: `Movido de ${r.de} para ${r.para}`,
+      toast.warning(`⚠ SKU ${r.sku} realocado`, {
+        description: `De ${r.de} para ${r.para}`,
       });
       onAvancar(id);
     } else if (r.ok) {
