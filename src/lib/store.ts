@@ -142,7 +142,7 @@ function assinarRealtime(aoMudar: () => void) {
 export const useApp = create<State>((set, get) => ({
   pronto: false,
   base: null,
-  posicoes: layoutPadrao(),
+  posicoes: [],
   produtos: [],
   alteracoes: [],
   versoes: [],
@@ -152,6 +152,9 @@ export const useApp = create<State>((set, get) => ({
   pendentes: 0,
   ultimaSync: null,
   materiais: [],
+  marcas: [],
+  selos: {},
+  classificando: false,
 
   recarregarMateriais: async () => {
     const materiais = await carregarMateriais();
