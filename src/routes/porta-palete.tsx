@@ -117,6 +117,20 @@ function PortaPalete() {
     return m;
   }, [produtos, materiais]);
 
+  /** Base oficial de SKUs: a bipagem só aceita códigos que existem nela. */
+  const skusValidos = useMemo(() => {
+    const s = new Set<string>();
+    for (const p of produtos) s.add(p.codigo);
+    for (const x of materiais) s.add(x.sku);
+    return s;
+  }, [produtos, materiais]);
+  const skuExiste = useCallback(
+    (sku: string) => config.permitirCodigosNovos || skusValidos.has(sku),
+    [skusValidos, config.permitirCodigosNovos],
+  );
+
+
+
   // estrutura 100% dinâmica: nasce da planilha ativa, em ordem natural
   const blocos = useMemo(() => agruparRacksPP(posicoes), [posicoes]);
   const ruas = useMemo(() => [...new Set(blocos.map((b) => b.rua))].sort(ordemNatural), [blocos]);
