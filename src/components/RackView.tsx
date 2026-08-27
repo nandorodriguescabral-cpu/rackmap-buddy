@@ -6,6 +6,8 @@ import type { OpcoesBipagem, Rack, ResultadoBipagem } from "@/lib/store";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { somAtencao, somErro, somSucesso } from "@/lib/sons";
+import { registrarAuditoria } from "@/lib/auditoria";
+
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
