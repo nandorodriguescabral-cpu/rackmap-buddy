@@ -84,7 +84,7 @@ export function analisarBaseGeral(
     if (!row) continue;
     const bruto = clean(row[iSku]);
     if (!bruto) continue;
-    const sku = bruto.replace(/\D/g, "").padStart(5, "0").slice(-5);
+    const sku = normalizarSku(bruto);
     if (!/^\d{5}$/.test(sku)) {
       erros.push({ linha: r + 1, motivo: `SKU inválido: "${bruto}"` });
       continue;
