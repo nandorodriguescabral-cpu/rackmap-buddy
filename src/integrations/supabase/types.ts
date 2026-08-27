@@ -288,20 +288,35 @@ export type Database = {
       }
       pp_posicoes: {
         Row: {
+          coluna: string | null
+          estrutura: string | null
           id: string
           label: string
+          linha: string | null
+          rack: string | null
+          rua: string | null
           sheet_row: number | null
           updated_at: string
         }
         Insert: {
+          coluna?: string | null
+          estrutura?: string | null
           id: string
           label?: string
+          linha?: string | null
+          rack?: string | null
+          rua?: string | null
           sheet_row?: number | null
           updated_at?: string
         }
         Update: {
+          coluna?: string | null
+          estrutura?: string | null
           id?: string
           label?: string
+          linha?: string | null
+          rack?: string | null
+          rua?: string | null
           sheet_row?: number | null
           updated_at?: string
         }

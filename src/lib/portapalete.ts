@@ -20,7 +20,32 @@ const K_PP = "end.portapalete";
 const K_PP_FILE = "end.portapalete.original";
 
 export type ItemPP = { sku: string; caixas: number };
-export type PosicaoPP = { id: string; label: string; sheetRow: number | null; itens: ItemPP[] };
+/** Endereço padronizado: Rua → Porta-Palete → Rack → Linha → Coluna. */
+export type EnderecoPP = {
+  rua: string | null;
+  estrutura: string | null;
+  rack: string | null;
+  linha: string | null;
+  coluna: string | null;
+};
+export type PosicaoPP = {
+  id: string;
+  label: string;
+  sheetRow: number | null;
+  itens: ItemPP[];
+} & EnderecoPP;
+
+/** Rótulo sempre na ordem Rua → Porta-Palete → Rack → Linha → Coluna. */
+export function rotuloEndereco(e: EnderecoPP, alternativo = ""): string {
+  const partes = [
+    e.rua ? `Rua ${e.rua}` : null,
+    e.estrutura ? `Porta-Palete ${e.estrutura}` : null,
+    e.rack ? `Rack ${e.rack}` : null,
+    e.linha ? `Linha ${e.linha}` : null,
+    e.coluna ? `Coluna ${e.coluna}` : null,
+  ].filter(Boolean);
+  return partes.length ? partes.join(" • ") : alternativo;
+}
 
 const clean = (v: unknown) => (v == null ? "" : String(v).trim());
 
@@ -87,6 +112,18 @@ export function analisarPortaPalete(
   }
   if (headerRow < 0) throw new Error("Não encontrei a coluna de SKU nesta planilha do Porta-Palete.");
   const header = (rows[headerRow] ?? []).map(clean);
+  const headerNorm = header.map(norm);
+
+  // colunas de endereço detectadas dinamicamente na própria planilha
+  const acha = (chaves: string[], evitar: string[] = []) =>
+    headerNorm.findIndex(
+      (h, i) => i !== iSku && h && chaves.some((c) => h.includes(c)) && !evitar.some((c) => h.includes(c)),
+    );
+  const iRua = acha(["rua", "estacao", "corredor"]);
+  const iEstrutura = acha(["portapalete", "portpalete", "pp", "estrutura"]);
+  const iRack = acha(["rack", "predio", "modulo"]);
+  const iLinha = acha(["linha", "nivel", "andar"]);
+  const iColuna = acha(["coluna", "vaga", "posicao"], ["portapalete"]);
 
   const erros: string[] = [];
   const posicoes: PosicaoPP[] = [];
@@ -95,12 +132,21 @@ export function analisarPortaPalete(
   for (let r = headerRow + 1; r < rows.length; r++) {
     const row = rows[r];
     if (!row) continue;
-    const rotulo =
+    const val = (i: number) => (i >= 0 ? clean(row[i]) || null : null);
+    const endereco: EnderecoPP = {
+      rua: val(iRua),
+      estrutura: val(iEstrutura),
+      rack: val(iRack),
+      linha: val(iLinha),
+      coluna: val(iColuna),
+    };
+    const alternativo =
       header
         .map((h, i) => (i === iSku || !h ? "" : clean(row[i])))
         .filter(Boolean)
         .slice(0, 3)
-        .join(" · ") || `Linha ${r + 1}`;
+        .join(" • ") || `Linha ${r + 1}`;
+    const rotulo = rotuloEndereco(endereco, alternativo);
     const skus = skusDaCelula(clean(row[iSku]));
     const id = `pp-${r + 1}`;
     if (!skus.length && !clean(row[iSku]) && !rotulo.trim()) continue;
@@ -109,6 +155,7 @@ export function analisarPortaPalete(
       id,
       label: rotulo,
       sheetRow: r + 1,
+      ...endereco,
       itens: skus.map((sku) => ({
         sku,
         caixas: anterior?.itens.find((i) => i.sku === sku)?.caixas ?? 1,
@@ -158,7 +205,18 @@ export async function confirmarImportacaoPP(previa: PreviaPP, buffer: ArrayBuffe
   for (const lote of lotes(previa.posicoes, 400)) {
     const { error } = await supabase
       .from("pp_posicoes")
-      .upsert(lote.map((p) => ({ id: p.id, label: p.label, sheet_row: p.sheetRow })));
+      .upsert(
+        lote.map((p) => ({
+          id: p.id,
+          label: p.label,
+          sheet_row: p.sheetRow,
+          rua: p.rua,
+          estrutura: p.estrutura,
+          rack: p.rack,
+          linha: p.linha,
+          coluna: p.coluna,
+        })),
+      );
     if (error) throw new Error(error.message);
   }
 
@@ -215,11 +273,20 @@ export async function carregarPortaPalete(): Promise<PosicaoPP[]> {
   if (typeof navigator !== "undefined" && !navigator.onLine) return local;
   try {
     // paginado: o banco devolve no máximo 1.000 linhas por requisição
-    const pos: { id: string; label: string; sheet_row: number | null }[] = [];
+    const pos: {
+      id: string;
+      label: string;
+      sheet_row: number | null;
+      rua: string | null;
+      estrutura: string | null;
+      rack: string | null;
+      linha: string | null;
+      coluna: string | null;
+    }[] = [];
     for (let de = 0; ; ) {
       const { data, error } = await supabase
         .from("pp_posicoes")
-        .select("id, label, sheet_row")
+        .select("id, label, sheet_row, rua, estrutura, rack, linha, coluna")
         .order("sheet_row")
         .range(de, de + 999);
       if (error) throw new Error(error.message);
@@ -248,12 +315,22 @@ export async function carregarPortaPalete(): Promise<PosicaoPP[]> {
       arr.push({ sku: i.sku, caixas: i.caixas });
       porPos.set(i.posicao_id, arr);
     }
-    const out: PosicaoPP[] = pos.map((p) => ({
-      id: p.id,
-      label: p.label,
-      sheetRow: p.sheet_row,
-      itens: porPos.get(p.id) ?? [],
-    }));
+    const out: PosicaoPP[] = pos.map((p) => {
+      const endereco: EnderecoPP = {
+        rua: p.rua,
+        estrutura: p.estrutura,
+        rack: p.rack,
+        linha: p.linha,
+        coluna: p.coluna,
+      };
+      return {
+        id: p.id,
+        label: rotuloEndereco(endereco, p.label),
+        sheetRow: p.sheet_row,
+        ...endereco,
+        itens: porPos.get(p.id) ?? [],
+      };
+    });
     await idbSet(K_PP, out);
     return out;
   } catch {
