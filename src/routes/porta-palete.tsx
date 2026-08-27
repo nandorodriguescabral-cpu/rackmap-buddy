@@ -79,15 +79,20 @@ const SLOTS = 6;
 
 function PortaPalete() {
   const { pos: posBuscada } = Route.useSearch();
-  const { pronto, carregar, materiais, produtos } = useApp();
+  const { pronto, carregar, materiais, produtos, config } = useApp();
   const [posicoes, setPosicoes] = useState<PosicaoPP[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [termo, setTermo] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [blocoKey, setBlocoKey] = useState<string | null>(null);
   const [selecionada, setSelecionada] = useState<string | null>(null);
+  /** Dois modos claros: VISUALIZAÇÃO (consulta) e EDIÇÃO (bipagem). */
+  const [edicao, setEdicao] = useState(false);
+  /** Avanço automático para a próxima posição após cada bipagem válida. */
+  const [avancoAuto, setAvancoAuto] = useState(true);
   /** Fila em memória: garante que dois salvamentos nunca se atropelem. */
   const gravacoes = useRef<Promise<unknown>>(Promise.resolve());
+
 
   useEffect(() => {
     if (!pronto) void carregar();
