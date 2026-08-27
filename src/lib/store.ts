@@ -73,9 +73,14 @@ type State = {
   ultimaSync: string | null;
   /** Base Geral de Materiais (SKU, descrição, estoque) */
   materiais: Material[];
+  /** marcas configuráveis e classificação por SKU (camada adicional) */
+  marcas: Marca[];
+  selos: Record<string, Classificacao>;
+  classificando: boolean;
   recarregarMateriais: () => Promise<void>;
   carregar: () => Promise<void>;
-  importar: (file: File) => Promise<void>;
+  /** aplica uma nova estrutura já pré-visualizada e confirmada pelo usuário */
+  aplicarEstrutura: (previa: PreviaEstrutura, onPasso?: (t: string) => void) => Promise<void>;
   setSelecionada: (id: string | null) => void;
   definirCodigo: (posId: string, codigo: string, opcoes?: OpcoesBipagem) => ResultadoBipagem;
   limparPosicao: (posId: string) => void;
@@ -85,6 +90,8 @@ type State = {
   setConfig: (c: Partial<Config>) => void;
   /** puxa o estado do banco central e atualiza o cache local */
   sincronizarDaNuvem: () => Promise<void>;
+  /** classificação de marcas em segundo plano (nunca bloqueia a operação) */
+  sincronizarMarcas: (opcoes?: { usarIA?: boolean }) => Promise<void>;
 };
 
 const persistir = async (s: Pick<State, "base" | "posicoes" | "produtos" | "alteracoes" | "versoes" | "config">) => {
