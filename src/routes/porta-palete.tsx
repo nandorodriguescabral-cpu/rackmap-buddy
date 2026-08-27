@@ -24,7 +24,9 @@ import { useApp } from "@/lib/store";
 import {
   agruparRacksPP,
   carregarPortaPalete,
+  enviarPendentesPP,
   exportarPortaPalete,
+  iniciarSyncPP,
   ordemNatural,
   rotuloCurtoPP,
   rotuloEndereco,
@@ -34,7 +36,11 @@ import {
   type PosicaoPP,
 } from "@/lib/portapalete";
 
+type PPSearch = { pos?: string };
+
 export const Route = createFileRoute("/porta-palete")({
+  validateSearch: (search: Record<string, unknown>): PPSearch =>
+    typeof search["pos"] === "string" ? { pos: search["pos"] } : {},
   head: () => ({
     meta: [
       { title: "Porta-Palete — VD ROCCO" },
@@ -52,10 +58,12 @@ export const Route = createFileRoute("/porta-palete")({
   component: PortaPalete,
 });
 
+
 /** Fisicamente cada posição comporta até 6 SKUs. */
 const SLOTS = 6;
 
 function PortaPalete() {
+  const { pos: posBuscada } = Route.useSearch();
   const { pronto, carregar, materiais, produtos } = useApp();
   const [posicoes, setPosicoes] = useState<PosicaoPP[]>([]);
   const [carregando, setCarregando] = useState(true);
@@ -63,16 +71,23 @@ function PortaPalete() {
   const [ocupado, setOcupado] = useState(false);
   const [blocoKey, setBlocoKey] = useState<string | null>(null);
   const [selecionada, setSelecionada] = useState<string | null>(null);
+  /** Fila em memória: garante que dois salvamentos nunca se atropelem. */
+  const gravacoes = useRef<Promise<unknown>>(Promise.resolve());
 
   useEffect(() => {
     if (!pronto) void carregar();
   }, [pronto, carregar]);
 
   useEffect(() => {
+    iniciarSyncPP();
     void carregarPortaPalete().then((p) => {
       setPosicoes(p);
       setCarregando(false);
     });
+    // ao sair da aba, garante que nada fique só no cache
+    return () => {
+      void enviarPendentesPP();
+    };
   }, []);
 
   const descricoes = useMemo(() => {
@@ -90,14 +105,27 @@ function PortaPalete() {
   const racksVisiveis = blocos.filter((b) => b.rua === ruaAtual);
   const indice = racksVisiveis.findIndex((b) => b.key === bloco?.key);
 
+  /** Abertura direta vinda da Pesquisa: já posiciona no rack e destaca a posição. */
+  useEffect(() => {
+    if (!posBuscada || !blocos.length) return;
+    const alvo = blocos.find((b) => b.posicoes.some((p) => p.id === posBuscada));
+    if (!alvo) return;
+    setBlocoKey(alvo.key);
+    setSelecionada(posBuscada);
+    requestAnimationFrame(() =>
+      document.getElementById(`pp-${posBuscada}`)?.scrollIntoView({ block: "center" }),
+    );
+  }, [posBuscada, blocos]);
+
   /** Salva localmente primeiro (instantâneo) e sincroniza em segundo plano. */
   const aplicar = useCallback((pos: PosicaoPP, itens: ItemPP[]) => {
     const limpos = itens.filter((i) => i.caixas > 0);
     setPosicoes((ps) => ps.map((p) => (p.id === pos.id ? { ...p, itens: limpos } : p)));
-    void salvarPosicaoPP(pos, itens).catch((e: unknown) =>
-      toast.error(e instanceof Error ? e.message : "Falha ao salvar a posição"),
-    );
+    gravacoes.current = gravacoes.current
+      .then(() => salvarPosicaoPP(pos, itens))
+      .catch((e: unknown) => toast.error(e instanceof Error ? e.message : "Falha ao salvar a posição"));
   }, []);
+
 
   const busca = termo.trim().toLowerCase();
   const skuBuscado = busca.replace(/\D/g, "").length >= 3 ? normalizarSku(busca) : "";
@@ -359,7 +387,7 @@ function RackPP({
       <div className="overflow-x-auto p-2">
         <div
           className="grid min-w-fit gap-2"
-          style={{ gridTemplateColumns: `2.2rem repeat(${bloco.colunas.length}, minmax(9.5rem,1fr))` }}
+          style={{ gridTemplateColumns: `4rem repeat(${bloco.colunas.length}, minmax(10.5rem,1fr))` }}
         >
           <span />
           {bloco.colunas.map((c) => (
@@ -401,9 +429,12 @@ function LinhaRack({
 }) {
   return (
     <>
-      <span className="flex items-center justify-center text-[11px] font-semibold text-muted-foreground">
-        {linha}
+      <span className="grid place-content-center rounded-md bg-secondary px-1 text-center text-[11px] leading-tight font-bold text-muted-foreground">
+        <span className="block">Linha</span>
+        <span className="block text-base">{linha}</span>
       </span>
+
+
       {colunas.map((c) => {
         const pos = posicoes.find((p) => (p.coluna?.trim() || "—") === c);
         if (!pos) return <div key={c} className="rounded-md border border-dashed border-border/50" />;

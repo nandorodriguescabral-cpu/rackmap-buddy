@@ -18,6 +18,8 @@ import { fonteAtiva, garantirFontes, registrarFonte } from "./fontes";
 export const PP_BASE_ID = "porta_palete";
 const K_PP = "end.portapalete";
 const K_PP_FILE = "end.portapalete.original";
+const K_PP_FILA = "end.portapalete.fila";
+
 
 export type ItemPP = { sku: string; caixas: number };
 /** Endereço padronizado: Rua → Porta-Palete → Rack → Linha → Coluna. */
@@ -163,7 +165,9 @@ export function analisarPortaPalete(
     });
   }
 
+  derivarLinhas(posicoes);
   const novosIds = new Set(posicoes.map((p) => p.id));
+
   return {
     nomeArquivo,
     sheetName,
@@ -221,7 +225,9 @@ export async function confirmarImportacaoPP(previa: PreviaPP, buffer: ArrayBuffe
   }
 
   const itens = previa.posicoes.flatMap((p) =>
-    p.itens.map((i, idx) => ({ posicao_id: p.id, slot: idx, sku: i.sku, caixas: i.caixas })),
+    // o banco numera os espaços de 1 a 6 (restrição pp_itens_slot_check)
+    p.itens.map((i, idx) => ({ posicao_id: p.id, slot: idx + 1, sku: i.sku, caixas: i.caixas })),
+
   );
   await supabase.from("pp_itens").delete().in(
     "posicao_id",
@@ -331,25 +337,88 @@ export async function carregarPortaPalete(): Promise<PosicaoPP[]> {
         itens: porPos.get(p.id) ?? [],
       };
     });
+    derivarLinhas(out);
+    // o que ainda está na fila (feito offline ou não confirmado) prevalece
+    const fila = await lerFila();
+    for (const p of out) if (fila[p.id]) p.itens = fila[p.id]!;
     await idbSet(K_PP, out);
+    void enviarPendentesPP();
     return out;
+
   } catch {
     return local;
   }
 }
 
-/** Salva os itens de uma posição (banco + cache). Zero caixas remove o SKU. */
-export async function salvarPosicaoPP(pos: PosicaoPP, itens: ItemPP[]): Promise<PosicaoPP> {
-  const limpos = itens.filter((i) => i.caixas > 0);
-  await supabase.from("pp_itens").delete().eq("posicao_id", pos.id);
-  if (limpos.length)
-    await supabase
-      .from("pp_itens")
-      .insert(limpos.map((i, idx) => ({ posicao_id: pos.id, slot: idx, sku: i.sku, caixas: i.caixas })));
+/* ------------------------------------------------------------------ *
+ * Persistência do Porta-Palete.
+ * O cache local é gravado ANTES da rede (bipagem nunca espera conexão) e
+ * cada alteração entra numa fila persistente que é reenviada quando a
+ * internet volta. Nada é perdido ao sair da aba, recarregar ou ficar offline.
+ * ------------------------------------------------------------------ */
+type FilaPP = Record<string, ItemPP[]>;
 
+let enviandoPP = false;
+let ligadoPP = false;
+
+const lerFila = async (): Promise<FilaPP> => ((await idbGet(K_PP_FILA)) as FilaPP | undefined) ?? {};
+
+/** Reenvia tudo que ainda não chegou ao banco central. */
+export async function enviarPendentesPP(): Promise<void> {
+  if (enviandoPP) return;
+  if (typeof navigator !== "undefined" && !navigator.onLine) return;
+  enviandoPP = true;
+  try {
+    let fila = await lerFila();
+    for (const [posicaoId, itens] of Object.entries(fila)) {
+      const { error: erroDel } = await supabase.from("pp_itens").delete().eq("posicao_id", posicaoId);
+      if (erroDel) throw new Error(erroDel.message);
+      if (itens.length) {
+        const { error } = await supabase
+          .from("pp_itens")
+          .insert(
+            itens
+              .slice(0, 6)
+              .map((i, idx) => ({ posicao_id: posicaoId, slot: idx + 1, sku: i.sku, caixas: i.caixas })),
+          );
+
+        if (error) throw new Error(error.message);
+      }
+      // relê a fila: o operador pode ter bipado outra coisa enquanto enviávamos
+      fila = await lerFila();
+      if (JSON.stringify(fila[posicaoId]) === JSON.stringify(itens)) {
+        delete fila[posicaoId];
+        await idbSet(K_PP_FILA, fila);
+      }
+    }
+  } finally {
+    enviandoPP = false;
+  }
+}
+
+/** Liga o reenvio automático da fila do Porta-Palete. */
+export function iniciarSyncPP() {
+  if (ligadoPP || typeof window === "undefined") return;
+  ligadoPP = true;
+  window.addEventListener("online", () => void enviarPendentesPP());
+  window.addEventListener("focus", () => void enviarPendentesPP());
+}
+
+/** Salva os itens de uma posição (cache imediato + banco). Zero caixas remove o SKU. */
+export async function salvarPosicaoPP(pos: PosicaoPP, itens: ItemPP[]): Promise<PosicaoPP> {
+  const limpos = itens.filter((i) => i.caixas > 0).map((i) => ({ sku: i.sku, caixas: i.caixas }));
+
+  // 1) cache local primeiro — a operação nunca depende da rede
   const atual = ((await idbGet(K_PP)) as PosicaoPP[] | undefined) ?? [];
-  const novo = atual.map((p) => (p.id === pos.id ? { ...p, itens: limpos } : p));
-  await idbSet(K_PP, novo);
+  await idbSet(
+    K_PP,
+    atual.map((p) => (p.id === pos.id ? { ...p, itens: limpos } : p)),
+  );
+
+  // 2) fila persistente com o estado final desta posição
+  const fila = await lerFila();
+  fila[pos.id] = limpos;
+  await idbSet(K_PP_FILA, fila);
 
   registrarAuditoria({
     tipo: "porta_palete",
@@ -359,8 +428,12 @@ export async function salvarPosicaoPP(pos: PosicaoPP, itens: ItemPP[]): Promise<
     detalhes: { posicao: pos.label, caixas: limpos },
   });
 
+  // 3) envio em segundo plano (se falhar, a fila garante o reenvio)
+  await enviarPendentesPP();
+
   return { ...pos, itens: limpos };
 }
+
 
 /** Exporta a planilha do Porta-Palete preservando o arquivo original. */
 export async function exportarPortaPalete(
@@ -411,6 +484,28 @@ export type BlocoRackPP = {
 
 const ou = (v: string | null | undefined, alt: string) => (v && v.trim() ? v.trim() : alt);
 
+/**
+ * A planilha nem sempre traz uma coluna de LINHA: em muitos arquivos o rack
+ * aparece como blocos repetidos de colunas (A..E, A..E, ...). Aqui o sistema
+ * INTERPRETA a planilha: dentro de cada Rua+Rack, a n-ésima repetição de uma
+ * mesma coluna é a linha n (de baixo para cima). Nada é fixo no código — a
+ * quantidade de linhas e colunas continua vindo do próprio arquivo.
+ */
+export function derivarLinhas(posicoes: PosicaoPP[]): PosicaoPP[] {
+  const contador = new Map<string, number>();
+  const ordenadas = [...posicoes].sort((a, b) => (a.sheetRow ?? 0) - (b.sheetRow ?? 0));
+  for (const p of ordenadas) {
+    if (p.linha && p.linha.trim()) continue;
+    const chave = `${ou(p.rua ?? p.estrutura, "Porta-Palete")}||${ou(p.rack, "—")}||${ou(p.coluna, "—")}`;
+    const n = (contador.get(chave) ?? 0) + 1;
+    contador.set(chave, n);
+    p.linha = String(n);
+    p.label = rotuloEndereco(p, p.label);
+  }
+  return posicoes;
+}
+
+
 /** Agrupa as posições por Rua → Rack → Linha → Coluna, sempre em ordem natural. */
 export function agruparRacksPP(posicoes: PosicaoPP[]): BlocoRackPP[] {
   const mapa = new Map<string, PosicaoPP[]>();
@@ -425,7 +520,11 @@ export function agruparRacksPP(posicoes: PosicaoPP[]): BlocoRackPP[] {
   const blocos: BlocoRackPP[] = [...mapa.entries()].map(([k, lista]) => {
     const [rua = "", rack = ""] = k.split("||");
     const colunas = [...new Set(lista.map((p) => ou(p.coluna, "—")))].sort(ordemNatural);
-    const nomesLinha = [...new Set(lista.map((p) => ou(p.linha, "—")))].sort(ordemNatural);
+    // linha mais alta primeiro: 5, 4, 3, 2, 1 (de cima para baixo)
+    const nomesLinha = [...new Set(lista.map((p) => ou(p.linha, "—")))].sort((a, b) =>
+      ordemNatural(b, a),
+    );
+
     const linhas: LinhaPP[] = nomesLinha.map((linha) => ({
       linha,
       posicoes: lista
