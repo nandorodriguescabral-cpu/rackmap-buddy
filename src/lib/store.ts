@@ -1,13 +1,22 @@
 import { create } from "zustand";
 import { get as idbGet, set as idbSet } from "idb-keyval";
 import type { Alteracao, BaseData, Position, Produto, Versao } from "./types";
-import { nomeArquivoExportado, parseWorkbook, patchWorkbook } from "./xlsx-io";
+import { nomeArquivoExportado, patchWorkbook } from "./xlsx-io";
 import { K, baixarOriginal, puxarDaNuvem } from "./cloud";
 import { aoMudarFila, enfileirar, enviarFila, iniciarSync } from "./sync";
 import { supabase } from "@/integrations/supabase/client";
 import { extrairSku } from "./sku";
 import { carregarMateriais, type Material } from "./materiais";
 import { registrarAuditoria } from "./auditoria";
+import { confirmarEstrutura, type PreviaEstrutura } from "./estrutura";
+import {
+  carregarClassificacoes,
+  carregarMarcas,
+  classificarComIA,
+  classificarPendentes,
+  type Classificacao,
+  type Marca,
+} from "./marcas";
 
 const K_BASE = K.BASE;
 const K_ALT = K.ALT;
