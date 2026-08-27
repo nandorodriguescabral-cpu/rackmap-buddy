@@ -218,6 +218,7 @@ function CardPosicao({
   aoAplicar: (pos: PosicaoPP, itens: ItemPP[]) => Promise<void>;
 }) {
   const [novo, setNovo] = useState("");
+  const selos = useApp((s) => s.selos);
 
   const mudarQtd = (sku: string, delta: number) => {
     const itens = pos.itens.map((i) => (i.sku === sku ? { ...i, caixas: i.caixas + delta } : i));
