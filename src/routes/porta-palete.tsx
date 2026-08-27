@@ -781,47 +781,59 @@ function PainelPosicao({
 
           </li>
         ))}
-        {Array.from({ length: livres }, (_, k) => pos.itens.length + k).map((slot, k) => (
-          <li
-            key={`livre-${slot}`}
-            className={cn(
-              "flex items-center gap-2 rounded-lg border border-dashed px-2 py-1",
-              k === 0 ? "border-primary" : "border-border",
-            )}
-          >
-            <span className="w-4 shrink-0 text-center text-[10px] text-muted-foreground">{slot + 1}</span>
-            {k === 0 ? (
-              <input
-                ref={campo}
-                value={valor}
-                onChange={(e) => digitar(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    gravar(valor);
-                  }
-                }}
-                inputMode="numeric"
-                placeholder="Digitar ou bipar SKU"
-                className="h-8 w-full bg-transparent font-mono text-sm outline-none placeholder:text-muted-foreground/70"
-              />
-            ) : (
-              <span className="text-[11px] text-muted-foreground">livre</span>
-            )}
+        {edicao &&
+          Array.from({ length: livres }, (_, k) => pos.itens.length + k).map((slot, k) => (
+            <li
+              key={`livre-${slot}`}
+              className={cn(
+                "flex items-center gap-2 rounded-lg border border-dashed px-2 py-1",
+                k === 0 ? "border-primary" : "border-border",
+              )}
+            >
+              <span className="w-4 shrink-0 text-center text-[10px] text-muted-foreground">{slot + 1}</span>
+              {k === 0 ? (
+                <input
+                  ref={campo}
+                  autoFocus
+                  value={valor}
+                  onChange={(e) => digitar(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      gravar(valor);
+                    }
+                  }}
+                  inputMode="numeric"
+                  placeholder="Digitar ou bipar SKU"
+                  className="h-8 w-full bg-transparent font-mono text-sm outline-none placeholder:text-muted-foreground/70"
+                />
+              ) : (
+                <span className="text-[11px] text-muted-foreground">livre</span>
+              )}
+            </li>
+          ))}
+        {!edicao && !pos.itens.length && (
+          <li className="rounded-lg border border-dashed border-border px-2 py-2 text-[11px] text-muted-foreground">
+            Posição vazia.
           </li>
-        ))}
+        )}
       </ul>
 
       <div className="mt-2 flex items-center justify-between gap-2">
         <p className="text-[11px] text-muted-foreground">
-          {livres === 0
-            ? `Posição cheia — máximo de ${SLOTS} SKUs.`
-            : "Bipe ou digite: o SKU é salvo na hora e o próximo espaço já fica pronto."}
+          {!edicao
+            ? "Modo visualização — toque em EDITANDO no topo para endereçar."
+            : livres === 0
+              ? `Posição cheia — máximo de ${SLOTS} SKUs.`
+              : "Bipe: o SKU é salvo na hora e a próxima posição já fica pronta para bipar."}
         </p>
-        <Button variant="secondary" onMouseDown={(e) => e.preventDefault()} onClick={onPular}>
-          <SkipForward className="size-4" /> Pular posição
-        </Button>
+        {edicao && (
+          <Button variant="secondary" onMouseDown={(e) => e.preventDefault()} onClick={onPular}>
+            <SkipForward className="size-4" /> Pular posição
+          </Button>
+        )}
       </div>
+
     </div>
   );
 }
