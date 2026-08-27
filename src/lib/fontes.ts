@@ -14,6 +14,7 @@
 import { del as idbDel, get as idbGet, set as idbSet } from "idb-keyval";
 import { supabase } from "@/integrations/supabase/client";
 import { registrarAuditoria } from "./auditoria";
+import { limparFila } from "./sync";
 
 export type FonteId = "base_geral" | "enderecamento" | "porta_palete";
 
@@ -179,6 +180,7 @@ export async function apagarFonte(id: FonteId): Promise<void> {
   if (error) throw new Error(error.message);
 
   await limparCacheLocal(id);
+  if (id === "enderecamento") await limparFila();
   registrarAuditoria({
     tipo: "importacao",
     acao: `PLANILHA APAGADA — ${NOME_FONTE[id]}`,

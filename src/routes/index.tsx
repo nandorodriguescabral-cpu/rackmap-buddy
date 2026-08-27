@@ -19,7 +19,6 @@ import {
 import { toast } from "sonner";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { AppShell } from "@/components/AppShell";
-import { MigracaoNuvem } from "@/components/MigracaoNuvem";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useApp } from "@/lib/store";
@@ -159,7 +158,6 @@ function Painel() {
 
   return (
     <AppShell title="Painel">
-      <MigracaoNuvem />
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
