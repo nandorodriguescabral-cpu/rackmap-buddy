@@ -235,9 +235,17 @@ function Celula({
       // NADA foi alterado: som de atenção e confirmação obrigatória
       somAtencao();
       setValor("");
+      registrarAuditoria({
+        tipo: "enderecamento",
+        acao: "DUPLICIDADE DETECTADA (Linha de Separação)",
+        sku: r.sku ?? null,
+        de: r.de ?? null,
+        para: r.para ?? null,
+      });
       setDup({ sku: r.sku ?? "", de: r.de ?? "", para: r.para ?? "" });
       return;
     }
+
     if (r.ok && r.atencao) {
       somAtencao();
       setValor("");
