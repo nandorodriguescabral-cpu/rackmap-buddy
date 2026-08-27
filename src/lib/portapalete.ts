@@ -25,9 +25,8 @@ const clean = (v: unknown) => (v == null ? "" : String(v).trim());
 export const skusDaCelula = (v: string): string[] =>
   clean(v)
     .split(/[;,/]/)
-    .map((s) => s.replace(/\D/g, ""))
-    .filter((s) => s.length >= 4)
-    .map((s) => s.slice(-5).padStart(5, "0"));
+    .map((s) => normalizarSku(s))
+    .filter((s) => s.length === 5);
 
 export const celulaDeSkus = (itens: ItemPP[]) => itens.map((i) => i.sku).join(";");
 
