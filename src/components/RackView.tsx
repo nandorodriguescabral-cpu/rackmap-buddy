@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Trash2, Check, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import type { OpcoesBipagem, Rack, ResultadoBipagem } from "@/lib/store";
@@ -34,6 +34,13 @@ export function RackView({ rack, edicao, posSelecionada, destaque, onSelecionar,
   const alteracoes = useApp((s) => s.alteracoes);
   const produtos = useApp((s) => s.produtos);
   const materiais = useApp((s) => s.materiais);
+  // índice por SKU (texto): busca instantânea mesmo com dezenas de milhares de itens
+  const descPorSku = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const p of produtos) if (p.descricao) m.set(p.codigo, p.descricao);
+    for (const x of materiais) m.set(x.sku, x.descricao);
+    return m;
+  }, [produtos, materiais]);
   const alteradas = new Set(alteracoes.flatMap((a) => [a.de, a.para].filter(Boolean) as string[]));
 
   return (
@@ -98,8 +105,7 @@ export function RackView({ rack, edicao, posSelecionada, destaque, onSelecionar,
               posSelecionada={posSelecionada}
               destaque={destaque}
               alteradas={alteradas}
-              produtos={produtos}
-              materiais={materiais}
+              descPorSku={descPorSku}
               onSelecionar={onSelecionar}
               onAvancar={onAvancar}
               definirCodigo={definirCodigo}
@@ -119,8 +125,7 @@ function FragmentRow({
   posSelecionada,
   destaque,
   alteradas,
-  produtos,
-  materiais,
+  descPorSku,
   onSelecionar,
   onAvancar,
   definirCodigo,
@@ -132,8 +137,7 @@ function FragmentRow({
   posSelecionada: string | null;
   destaque?: string | null | undefined;
   alteradas: Set<string>;
-  produtos: { codigo: string; descricao: string }[];
-  materiais: { sku: string; descricao: string }[];
+  descPorSku: Map<string, string>;
   onSelecionar: (id: string | null) => void;
   onAvancar: (id: string) => void;
   definirCodigo: (id: string, codigo: string, opcoes?: OpcoesBipagem) => ResultadoBipagem;
@@ -153,16 +157,8 @@ function FragmentRow({
             id={pos.id}
             label={pos.label}
             codigo={pos.codigo}
-            descricao={
-              materiais.find((m) => m.sku === pos.codigo)?.descricao ??
-              produtos.find((p) => p.codigo === pos.codigo)?.descricao ??
-              ""
-            }
-            naBaseGeral={
-              !pos.codigo ||
-              materiais.some((m) => m.sku === pos.codigo) ||
-              produtos.some((p) => p.codigo === pos.codigo && p.descricao)
-            }
+            descricao={pos.codigo ? (descPorSku.get(pos.codigo) ?? "") : ""}
+            naBaseGeral={!pos.codigo || descPorSku.has(pos.codigo)}
             edicao={edicao}
             selecionada={posSelecionada === pos.id}
             destacada={destaque === pos.id}
