@@ -20,7 +20,32 @@ const K_PP = "end.portapalete";
 const K_PP_FILE = "end.portapalete.original";
 
 export type ItemPP = { sku: string; caixas: number };
-export type PosicaoPP = { id: string; label: string; sheetRow: number | null; itens: ItemPP[] };
+/** Endereço padronizado: Rua → Porta-Palete → Rack → Linha → Coluna. */
+export type EnderecoPP = {
+  rua: string | null;
+  estrutura: string | null;
+  rack: string | null;
+  linha: string | null;
+  coluna: string | null;
+};
+export type PosicaoPP = {
+  id: string;
+  label: string;
+  sheetRow: number | null;
+  itens: ItemPP[];
+} & EnderecoPP;
+
+/** Rótulo sempre na ordem Rua → Porta-Palete → Rack → Linha → Coluna. */
+export function rotuloEndereco(e: EnderecoPP, alternativo = ""): string {
+  const partes = [
+    e.rua ? `Rua ${e.rua}` : null,
+    e.estrutura ? `Porta-Palete ${e.estrutura}` : null,
+    e.rack ? `Rack ${e.rack}` : null,
+    e.linha ? `Linha ${e.linha}` : null,
+    e.coluna ? `Coluna ${e.coluna}` : null,
+  ].filter(Boolean);
+  return partes.length ? partes.join(" • ") : alternativo;
+}
 
 const clean = (v: unknown) => (v == null ? "" : String(v).trim());
 
