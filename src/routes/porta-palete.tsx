@@ -454,11 +454,15 @@ function RackPP({
   selecionada,
   onSelecionar,
   descricoes,
+  edicao,
+  onLimparRack,
 }: {
   bloco: BlocoRackPP;
   selecionada: string | null;
   onSelecionar: (id: string) => void;
   descricoes: Map<string, string>;
+  edicao: boolean;
+  onLimparRack: () => void;
 }) {
   const ocupadas = bloco.posicoes.filter((p) => p.itens.length).length;
   return (
@@ -467,10 +471,35 @@ function RackPP({
         <h2 className="truncate text-sm font-semibold tracking-wide uppercase">
           {bloco.rua} • Rack {bloco.rack}
         </h2>
-        <span className="shrink-0 text-[11px] text-muted-foreground">
-          {ocupadas}/{bloco.posicoes.length} ocupadas
-        </span>
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="text-[11px] text-muted-foreground">
+            {ocupadas}/{bloco.posicoes.length} ocupadas
+          </span>
+          {edicao && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="ghost" size="sm" className="text-destructive">
+                  <Trash2 className="size-4" /> Limpar rack
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Limpar todos os endereçamentos deste rack?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Esta ação remove os SKUs das posições do Rack {bloco.rack} ({bloco.rua}). Os produtos
+                    continuam cadastrados na Base Geral — nada é excluído do sistema.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction onClick={onLimparRack}>Limpar rack</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+        </div>
       </header>
+
 
       <div className="overflow-x-auto p-2">
         <div
