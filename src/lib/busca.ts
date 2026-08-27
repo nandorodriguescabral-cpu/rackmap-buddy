@@ -44,7 +44,6 @@ const ABREVIACOES: Record<string, string> = {
   crm: "creme",
   loc: "locao",
   esm: "esmalte",
-  masc_c: "mascara",
   gel: "gel",
   antitransp: "antitranspirante",
   inf: "infantil",
