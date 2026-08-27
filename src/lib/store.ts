@@ -493,6 +493,8 @@ export type ResultadoPesquisa = {
   descricao: string;
   estoque: number | null;
   posicao: Position | null;
+  /** o SKU existe na Base Geral de Materiais */
+  naBaseGeral: boolean;
 };
 
 /**
@@ -514,6 +516,7 @@ export function pesquisar(
       descricao: m.descricao,
       estoque: m.estoque,
       posicao: porCodigo.get(m.sku) ?? null,
+      naBaseGeral: true,
     });
 
   for (const p of produtos) {
@@ -527,6 +530,7 @@ export function pesquisar(
       descricao: p.descricao,
       estoque: null,
       posicao: porCodigo.get(p.codigo) ?? null,
+      naBaseGeral: false,
     });
   }
 
