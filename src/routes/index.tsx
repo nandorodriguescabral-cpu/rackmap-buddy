@@ -65,7 +65,6 @@ function Painel() {
     alteracoes,
     config,
     setConfig,
-    importar,
     desfazer,
     exportar,
     sincronizando,
@@ -75,7 +74,6 @@ function Painel() {
   const [exportando, setExportando] = useState(false);
   const [arquivo, setArquivo] = useState<{ nome: string; url: string } | null>(null);
   const [importacoes, setImportacoes] = useState<RegistroImportacao[]>([]);
-  const inputFile = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!pronto) void carregar();
@@ -132,16 +130,6 @@ function Painel() {
     { nome: "Livres", valor: s.livres, cor: "var(--color-primary)" },
     { nome: "Em estoque sem endereço", valor: s.emEstoqueSemEndereco, cor: "var(--color-destructive)" },
   ].filter((d) => d.valor > 0);
-
-  const onImportar = async (file: File) => {
-    if (base && !confirm("Substituir a base atual por esta planilha? O histórico será mantido.")) return;
-    try {
-      await importar(file);
-      toast.success("Planilha carregada");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Não consegui ler a planilha");
-    }
-  };
 
   const onExportar = async () => {
     setExportando(true);
