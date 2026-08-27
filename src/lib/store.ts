@@ -178,19 +178,19 @@ export const useApp = create<State>((set, get) => ({
     set({
       pronto: true,
       base: saved?.base ?? null,
-      posicoes: saved?.posicoes?.length ? saved.posicoes : layoutPadrao(),
+      posicoes: saved?.posicoes ?? [],
       produtos: saved?.produtos ?? [],
       alteracoes,
       versoes,
       config,
     });
 
-    // 2. fila offline + banco central (fonte oficial dos dados)
+    // 2. fila offline + banco central (fonte oficial da estrutura)
     iniciarSync();
     aoMudarFila((n) => set({ pendentes: n }));
-    void get().recarregarMateriais();
+    void get().recarregarMateriais().then(() => get().sincronizarMarcas());
     // O banco central é sempre consultado: qualquer dispositivo autorizado
-    // recebe os mesmos dados, mesmo sem nunca ter feito a migração local.
+    // recebe a mesma estrutura, mesmo sem nunca ter importado nada localmente.
     await enviarFila();
     await get().sincronizarDaNuvem();
     assinarRealtime(() => void get().sincronizarDaNuvem());
