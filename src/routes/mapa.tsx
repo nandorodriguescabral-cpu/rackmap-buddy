@@ -139,7 +139,7 @@ function Mapa() {
                   e === estacaoAtual ? "border-accent bg-accent text-accent-foreground" : "bg-card",
                 )}
               >
-                {e}
+                {e || "Rua —"}
               </button>
             ))}
           </div>
