@@ -401,6 +401,8 @@ function PortaPalete() {
                 selecionada={selecionada}
                 onSelecionar={setSelecionada}
                 descricoes={descricoes}
+                edicao={edicao}
+                onLimparRack={() => limparRack(bloco)}
               />
               <div className="mt-3 flex justify-between gap-2">
                 <Button
@@ -432,12 +434,16 @@ function PortaPalete() {
       {posSel && (
         <PainelPosicao
           pos={posSel}
+          edicao={edicao}
           descricoes={descricoes}
+          skuExiste={skuExiste}
           onAplicar={aplicar}
           onFechar={() => setSelecionada(null)}
           onPular={() => avancarPosicao(posSel.id)}
+          onProxima={avancoAuto ? () => avancarPosicao(posSel.id) : null}
         />
       )}
+
     </AppShell>
   );
 }
