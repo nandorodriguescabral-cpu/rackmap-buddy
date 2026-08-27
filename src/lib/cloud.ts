@@ -256,8 +256,9 @@ export async function puxarDaNuvem(): Promise<{
   base: Pick<BaseData, "nomeArquivoOriginal" | "sheetName" | "codigoColLetter" | "headerRow"> | null;
 } | null> {
   const linhas: Position[] = [];
-  const passo = 2000;
-  for (let de = 0; ; de += passo) {
+  // o banco devolve no máximo 1.000 linhas por requisição
+  const passo = 1000;
+  for (let de = 0; ; ) {
     const { data, error } = await supabase
       .from("posicoes")
       .select("id, estacao, rack, linha, coluna, sheet_row, sku")
