@@ -160,6 +160,26 @@ function PortaPalete() {
       .catch((e: unknown) => toast.error(e instanceof Error ? e.message : "Falha ao salvar a posição"));
   }, []);
 
+  /**
+   * LIMPAR RACK = remove apenas os ENDEREÇAMENTOS deste rack.
+   * Os produtos e os SKUs continuam cadastrados na Base Geral.
+   */
+  const limparRack = useCallback(
+    (alvo: BlocoRackPP) => {
+      const comItens = alvo.posicoes.filter((p) => p.itens.length);
+      if (!comItens.length) {
+        toast.info("Este rack já está sem endereçamentos.");
+        return;
+      }
+      for (const p of comItens) aplicar(p, []);
+      setSelecionada(null);
+      toast.success(`Rack ${alvo.rack} limpo — ${comItens.length} posição(ões) liberada(s).`);
+    },
+    [aplicar],
+  );
+
+
+
 
   const busca = termo.trim().toLowerCase();
   const skuBuscado = busca.replace(/\D/g, "").length >= 3 ? normalizarSku(busca) : "";
