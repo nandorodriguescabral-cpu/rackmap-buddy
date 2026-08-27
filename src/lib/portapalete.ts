@@ -388,3 +388,63 @@ export async function exportarPortaPalete(
   registrarAuditoria({ tipo: "exportacao", acao: "Exportação do Porta-Palete" });
   return { nome: nomeArquivoExportado(base.nome_arquivo), url: URL.createObjectURL(blob) };
 }
+
+/* ------------------------------------------------------------------ *
+ * Estrutura visual do Porta-Palete — 100% derivada da planilha ativa.
+ * Nenhum rack, linha ou coluna é fixo no código: tudo vem das posições
+ * importadas. Racks somem do mapa quando somem da planilha.
+ * ------------------------------------------------------------------ */
+
+/** Ordenação natural: Rack 2 vem antes de Rack 10 (nunca alfabética). */
+export const ordemNatural = (a: string, b: string) =>
+  a.localeCompare(b, "pt-BR", { numeric: true, sensitivity: "base" });
+
+export type LinhaPP = { linha: string; posicoes: PosicaoPP[] };
+export type BlocoRackPP = {
+  key: string;
+  rua: string;
+  rack: string;
+  colunas: string[];
+  linhas: LinhaPP[];
+  posicoes: PosicaoPP[];
+};
+
+const ou = (v: string | null | undefined, alt: string) => (v && v.trim() ? v.trim() : alt);
+
+/** Agrupa as posições por Rua → Rack → Linha → Coluna, sempre em ordem natural. */
+export function agruparRacksPP(posicoes: PosicaoPP[]): BlocoRackPP[] {
+  const mapa = new Map<string, PosicaoPP[]>();
+  for (const p of posicoes) {
+    const rua = ou(p.rua ?? p.estrutura, "Porta-Palete");
+    const rack = ou(p.rack, "—");
+    const k = `${rua}||${rack}`;
+    const arr = mapa.get(k) ?? [];
+    arr.push(p);
+    mapa.set(k, arr);
+  }
+  const blocos: BlocoRackPP[] = [...mapa.entries()].map(([k, lista]) => {
+    const [rua = "", rack = ""] = k.split("||");
+    const colunas = [...new Set(lista.map((p) => ou(p.coluna, "—")))].sort(ordemNatural);
+    const nomesLinha = [...new Set(lista.map((p) => ou(p.linha, "—")))].sort(ordemNatural);
+    const linhas: LinhaPP[] = nomesLinha.map((linha) => ({
+      linha,
+      posicoes: lista
+        .filter((p) => ou(p.linha, "—") === linha)
+        .sort((a, b) => ordemNatural(ou(a.coluna, "—"), ou(b.coluna, "—"))),
+    }));
+    return {
+      key: k,
+      rua,
+      rack,
+      colunas,
+      linhas,
+      posicoes: linhas.flatMap((l) => l.posicoes),
+    };
+  });
+  return blocos.sort((a, b) => ordemNatural(a.rua, b.rua) || ordemNatural(a.rack, b.rack));
+}
+
+/** Rótulo curto de uma posição dentro do rack: Linha x • Coluna y. */
+export const rotuloCurtoPP = (p: PosicaoPP) =>
+  [p.linha ? `L${p.linha}` : null, p.coluna ? `C${p.coluna}` : null].filter(Boolean).join(" • ") ||
+  p.label;
