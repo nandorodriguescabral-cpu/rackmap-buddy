@@ -1,18 +1,22 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { MapPin, Search } from "lucide-react";
+import { Boxes, MapPin, Search } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { enderecoCompleto, pesquisar, useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { SeloMarca } from "@/components/SeloMarca";
 import { SELO_DESCONHECIDO } from "@/lib/marcas";
+import { carregarPortaPalete, rotuloEndereco, type PosicaoPP } from "@/lib/portapalete";
+
 
 type PesquisaSearch = { q?: string };
 
 export const Route = createFileRoute("/pesquisa")({
+  // um SKU só de números chega como number na URL: sempre tratar como texto
   validateSearch: (search: Record<string, unknown>): PesquisaSearch =>
-    typeof search["q"] === "string" ? { q: search["q"] } : {},
+    search["q"] == null || search["q"] === "" ? {} : { q: String(search["q"]) },
+
   head: () => ({
     meta: [
       { title: "Pesquisa de produtos — Endereçamento" },
@@ -39,9 +43,29 @@ function Pesquisa() {
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [marca, setMarca] = useState<string>("todas");
 
+  const [pp, setPp] = useState<PosicaoPP[]>([]);
+
   useEffect(() => {
     if (!pronto) void carregar();
   }, [pronto, carregar]);
+
+  // Porta-Palete sempre lido do banco/cache atual — nunca de dados de tela.
+  useEffect(() => {
+    void carregarPortaPalete().then(setPp);
+  }, []);
+
+  /** Todos os endereços do Porta-Palete por SKU (a duplicidade é permitida). */
+  const ppPorSku = useMemo(() => {
+    const m = new Map<string, { pos: PosicaoPP; caixas: number }[]>();
+    for (const p of pp)
+      for (const i of p.itens) {
+        const arr = m.get(i.sku) ?? [];
+        arr.push({ pos: p, caixas: i.caixas });
+        m.set(i.sku, arr);
+      }
+    return m;
+  }, [pp]);
+
 
   /**
    * DUPLICIDADE INDEVIDA — apenas da Linha de Separação: o mesmo SKU ocupando
@@ -74,7 +98,28 @@ function Pesquisa() {
   }, [posicoes, produtos, materiais, termo]);
 
   const resultados = useMemo(() => {
-    const base = pesquisar(termo, produtos, posicoes, materiais);
+    const encontrados = pesquisar(termo, produtos, posicoes, materiais);
+    // SKUs que só existem no Porta-Palete também precisam aparecer na pesquisa
+    const t = termo.trim().toLowerCase();
+    const conhecidos = new Set(encontrados.map((r) => r.codigo));
+    const somentePP = [...ppPorSku.entries()]
+      .filter(([sku, lista]) => {
+        if (conhecidos.has(sku)) return false;
+        if (!t) return true;
+        return (
+          sku.includes(t) ||
+          lista.some((e) => rotuloEndereco(e.pos, e.pos.label).toLowerCase().includes(t))
+        );
+      })
+      .map(([sku]) => ({
+        codigo: sku,
+        descricao: "",
+        estoque: null,
+        posicao: posicoes.find((p) => p.codigo === sku) ?? null,
+        naBaseGeral: false,
+      }));
+    const base = [...encontrados, ...somentePP];
+
     const filtrado =
       filtro === "todos"
         ? base
@@ -91,7 +136,7 @@ function Pesquisa() {
         ? filtrado
         : filtrado.filter((r) => (selos[r.codigo]?.selo ?? SELO_DESCONHECIDO) === marca);
     return porMarca.slice(0, 300);
-  }, [termo, produtos, posicoes, materiais, filtro, marca, selos]);
+  }, [termo, produtos, posicoes, materiais, filtro, marca, selos, ppPorSku]);
 
 
   return (
@@ -201,17 +246,10 @@ function Pesquisa() {
 
       <ul className="mt-2 space-y-2">
 
-        {resultados.map((r) => (
-          <li key={r.codigo}>
-            <button
-              onClick={() =>
-                navigate({
-                  to: "/mapa",
-                  search: r.posicao ? { modo: "visualizacao", pos: r.posicao.id } : { modo: "edicao" },
-                })
-              }
-              className="w-full rounded-xl border border-border bg-card p-3 text-left"
-            >
+        {resultados.map((r) => {
+          const enderecosPP = ppPorSku.get(r.codigo) ?? [];
+          return (
+          <li key={r.codigo} className="rounded-xl border border-border bg-card p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5">
                   <SeloMarca info={selos[r.codigo]} />
@@ -233,10 +271,19 @@ function Pesquisa() {
                   ? r.descricao || "Produto sem descrição"
                   : "SKU não encontrado na Base Geral"}
               </p>
+
+              <p className="mt-2 text-[10px] font-bold text-muted-foreground uppercase">
+                Endereçamento — Linha de Separação
+              </p>
               {r.posicao ? (
-                <p className="mt-1 flex items-center gap-1 text-[11px] font-medium">
-                  <MapPin className="size-3" /> {enderecoCompleto(r.posicao)}
-                </p>
+                <button
+                  onClick={() =>
+                    navigate({ to: "/mapa", search: { modo: "visualizacao", pos: r.posicao!.id } })
+                  }
+                  className="mt-1 flex w-full items-center gap-1 rounded-md border border-border px-2 py-1.5 text-left text-[11px] font-medium hover:bg-accent"
+                >
+                  <MapPin className="size-3 shrink-0" /> {enderecoCompleto(r.posicao)}
+                </button>
               ) : (
                 <p
                   className={cn(
@@ -247,9 +294,32 @@ function Pesquisa() {
                   {(r.estoque ?? 0) > 0 ? "em estoque · sem endereço" : "sem estoque · sem endereço"}
                 </p>
               )}
-            </button>
+
+              <p className="mt-2 text-[10px] font-bold text-muted-foreground uppercase">
+                Endereçamento — Porta-Palete
+              </p>
+              {enderecosPP.length ? (
+                <ul className="mt-1 space-y-1">
+                  {enderecosPP.map(({ pos, caixas }) => (
+                    <li key={pos.id}>
+                      <button
+                        onClick={() => navigate({ to: "/porta-palete", search: { pos: pos.id } })}
+                        className="flex w-full items-center gap-1 rounded-md border border-border px-2 py-1.5 text-left text-[11px] font-medium hover:bg-accent"
+                      >
+                        <Boxes className="size-3 shrink-0" />
+                        <span className="min-w-0 flex-1 truncate">{rotuloEndereco(pos, pos.label)}</span>
+                        <span className="shrink-0 font-semibold text-primary">{caixas} cx</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-1 text-[11px] text-muted-foreground">sem endereço no Porta-Palete</p>
+              )}
           </li>
-        ))}
+          );
+        })}
+
       </ul>
         </>
       )}
