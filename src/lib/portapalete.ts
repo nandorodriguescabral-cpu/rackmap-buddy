@@ -273,11 +273,20 @@ export async function carregarPortaPalete(): Promise<PosicaoPP[]> {
   if (typeof navigator !== "undefined" && !navigator.onLine) return local;
   try {
     // paginado: o banco devolve no máximo 1.000 linhas por requisição
-    const pos: { id: string; label: string; sheet_row: number | null }[] = [];
+    const pos: {
+      id: string;
+      label: string;
+      sheet_row: number | null;
+      rua: string | null;
+      estrutura: string | null;
+      rack: string | null;
+      linha: string | null;
+      coluna: string | null;
+    }[] = [];
     for (let de = 0; ; ) {
       const { data, error } = await supabase
         .from("pp_posicoes")
-        .select("id, label, sheet_row")
+        .select("id, label, sheet_row, rua, estrutura, rack, linha, coluna")
         .order("sheet_row")
         .range(de, de + 999);
       if (error) throw new Error(error.message);
