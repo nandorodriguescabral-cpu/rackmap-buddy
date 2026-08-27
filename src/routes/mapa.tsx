@@ -118,6 +118,17 @@ function Mapa() {
               <Pencil className="size-4" /> Edição
             </button>
           </div>
+          {edicao && posSelecionada && (
+            <Button
+              variant="secondary"
+              size="sm"
+              // avanço local e imediato: sem confirmação, sem rede, sem alteração falsa
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => avancar(posSelecionada)}
+            >
+              <SkipForward className="size-4" /> Pular posição
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="sm"
@@ -128,6 +139,7 @@ function Mapa() {
             <Undo2 className="size-4" /> {alteracoes.length}
           </Button>
         </div>
+
         {estacoes.length > 1 && (
           <div className="mt-2 flex gap-1 overflow-x-auto">
             {estacoes.map((e) => (
