@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Eye, Pencil, Undo2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eye, Pencil, SkipForward, Undo2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { RackView } from "@/components/RackView";
 import { Button } from "@/components/ui/button";
