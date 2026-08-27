@@ -5,21 +5,36 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  Eye,
   Loader2,
   Minus,
+  Pencil,
   Plus,
   Search,
   SkipForward,
+  Trash2,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { extrairSku, normalizarSku } from "@/lib/sku";
 import { SeloMarca } from "@/components/SeloMarca";
 import { cn } from "@/lib/utils";
 import { liberarAudio, somAtencao, somErro, somSucesso } from "@/lib/sons";
+
 import { useApp } from "@/lib/store";
 import {
   agruparRacksPP,
@@ -64,15 +79,20 @@ const SLOTS = 6;
 
 function PortaPalete() {
   const { pos: posBuscada } = Route.useSearch();
-  const { pronto, carregar, materiais, produtos } = useApp();
+  const { pronto, carregar, materiais, produtos, config } = useApp();
   const [posicoes, setPosicoes] = useState<PosicaoPP[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [termo, setTermo] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [blocoKey, setBlocoKey] = useState<string | null>(null);
   const [selecionada, setSelecionada] = useState<string | null>(null);
+  /** Dois modos claros: VISUALIZAÇÃO (consulta) e EDIÇÃO (bipagem). */
+  const [edicao, setEdicao] = useState(false);
+  /** Avanço automático para a próxima posição após cada bipagem válida. */
+  const [avancoAuto, setAvancoAuto] = useState(true);
   /** Fila em memória: garante que dois salvamentos nunca se atropelem. */
   const gravacoes = useRef<Promise<unknown>>(Promise.resolve());
+
 
   useEffect(() => {
     if (!pronto) void carregar();
@@ -96,6 +116,20 @@ function PortaPalete() {
     for (const x of materiais) m.set(x.sku, x.descricao);
     return m;
   }, [produtos, materiais]);
+
+  /** Base oficial de SKUs: a bipagem só aceita códigos que existem nela. */
+  const skusValidos = useMemo(() => {
+    const s = new Set<string>();
+    for (const p of produtos) s.add(p.codigo);
+    for (const x of materiais) s.add(x.sku);
+    return s;
+  }, [produtos, materiais]);
+  const skuExiste = useCallback(
+    (sku: string) => config.permitirCodigosNovos || skusValidos.has(sku),
+    [skusValidos, config.permitirCodigosNovos],
+  );
+
+
 
   // estrutura 100% dinâmica: nasce da planilha ativa, em ordem natural
   const blocos = useMemo(() => agruparRacksPP(posicoes), [posicoes]);
@@ -125,6 +159,26 @@ function PortaPalete() {
       .then(() => salvarPosicaoPP(pos, itens))
       .catch((e: unknown) => toast.error(e instanceof Error ? e.message : "Falha ao salvar a posição"));
   }, []);
+
+  /**
+   * LIMPAR RACK = remove apenas os ENDEREÇAMENTOS deste rack.
+   * Os produtos e os SKUs continuam cadastrados na Base Geral.
+   */
+  const limparRack = useCallback(
+    (alvo: BlocoRackPP) => {
+      const comItens = alvo.posicoes.filter((p) => p.itens.length);
+      if (!comItens.length) {
+        toast.info("Este rack já está sem endereçamentos.");
+        return;
+      }
+      for (const p of comItens) aplicar(p, []);
+      setSelecionada(null);
+      toast.success(`Rack ${alvo.rack} limpo — ${comItens.length} posição(ões) liberada(s).`);
+    },
+    [aplicar],
+  );
+
+
 
 
   const busca = termo.trim().toLowerCase();
@@ -222,17 +276,45 @@ function PortaPalete() {
             className="h-11 pl-9"
           />
         </div>
-        <Button onClick={() => void exportar()} disabled={ocupado || !posicoes.length}>
-          {ocupado ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />} Exportar
-        </Button>
+        <div className="flex shrink-0 gap-2">
+          <Button
+            variant={edicao ? "default" : "secondary"}
+            onClick={() => {
+              liberarAudio();
+              setEdicao((v) => !v);
+              setSelecionada(null);
+            }}
+          >
+            {edicao ? <Pencil className="size-4" /> : <Eye className="size-4" />}
+            {edicao ? "Editando" : "Visualizando"}
+          </Button>
+          <Button variant="outline" onClick={() => void exportar()} disabled={ocupado || !posicoes.length}>
+            {ocupado ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
+          </Button>
+        </div>
       </div>
 
       {!carregando && posicoes.length > 0 && (
-        <p className="mt-2 text-xs text-muted-foreground">
-          {ocupadas} de {posicoes.length} posições com SKU • até {SLOTS} SKUs por posição • o mesmo SKU
-          pode ficar em várias posições
-        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <span>
+            {ocupadas} de {posicoes.length} posições com SKU • até {SLOTS} SKUs por posição
+          </span>
+          {edicao ? (
+            <label className="flex items-center gap-1.5 font-medium text-foreground">
+              <input
+                type="checkbox"
+                checked={avancoAuto}
+                onChange={(e) => setAvancoAuto(e.target.checked)}
+                className="size-3.5 accent-[hsl(var(--primary))]"
+              />
+              avançar automaticamente após bipar
+            </label>
+          ) : (
+            <span className="font-medium">Modo visualização — nenhuma alteração é possível.</span>
+          )}
+        </div>
       )}
+
 
       {resultados.length > 0 && (
         <ul className="mt-3 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
@@ -319,6 +401,8 @@ function PortaPalete() {
                 selecionada={selecionada}
                 onSelecionar={setSelecionada}
                 descricoes={descricoes}
+                edicao={edicao}
+                onLimparRack={() => limparRack(bloco)}
               />
               <div className="mt-3 flex justify-between gap-2">
                 <Button
@@ -350,12 +434,16 @@ function PortaPalete() {
       {posSel && (
         <PainelPosicao
           pos={posSel}
+          edicao={edicao}
           descricoes={descricoes}
+          skuExiste={skuExiste}
           onAplicar={aplicar}
           onFechar={() => setSelecionada(null)}
           onPular={() => avancarPosicao(posSel.id)}
+          onProxima={avancoAuto ? () => avancarPosicao(posSel.id) : null}
         />
       )}
+
     </AppShell>
   );
 }
@@ -366,11 +454,15 @@ function RackPP({
   selecionada,
   onSelecionar,
   descricoes,
+  edicao,
+  onLimparRack,
 }: {
   bloco: BlocoRackPP;
   selecionada: string | null;
   onSelecionar: (id: string) => void;
   descricoes: Map<string, string>;
+  edicao: boolean;
+  onLimparRack: () => void;
 }) {
   const ocupadas = bloco.posicoes.filter((p) => p.itens.length).length;
   return (
@@ -379,10 +471,35 @@ function RackPP({
         <h2 className="truncate text-sm font-semibold tracking-wide uppercase">
           {bloco.rua} • Rack {bloco.rack}
         </h2>
-        <span className="shrink-0 text-[11px] text-muted-foreground">
-          {ocupadas}/{bloco.posicoes.length} ocupadas
-        </span>
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="text-[11px] text-muted-foreground">
+            {ocupadas}/{bloco.posicoes.length} ocupadas
+          </span>
+          {edicao && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="ghost" size="sm" className="text-destructive">
+                  <Trash2 className="size-4" /> Limpar rack
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Limpar todos os endereçamentos deste rack?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Esta ação remove os SKUs das posições do Rack {bloco.rack} ({bloco.rua}). Os produtos
+                    continuam cadastrados na Base Geral — nada é excluído do sistema.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction onClick={onLimparRack}>Limpar rack</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+        </div>
       </header>
+
 
       <div className="overflow-x-auto p-2">
         <div
@@ -507,63 +624,96 @@ function CelulaPP({
 /** Painel de operação: 6 espaços, digitação manual, bipagem, caixas e pular. */
 function PainelPosicao({
   pos,
+  edicao,
   descricoes,
+  skuExiste,
   onAplicar,
   onFechar,
   onPular,
+  onProxima,
 }: {
   pos: PosicaoPP;
+  edicao: boolean;
   descricoes: Map<string, string>;
+  skuExiste: (sku: string) => boolean;
   onAplicar: (pos: PosicaoPP, itens: ItemPP[]) => void;
   onFechar: () => void;
   onPular: () => void;
+  /** quando definido, avança sozinho para a próxima posição após a bipagem */
+  onProxima: (() => void) | null;
 }) {
   const selos = useApp((s) => s.selos);
   const [valor, setValor] = useState("");
   const campo = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  /** A nova posição já nasce ATIVA: o leitor pode bipar sem tocar na tela. */
+  const focar = useCallback(() => {
+    if (!edicao) return;
+    requestAnimationFrame(() => campo.current?.focus({ preventScroll: true }));
+  }, [edicao]);
+
   useEffect(() => {
     setValor("");
-    campo.current?.focus();
-  }, [pos.id]);
+    focar();
+  }, [pos.id, focar]);
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
+  /**
+   * BIPAGEM DETERMINÍSTICA: o código completo é processado inteiro e apenas a
+   * regra oficial de extração define o SKU. Nenhuma outra sequência de 5
+   * dígitos do código pode ser usada, e nada de aproximação/pesquisa aqui.
+   */
   const gravar = (bruto: string) => {
     if (timer.current) clearTimeout(timer.current);
     const sku = extrairSku(bruto);
     setValor("");
-    if (!sku) {
+    if (!sku || sku.length !== 5) {
       somErro();
-      toast.error("✕ Código inválido");
-      campo.current?.focus();
+      toast.error("✕ SKU não identificado no código lido");
+      focar();
+      return;
+    }
+    if (!skuExiste(sku)) {
+      somErro();
+      toast.error(`✕ SKU ${sku} não encontrado na Base Geral`, {
+        description: "Nenhum outro código da sequência é usado. Bipe novamente.",
+      });
+      focar();
       return;
     }
     if (pos.itens.length >= SLOTS) {
       somErro();
       toast.error(`✕ Esta posição atingiu a capacidade máxima de ${SLOTS} SKUs.`);
+      focar();
       return;
     }
     if (pos.itens.some((i) => i.sku === sku)) {
       somAtencao();
       toast.warning(`⚠ SKU ${sku} já está nesta posição — some as caixas`);
-      campo.current?.focus();
+      focar();
       return;
     }
     // Porta-Palete PERMITE o mesmo SKU em várias posições: nada é bloqueado aqui.
     somSucesso();
     onAplicar(pos, [...pos.itens, { sku, caixas: 1 }]);
-    toast.success(`✓ SKU ${sku} adicionado`, { duration: 1000 });
-    campo.current?.focus();
+    toast.success(`✓ SKU ${sku} salvo`, { duration: 900 });
+    if (onProxima) onProxima();
+    else focar();
   };
 
+  /**
+   * Espera o leitor terminar de enviar TODA a sequência antes de processar:
+   * assim o sistema nunca captura um pedaço do código no meio da leitura.
+   */
   const digitar = (v: string) => {
-    const limpo = v.replace(/\D/g, "").slice(0, 20);
+    const limpo = v.replace(/\D/g, "").slice(0, 30);
     setValor(limpo);
     if (timer.current) clearTimeout(timer.current);
-    if (limpo.length >= 5) timer.current = setTimeout(() => gravar(limpo), 120);
+    if (limpo.length >= 5) timer.current = setTimeout(() => gravar(limpo), 280);
   };
+
 
   const mudarQtd = (sku: string, delta: number) => {
     const itens = pos.itens.map((i) => (i.sku === sku ? { ...i, caixas: i.caixas + delta } : i));
@@ -606,67 +756,84 @@ function PainelPosicao({
                 {descricoes.get(i.sku) || "Produto"}
               </p>
             </div>
-            <div className="flex shrink-0 items-center gap-1">
-              <Button variant="outline" size="icon" className="size-7" onClick={() => mudarQtd(i.sku, -1)}>
-                <Minus className="size-3.5" />
-              </Button>
-              <span className="w-6 text-center font-mono text-sm font-semibold">{i.caixas}</span>
-              <Button variant="outline" size="icon" className="size-7" onClick={() => mudarQtd(i.sku, 1)}>
-                <Plus className="size-3.5" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-7 text-destructive"
-                onClick={() => onAplicar(pos, pos.itens.filter((x) => x.sku !== i.sku))}
-                aria-label={`Remover SKU ${i.sku}`}
-              >
-                <X className="size-3.5" />
-              </Button>
-            </div>
-          </li>
-        ))}
-        {Array.from({ length: livres }, (_, k) => pos.itens.length + k).map((slot, k) => (
-          <li
-            key={`livre-${slot}`}
-            className={cn(
-              "flex items-center gap-2 rounded-lg border border-dashed px-2 py-1",
-              k === 0 ? "border-primary" : "border-border",
-            )}
-          >
-            <span className="w-4 shrink-0 text-center text-[10px] text-muted-foreground">{slot + 1}</span>
-            {k === 0 ? (
-              <input
-                ref={campo}
-                value={valor}
-                onChange={(e) => digitar(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    gravar(valor);
-                  }
-                }}
-                inputMode="numeric"
-                placeholder="Digitar ou bipar SKU"
-                className="h-8 w-full bg-transparent font-mono text-sm outline-none placeholder:text-muted-foreground/70"
-              />
+            {edicao ? (
+              <div className="flex shrink-0 items-center gap-1">
+                <Button variant="outline" size="icon" className="size-7" onClick={() => mudarQtd(i.sku, -1)}>
+                  <Minus className="size-3.5" />
+                </Button>
+                <span className="w-6 text-center font-mono text-sm font-semibold">{i.caixas}</span>
+                <Button variant="outline" size="icon" className="size-7" onClick={() => mudarQtd(i.sku, 1)}>
+                  <Plus className="size-3.5" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-7 text-destructive"
+                  onClick={() => onAplicar(pos, pos.itens.filter((x) => x.sku !== i.sku))}
+                  aria-label={`Remover SKU ${i.sku}`}
+                >
+                  <X className="size-3.5" />
+                </Button>
+              </div>
             ) : (
-              <span className="text-[11px] text-muted-foreground">livre</span>
+              <span className="shrink-0 font-mono text-sm font-semibold text-primary">{i.caixas} cx</span>
             )}
+
           </li>
         ))}
+        {edicao &&
+          Array.from({ length: livres }, (_, k) => pos.itens.length + k).map((slot, k) => (
+            <li
+              key={`livre-${slot}`}
+              className={cn(
+                "flex items-center gap-2 rounded-lg border border-dashed px-2 py-1",
+                k === 0 ? "border-primary" : "border-border",
+              )}
+            >
+              <span className="w-4 shrink-0 text-center text-[10px] text-muted-foreground">{slot + 1}</span>
+              {k === 0 ? (
+                <input
+                  ref={campo}
+                  autoFocus
+                  value={valor}
+                  onChange={(e) => digitar(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      gravar(valor);
+                    }
+                  }}
+                  inputMode="numeric"
+                  placeholder="Digitar ou bipar SKU"
+                  className="h-8 w-full bg-transparent font-mono text-sm outline-none placeholder:text-muted-foreground/70"
+                />
+              ) : (
+                <span className="text-[11px] text-muted-foreground">livre</span>
+              )}
+            </li>
+          ))}
+        {!edicao && !pos.itens.length && (
+          <li className="rounded-lg border border-dashed border-border px-2 py-2 text-[11px] text-muted-foreground">
+            Posição vazia.
+          </li>
+        )}
       </ul>
 
       <div className="mt-2 flex items-center justify-between gap-2">
         <p className="text-[11px] text-muted-foreground">
-          {livres === 0
-            ? `Posição cheia — máximo de ${SLOTS} SKUs.`
-            : "Bipe ou digite: o SKU é salvo na hora e o próximo espaço já fica pronto."}
+          {!edicao
+            ? "Modo visualização — toque em EDITANDO no topo para endereçar."
+            : livres === 0
+              ? `Posição cheia — máximo de ${SLOTS} SKUs.`
+              : "Bipe: o SKU é salvo na hora e a próxima posição já fica pronta para bipar."}
         </p>
-        <Button variant="secondary" onMouseDown={(e) => e.preventDefault()} onClick={onPular}>
-          <SkipForward className="size-4" /> Pular posição
-        </Button>
+        {edicao && (
+          <Button variant="secondary" onMouseDown={(e) => e.preventDefault()} onClick={onPular}>
+            <SkipForward className="size-4" /> Pular posição
+          </Button>
+        )}
       </div>
+
     </div>
   );
 }

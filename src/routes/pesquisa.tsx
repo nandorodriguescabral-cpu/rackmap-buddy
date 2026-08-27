@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 import { SeloMarca } from "@/components/SeloMarca";
 import { SELO_DESCONHECIDO } from "@/lib/marcas";
 import { carregarPortaPalete, rotuloEndereco, type PosicaoPP } from "@/lib/portapalete";
+import { buscar, criarIndice } from "@/lib/busca";
+
 
 
 type PesquisaSearch = { q?: string };
@@ -97,28 +99,51 @@ function Pesquisa() {
       .sort((a, b) => b.posicoes.length - a.posicoes.length || a.codigo.localeCompare(b.codigo));
   }, [posicoes, produtos, materiais, termo]);
 
-  const resultados = useMemo(() => {
-    const encontrados = pesquisar(termo, produtos, posicoes, materiais);
-    // SKUs que só existem no Porta-Palete também precisam aparecer na pesquisa
-    const t = termo.trim().toLowerCase();
-    const conhecidos = new Set(encontrados.map((r) => r.codigo));
-    const somentePP = [...ppPorSku.entries()]
-      .filter(([sku, lista]) => {
-        if (conhecidos.has(sku)) return false;
-        if (!t) return true;
-        return (
-          sku.includes(t) ||
-          lista.some((e) => rotuloEndereco(e.pos, e.pos.label).toLowerCase().includes(t))
-        );
-      })
-      .map(([sku]) => ({
+  /**
+   * Índice de pesquisa inteligente — construído uma vez por base carregada.
+   * A descrição original da planilha NUNCA é alterada: o índice é interno.
+   */
+  const catalogo = useMemo(
+    () => pesquisar("", produtos, posicoes, materiais),
+    [produtos, posicoes, materiais],
+  );
+
+  const catalogoCompleto = useMemo(() => {
+    const conhecidos = new Set(catalogo.map((r) => r.codigo));
+    const somentePP = [...ppPorSku.keys()]
+      .filter((sku) => !conhecidos.has(sku))
+      .map((sku) => ({
         codigo: sku,
         descricao: "",
         estoque: null,
         posicao: posicoes.find((p) => p.codigo === sku) ?? null,
         naBaseGeral: false,
       }));
-    const base = [...encontrados, ...somentePP];
+    return [...catalogo, ...somentePP];
+  }, [catalogo, ppPorSku, posicoes]);
+
+  const indice = useMemo(
+    () =>
+      criarIndice(
+        catalogoCompleto.map((r) => ({
+          codigo: r.codigo,
+          descricao: r.descricao,
+          extra: [
+            r.posicao ? enderecoCompleto(r.posicao) : "",
+            ...(ppPorSku.get(r.codigo) ?? []).map((e) => rotuloEndereco(e.pos, e.pos.label)),
+          ].join(" "),
+        })),
+      ),
+    [catalogoCompleto, ppPorSku],
+  );
+
+  const resultados = useMemo(() => {
+    const porCodigo = new Map(catalogoCompleto.map((r) => [r.codigo, r]));
+    const base = termo.trim()
+      ? buscar(indice, termo, 300)
+          .map((a) => porCodigo.get(a.codigo))
+          .filter((r): r is (typeof catalogoCompleto)[number] => !!r)
+      : catalogoCompleto;
 
     const filtrado =
       filtro === "todos"
@@ -136,7 +161,8 @@ function Pesquisa() {
         ? filtrado
         : filtrado.filter((r) => (selos[r.codigo]?.selo ?? SELO_DESCONHECIDO) === marca);
     return porMarca.slice(0, 300);
-  }, [termo, produtos, posicoes, materiais, filtro, marca, selos, ppPorSku]);
+  }, [termo, indice, catalogoCompleto, filtro, marca, selos]);
+
 
 
   return (
@@ -147,7 +173,7 @@ function Pesquisa() {
           autoFocus
           value={termo}
           onChange={(e) => setTermo(e.target.value)}
-          placeholder="SKU, descrição, rua ou rack"
+          placeholder="🔎 Buscar produto por SKU ou descrição..."
           className="h-12 pl-9"
         />
       </div>
