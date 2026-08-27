@@ -79,20 +79,19 @@ export function classificarPorRegra(
 ): { marca: Marca; confianca: Confianca } | null {
   const texto = ` ${normalizarTexto(descricao)} `;
   if (texto.trim().length === 0) return null;
-  const achados = marcas
-    .filter((m) => m.ativa)
-    .map((m) => {
-      let melhor: Confianca | null = null;
-      for (const p of m.palavras) {
-        const alvo = normalizarTexto(p);
-        if (!alvo) continue;
-        if (texto.includes(` ${alvo} `)) melhor = "alta";
-        else if (melhor !== "alta" && texto.includes(alvo)) melhor = "media";
-      }
-      return melhor ? { marca: m, confianca: melhor } : null;
-    })
-    .filter((x): x is { marca: Marca; confianca: Confianca } => !!x)
-    .sort((a, b) => a.marca.prioridade - b.marca.prioridade);
+  const achados: { marca: Marca; confianca: Confianca }[] = [];
+  for (const m of marcas) {
+    if (!m.ativa) continue;
+    let melhor: Confianca | null = null;
+    for (const p of m.palavras) {
+      const alvo = normalizarTexto(p);
+      if (!alvo) continue;
+      if (texto.includes(` ${alvo} `)) melhor = "alta";
+      else if (melhor !== "alta" && texto.includes(alvo)) melhor = "media";
+    }
+    if (melhor) achados.push({ marca: m, confianca: melhor });
+  }
+  achados.sort((a, b) => a.marca.prioridade - b.marca.prioridade);
   return achados[0] ?? null;
 }
 
