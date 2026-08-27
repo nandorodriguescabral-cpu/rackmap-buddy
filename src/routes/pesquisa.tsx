@@ -115,6 +115,8 @@ function Pesquisa() {
             ["sem", "Em estoque sem endereço"],
             ["comestoque", "Com estoque"],
             ["semestoque", "Sem estoque"],
+            ["duplicados", "Endereços duplicados"],
+
           ] as const
         ).map(([v, label]) => (
           <button
