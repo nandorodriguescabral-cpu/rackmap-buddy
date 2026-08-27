@@ -173,7 +173,7 @@ function Pesquisa() {
           autoFocus
           value={termo}
           onChange={(e) => setTermo(e.target.value)}
-          placeholder="SKU, descrição, rua ou rack"
+          placeholder="🔎 Buscar produto por SKU ou descrição..."
           className="h-12 pl-9"
         />
       </div>
