@@ -47,6 +47,48 @@ export type Database = {
         }
         Relationships: []
       }
+      fontes: {
+        Row: {
+          ativa: boolean
+          codigo_col: string
+          header_row: number
+          id: string
+          importado_em: string | null
+          importado_por: string | null
+          nome_arquivo: string
+          resumo: Json
+          sheet_name: string
+          storage_path: string
+          updated_at: string
+        }
+        Insert: {
+          ativa?: boolean
+          codigo_col?: string
+          header_row?: number
+          id: string
+          importado_em?: string | null
+          importado_por?: string | null
+          nome_arquivo?: string
+          resumo?: Json
+          sheet_name?: string
+          storage_path?: string
+          updated_at?: string
+        }
+        Update: {
+          ativa?: boolean
+          codigo_col?: string
+          header_row?: number
+          id?: string
+          importado_em?: string | null
+          importado_por?: string | null
+          nome_arquivo?: string
+          resumo?: Json
+          sheet_name?: string
+          storage_path?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       historico: {
         Row: {
           acao: string

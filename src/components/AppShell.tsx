@@ -25,18 +25,18 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 
 const nav = [
-  { to: "/", label: "Painel", icon: LayoutDashboard, admin: false },
-  { to: "/mapa", label: "Mapa", icon: Map, admin: false },
-  { to: "/pesquisa", label: "Pesquisa", icon: Search, admin: false },
-  { to: "/porta-palete", label: "Porta-Palete", icon: Layers, admin: false },
-  { to: "/produtos", label: "Produtos", icon: Package, admin: false },
-  { to: "/importacoes", label: "Importações", icon: Upload, admin: false },
-  { to: "/historico", label: "Histórico", icon: History, admin: false },
-  { to: "/exportacoes", label: "Exportações", icon: Download, admin: false },
-  { to: "/configuracoes", label: "Configurações", icon: Settings, admin: false },
-  { to: "/ajuda", label: "Ajuda", icon: HelpCircle, admin: false },
-  { to: "/marcas", label: "Marcas / Linhas", icon: Tags, admin: false },
-  { to: "/usuarios", label: "Usuários", icon: Users, admin: true },
+  { to: "/", label: "Painel", icon: LayoutDashboard, cor: "text-primary", admin: false },
+  { to: "/mapa", label: "Mapa", icon: Map, cor: "text-success", admin: false },
+  { to: "/pesquisa", label: "Pesquisa", icon: Search, cor: "text-warning", admin: false },
+  { to: "/porta-palete", label: "Porta-Palete", icon: Layers, cor: "text-primary", admin: false },
+  { to: "/produtos", label: "Produtos", icon: Package, cor: "text-success", admin: false },
+  { to: "/importacoes", label: "Importação de Dados", icon: Upload, cor: "text-warning", admin: false },
+  { to: "/historico", label: "Histórico", icon: History, cor: "text-success", admin: false },
+  { to: "/exportacoes", label: "Exportações", icon: Download, cor: "text-primary", admin: false },
+  { to: "/configuracoes", label: "Configurações", icon: Settings, cor: "text-warning", admin: false },
+  { to: "/ajuda", label: "Ajuda", icon: HelpCircle, cor: "text-success", admin: false },
+  { to: "/marcas", label: "Marcas / Linhas", icon: Tags, cor: "text-primary", admin: false },
+  { to: "/usuarios", label: "Usuários", icon: Users, cor: "text-warning", admin: true },
 ] as const;
 
 
@@ -56,11 +56,13 @@ function Navegacao({ aoNavegar }: { aoNavegar?: () => void }) {
               to={n.to}
               onClick={aoNavegar}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
-                ativo ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                "flex items-center gap-4 rounded-xl px-4 py-3.5 text-[15px] font-semibold transition-colors",
+                ativo
+                  ? "bg-primary/10 text-primary"
+                  : "text-foreground/80 hover:bg-muted hover:text-foreground",
               )}
             >
-              <Icon className="size-4.5" />
+              <Icon className={cn("size-6 shrink-0", ativo ? "text-primary" : n.cor)} />
               {n.label}
             </Link>
           );
@@ -71,13 +73,13 @@ function Navegacao({ aoNavegar }: { aoNavegar?: () => void }) {
 
 function Marca() {
   return (
-    <div className="flex items-center gap-2.5 px-3 py-4">
-      <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-        <Boxes className="size-5" />
+    <div className="flex items-center gap-3 px-3 py-5">
+      <span className="flex size-11 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
+        <Boxes className="size-6" />
       </span>
       <div className="leading-tight">
-        <p className="text-sm font-semibold">RackMap Buddy</p>
-        <p className="text-[11px] text-muted-foreground">Endereçamento físico</p>
+        <p className="text-lg font-extrabold tracking-tight">VD ROCCO</p>
+        <p className="text-xs text-muted-foreground">Endereçamento físico</p>
       </div>
     </div>
   );
@@ -132,13 +134,13 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
 
   return (
     <div className="min-h-screen bg-muted/30 lg:flex">
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-3 lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-80 shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-3 lg:flex">
         <Marca />
         <div className="mt-2 flex-1">
           <Navegacao />
         </div>
         <div className="border-t border-border px-3 py-3">
-          <p className="truncate text-xs font-medium">{perfil?.nome || perfil?.email}</p>
+          <p className="truncate text-sm font-semibold">{perfil?.nome || perfil?.email}</p>
           <button
             onClick={() => void sair()}
             className="mt-2 flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
@@ -150,14 +152,14 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
-          <div className="flex h-14 items-center gap-3 px-4">
+          <div className="flex h-16 items-center gap-3 px-4">
             <Sheet open={aberto} onOpenChange={setAberto}>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Abrir menu">
                   <Menu className="size-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-64 p-3">
+              <SheetContent side="left" className="w-80 p-3">
                 <SheetTitle className="sr-only">Menu</SheetTitle>
                 <Marca />
                 <Navegacao aoNavegar={() => setAberto(false)} />
@@ -169,7 +171,17 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
                 </button>
               </SheetContent>
             </Sheet>
-            <h1 className="text-base font-semibold tracking-tight">{title}</h1>
+            <span className="flex items-center gap-2 lg:hidden">
+              <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <Boxes className="size-4" />
+              </span>
+              <span className="text-base font-extrabold tracking-tight">VD ROCCO</span>
+            </span>
+            <span className="hidden text-xl font-extrabold tracking-tight lg:inline">VD ROCCO</span>
+            <span className="hidden h-6 w-px bg-border lg:inline-block" />
+            <h1 className="truncate text-base font-semibold tracking-tight text-muted-foreground">
+              {title}
+            </h1>
           </div>
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5">{children}</main>

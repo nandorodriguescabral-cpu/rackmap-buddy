@@ -13,6 +13,7 @@ import { registrarAuditoria } from "./auditoria";
 import { normalizarSku } from "./sku";
 import { nomeArquivoExportado, patchWorkbook } from "./xlsx-io";
 import { BUCKET } from "./cloud";
+import { fonteAtiva, garantirFontes, registrarFonte } from "./fontes";
 
 export const PP_BASE_ID = "porta_palete";
 const K_PP = "end.portapalete";
@@ -192,10 +193,24 @@ export async function confirmarImportacaoPP(previa: PreviaPP, buffer: ArrayBuffe
 
   await idbSet(K_PP, previa.posicoes);
   await idbSet(K_PP_FILE, buffer);
+  await registrarFonte("porta_palete", {
+    nomeArquivo: previa.nomeArquivo,
+    storagePath: caminho,
+    sheetName: previa.sheetName,
+    codigoCol: previa.colunaSkus,
+    headerRow: previa.headerRow,
+    resumo: {
+      posicoes: previa.posicoes.length,
+      skus: previa.posicoes.reduce((n, p) => n + p.itens.length, 0),
+      erros: previa.erros.length,
+    },
+  });
 }
 
 /** Cache local primeiro, depois banco central (fonte oficial). */
 export async function carregarPortaPalete(): Promise<PosicaoPP[]> {
+  await garantirFontes();
+  if (!fonteAtiva("porta_palete")) return [];
   const local = ((await idbGet(K_PP)) as PosicaoPP[] | undefined) ?? [];
   if (typeof navigator !== "undefined" && !navigator.onLine) return local;
   try {
@@ -213,7 +228,7 @@ export async function carregarPortaPalete(): Promise<PosicaoPP[]> {
       de += data.length;
       if (data.length < 1000) break;
     }
-    if (!pos.length) return local;
+    if (!pos.length) return [];
     const itens: { posicao_id: string; slot: number; sku: string; caixas: number }[] = [];
     for (let de = 0; ; ) {
       const { data } = await supabase

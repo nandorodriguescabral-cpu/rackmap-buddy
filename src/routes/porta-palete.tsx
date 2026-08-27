@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Download, Loader2, Minus, Plus, Search, Upload, Boxes } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Download, Loader2, Minus, Plus, Search, Boxes } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -10,27 +10,24 @@ import { SeloMarca } from "@/components/SeloMarca";
 import { somAtencao, somErro, somSucesso } from "@/lib/sons";
 import { useApp } from "@/lib/store";
 import {
-  analisarPortaPalete,
   carregarPortaPalete,
   celulaDeSkus,
-  confirmarImportacaoPP,
   exportarPortaPalete,
   salvarPosicaoPP,
   type ItemPP,
   type PosicaoPP,
-  type PreviaPP,
 } from "@/lib/portapalete";
 
 export const Route = createFileRoute("/porta-palete")({
   head: () => ({
     meta: [
-      { title: "Porta-Palete — RackMap Buddy" },
+      { title: "Porta-Palete — VD ROCCO" },
       {
         name: "description",
         content:
           "Controle das posições de porta-palete com múltiplos SKUs por posição e quantidade de caixas por SKU.",
       },
-      { property: "og:title", content: "Porta-Palete — RackMap Buddy" },
+      { property: "og:title", content: "Porta-Palete — VD ROCCO" },
       { property: "og:description", content: "Múltiplos SKUs por posição e controle de caixas." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -47,9 +44,7 @@ function PortaPalete() {
   const [posicoes, setPosicoes] = useState<PosicaoPP[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [termo, setTermo] = useState("");
-  const [previa, setPrevia] = useState<{ p: PreviaPP; buf: ArrayBuffer } | null>(null);
   const [ocupado, setOcupado] = useState(false);
-  const inputFile = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!pronto) void carregar();
@@ -80,30 +75,6 @@ function PortaPalete() {
     } catch (e) {
       setPosicoes(antes);
       toast.error(e instanceof Error ? e.message : "Falha ao salvar a posição");
-    }
-  };
-
-  const escolherArquivo = async (file: File) => {
-    try {
-      const buf = await file.arrayBuffer();
-      setPrevia({ p: analisarPortaPalete(buf, file.name, posicoes), buf });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Planilha inválida");
-    }
-  };
-
-  const confirmar = async () => {
-    if (!previa) return;
-    setOcupado(true);
-    try {
-      await confirmarImportacaoPP(previa.p, previa.buf);
-      setPosicoes(await carregarPortaPalete());
-      setPrevia(null);
-      toast.success("Planilha do Porta-Palete importada.");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Falha na importação");
-    } finally {
-      setOcupado(false);
     }
   };
 
@@ -139,51 +110,10 @@ function PortaPalete() {
             className="h-11 pl-9"
           />
         </div>
-        <input
-          ref={inputFile}
-          type="file"
-          accept=".xlsx"
-          hidden
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) void escolherArquivo(f);
-            e.target.value = "";
-          }}
-        />
-        <Button variant="outline" onClick={() => inputFile.current?.click()}>
-          <Upload className="size-4" /> Importar planilha
-        </Button>
         <Button onClick={() => void exportar()} disabled={ocupado || !posicoes.length}>
           {ocupado ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />} Exportar
         </Button>
       </div>
-
-      {previa && (
-        <div className="mt-4 rounded-xl border border-border bg-card p-4 shadow-sm">
-          <h2 className="text-sm font-semibold">Pré-visualização — {previa.p.nomeArquivo}</h2>
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {[
-              ["Posições", previa.p.posicoes.length],
-              ["Novas", previa.p.novos],
-              ["Alteradas", previa.p.alterados],
-              ["Removidas", previa.p.removidos],
-            ].map(([k, v]) => (
-              <div key={String(k)} className="rounded-lg border border-border p-3">
-                <p className="text-xs text-muted-foreground">{k}</p>
-                <p className="text-xl font-semibold">{Number(v).toLocaleString("pt-BR")}</p>
-              </div>
-            ))}
-          </div>
-          <div className="mt-4 flex gap-2">
-            <Button variant="outline" onClick={() => setPrevia(null)} disabled={ocupado}>
-              Cancelar
-            </Button>
-            <Button onClick={() => void confirmar()} disabled={ocupado}>
-              {ocupado && <Loader2 className="size-4 animate-spin" />} Confirmar importação
-            </Button>
-          </div>
-        </div>
-      )}
 
       {carregando ? (
         <div className="mt-10 flex justify-center">
@@ -194,7 +124,7 @@ function PortaPalete() {
           <Boxes className="mx-auto size-8 text-muted-foreground" />
           <p className="mt-3 text-sm font-medium">Nenhuma posição de Porta-Palete ainda</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Importe a planilha própria do Porta-Palete para começar.
+            Importe a planilha do Porta-Palete em Importação de Dados para começar.
           </p>
         </div>
       ) : (

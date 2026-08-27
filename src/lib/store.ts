@@ -9,6 +9,7 @@ import { extrairSku } from "./sku";
 import { carregarMateriais, type Material } from "./materiais";
 import { registrarAuditoria } from "./auditoria";
 import { confirmarEstrutura, type PreviaEstrutura } from "./estrutura";
+import { apagarFonte, carregarFontes, fontesEmMemoria, type FonteId, type Fontes } from "./fontes";
 import {
   carregarClassificacoes,
   carregarMarcas,
@@ -99,6 +100,11 @@ type State = {
   setConfig: (c: Partial<Config>) => void;
   /** puxa o estado do banco central e atualiza o cache local */
   sincronizarDaNuvem: () => Promise<void>;
+  /** estado das 3 fontes de planilha (Base Geral, Endereçamento, Porta-Palete) */
+  fontes: Fontes;
+  recarregarFontes: () => Promise<void>;
+  /** apaga os dados de uma planilha — eles não voltam sozinhos */
+  apagarPlanilha: (id: FonteId) => Promise<void>;
   /** classificação de marcas em segundo plano (nunca bloqueia a operação) */
   sincronizarMarcas: (opcoes?: { usarIA?: boolean }) => Promise<void>;
 };
@@ -152,6 +158,7 @@ export const useApp = create<State>((set, get) => ({
   pendentes: 0,
   ultimaSync: null,
   materiais: [],
+  fontes: fontesEmMemoria(),
   marcas: [],
   selos: {},
   classificando: false,
@@ -169,7 +176,34 @@ export const useApp = create<State>((set, get) => ({
     set(produtos.length ? { materiais, produtos } : { materiais });
   },
 
+  recarregarFontes: async () => {
+    set({ fontes: await carregarFontes() });
+  },
+
+  apagarPlanilha: async (id) => {
+    await apagarFonte(id);
+    const s = get();
+    if (id === "enderecamento") {
+      const state = {
+        base: null,
+        posicoes: [] as Position[],
+        produtos: [] as Produto[],
+        alteracoes: [] as Alteracao[],
+        versoes: s.versoes,
+        config: s.config,
+      };
+      set({ ...state, posSelecionada: null });
+      await persistir(state);
+    }
+    if (id === "base_geral") set({ materiais: [], produtos: [], selos: {} });
+    set({ fontes: fontesEmMemoria() });
+  },
+
   carregar: async () => {
+    // 0. as fontes mandam: planilha apagada limpa o cache deste aparelho
+    const fontes = await carregarFontes();
+    set({ fontes });
+
     // 1. cache local primeiro — o app abre instantaneamente e funciona offline
     const saved = await idbGet<{ base: BaseData | null; posicoes: Position[]; produtos: Produto[] }>(K_BASE);
     const alteracoes = (await idbGet<Alteracao[]>(K_ALT)) ?? [];
@@ -202,14 +236,16 @@ export const useApp = create<State>((set, get) => ({
     set({ sincronizando: true });
     try {
       const remoto = await puxarDaNuvem();
-      if (!remoto) return;
       const s = get();
+      // sem estrutura ativa o mapa fica vazio — nunca reaproveita dado antigo
       const base: BaseData | null = remoto.base
         ? {
             ...(s.base ?? { posicoes: [], produtos: [], importadoEm: new Date().toISOString() }),
             ...remoto.base,
           }
-        : s.base;
+        : remoto.posicoes.length
+          ? s.base
+          : null;
       set({ base, posicoes: remoto.posicoes, ultimaSync: new Date().toISOString() });
       await idbSet(K_BASE, { base, posicoes: remoto.posicoes, produtos: get().produtos });
       if (!(await idbGet<ArrayBuffer>(K_FILE))) await baixarOriginal();

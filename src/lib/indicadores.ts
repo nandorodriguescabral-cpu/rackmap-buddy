@@ -1,5 +1,5 @@
 /**
- * Indicadores oficiais do RackMap Buddy.
+ * Indicadores oficiais do VD ROCCO.
  *
  * REGRA FUNDAMENTAL: cadastro ≠ estoque.
  * - A quantidade em estoque vem EXCLUSIVAMENTE da Base Geral de Produtos.

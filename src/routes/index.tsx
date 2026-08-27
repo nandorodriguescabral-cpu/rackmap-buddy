@@ -19,7 +19,6 @@ import {
 import { toast } from "sonner";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { AppShell } from "@/components/AppShell";
-import { MigracaoNuvem } from "@/components/MigracaoNuvem";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useApp } from "@/lib/store";
@@ -30,13 +29,13 @@ import { indicadoresPorRua, indicadoresPosicoes, indicadoresProdutos } from "@/l
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Painel — RackMap Buddy | Endereçamento de estoque" },
+      { title: "Painel — VD ROCCO | Endereçamento de estoque" },
       {
         name: "description",
         content:
           "Painel com indicadores reais de endereçamento: posições totais, ocupadas, livres, percentual por rua e alertas operacionais do estoque.",
       },
-      { property: "og:title", content: "RackMap Buddy — Painel de endereçamento" },
+      { property: "og:title", content: "VD ROCCO — Painel de endereçamento" },
       {
         property: "og:description",
         content: "Indicadores reais de ocupação por rua, alertas e exportação da planilha original.",
@@ -159,7 +158,6 @@ function Painel() {
 
   return (
     <AppShell title="Painel">
-      <MigracaoNuvem />
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>

@@ -38,6 +38,13 @@ export function aoMudarFila(fn: (pendentes: number) => void) {
 
 export const pendentes = () => fila.length;
 
+/** Descarta a fila pendente (usado quando uma planilha é apagada). */
+export async function limparFila() {
+  fila = [];
+  await gravar();
+  avisar();
+}
+
 /** Enfileira o estado final de uma ou mais posições. */
 export function enfileirar(posicoes: Position[]) {
   if (!posicoes.length) return;

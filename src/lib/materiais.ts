@@ -9,6 +9,7 @@ import * as XLSX from "xlsx";
 import { get as idbGet, set as idbSet } from "idb-keyval";
 import { supabase } from "@/integrations/supabase/client";
 import { normalizarSku } from "./sku";
+import { fonteAtiva, garantirFontes, registrarFonte } from "./fontes";
 
 export const K_MATERIAIS = "end.materiais";
 
@@ -176,10 +177,21 @@ export async function confirmarImportacao(
   });
 
   await idbSet(K_MATERIAIS, previa.validos);
+  await registrarFonte("base_geral", {
+    nomeArquivo: previa.nomeArquivo,
+    resumo: {
+      registros: previa.validos.length,
+      novos: previa.novos.length,
+      alterados: previa.alterados.length,
+      erros: previa.erros.length,
+    },
+  });
 }
 
 /** Cache offline primeiro; em seguida tenta atualizar a partir do banco. */
 export async function carregarMateriais(): Promise<Material[]> {
+  await garantirFontes();
+  if (!fonteAtiva("base_geral")) return [];
   const local = ((await idbGet(K_MATERIAIS)) as Material[] | undefined) ?? [];
   if (typeof navigator !== "undefined" && !navigator.onLine) return local;
   try {

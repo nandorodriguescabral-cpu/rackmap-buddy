@@ -11,13 +11,13 @@ import { registrarAuditoria } from "@/lib/auditoria";
 export const Route = createFileRoute("/exportacoes")({
   head: () => ({
     meta: [
-      { title: "Exportações — RackMap Buddy" },
+      { title: "Exportações — VD ROCCO" },
       {
         name: "description",
         content:
           "Gere a planilha de endereçamento e a do porta-palete preservando estilos, fórmulas e abas do arquivo original.",
       },
-      { property: "og:title", content: "Exportações — RackMap Buddy" },
+      { property: "og:title", content: "Exportações — VD ROCCO" },
       { property: "og:description", content: "Exportação fiel ao arquivo original, em qualquer dispositivo." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

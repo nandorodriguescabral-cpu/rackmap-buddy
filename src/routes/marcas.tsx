@@ -22,13 +22,13 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/marcas")({
   head: () => ({
     meta: [
-      { title: "Marcas e linhas — RackMap Buddy" },
+      { title: "Marcas e linhas — VD ROCCO" },
       {
         name: "description",
         content:
           "Configure marcas, palavras-chave e revise a identificação automática de linha dos produtos por SKU.",
       },
-      { property: "og:title", content: "Marcas e linhas — RackMap Buddy" },
+      { property: "og:title", content: "Marcas e linhas — VD ROCCO" },
       { property: "og:description", content: "Regras configuráveis e revisão da classificação de marcas." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
