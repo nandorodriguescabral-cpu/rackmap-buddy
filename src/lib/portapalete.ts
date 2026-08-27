@@ -315,12 +315,22 @@ export async function carregarPortaPalete(): Promise<PosicaoPP[]> {
       arr.push({ sku: i.sku, caixas: i.caixas });
       porPos.set(i.posicao_id, arr);
     }
-    const out: PosicaoPP[] = pos.map((p) => ({
-      id: p.id,
-      label: p.label,
-      sheetRow: p.sheet_row,
-      itens: porPos.get(p.id) ?? [],
-    }));
+    const out: PosicaoPP[] = pos.map((p) => {
+      const endereco: EnderecoPP = {
+        rua: p.rua,
+        estrutura: p.estrutura,
+        rack: p.rack,
+        linha: p.linha,
+        coluna: p.coluna,
+      };
+      return {
+        id: p.id,
+        label: rotuloEndereco(endereco, p.label),
+        sheetRow: p.sheet_row,
+        ...endereco,
+        itens: porPos.get(p.id) ?? [],
+      };
+    });
     await idbSet(K_PP, out);
     return out;
   } catch {
