@@ -10,6 +10,7 @@
 import { get as idbGet, set as idbSet, keys as idbKeys } from "idb-keyval";
 import { supabase } from "@/integrations/supabase/client";
 import type { Alteracao, BaseData, Position, Produto, Versao } from "./types";
+import { fonteAtiva, garantirFontes } from "./fontes";
 
 /** Chaves do IndexedDB — fonte única, reutilizada pelo store. */
 export const K = {
@@ -254,7 +255,11 @@ export async function jaMigrado(): Promise<boolean> {
 export async function puxarDaNuvem(): Promise<{
   posicoes: Position[];
   base: Pick<BaseData, "nomeArquivoOriginal" | "sheetName" | "codigoColLetter" | "headerRow"> | null;
-} | null> {
+}> {
+  // Endereçamento apagado/não importado => o mapa fica vazio. Nada de dado antigo.
+  await garantirFontes();
+  if (!fonteAtiva("enderecamento")) return { posicoes: [], base: null };
+
   const linhas: Position[] = [];
   // o banco devolve no máximo 1.000 linhas por requisição
   const passo = 1000;
@@ -280,8 +285,6 @@ export async function puxarDaNuvem(): Promise<{
     de += data.length;
     if (data.length < passo) break;
   }
-  if (!linhas.length) return null;
-
   const { data: base } = await supabase.from("bases").select("*").eq("id", BASE_ID).maybeSingle();
 
   return {
@@ -302,6 +305,8 @@ export async function puxarDaNuvem(): Promise<{
  * funcione em qualquer dispositivo preservando a formatação.
  */
 export async function baixarOriginal(): Promise<ArrayBuffer | null> {
+  await garantirFontes();
+  if (!fonteAtiva("enderecamento")) return null;
   const { data: base } = await supabase
     .from("bases")
     .select("storage_path")

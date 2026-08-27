@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { BASE_ID, BUCKET, K, criarSnapshot, linhaPosicao } from "./cloud";
 import { parseWorkbook } from "./xlsx-io";
 import { registrarAuditoria } from "./auditoria";
+import { registrarFonte } from "./fontes";
 import type { BaseData, Position } from "./types";
 
 export type DiffRua = {
@@ -211,6 +212,20 @@ export async function confirmarEstrutura(
       ruasNovas: previa.ruasNovas,
       racksNovos: previa.racksNovos,
       historico: caminhoHistorico,
+    },
+  });
+
+  await registrarFonte("enderecamento", {
+    nomeArquivo: previa.base.nomeArquivoOriginal,
+    storagePath: caminho,
+    sheetName: previa.base.sheetName,
+    codigoCol: previa.base.codigoColLetter,
+    headerRow: previa.base.headerRow,
+    resumo: {
+      posicoes: previa.posicoes.length,
+      ruas: new Set(previa.posicoes.map((p) => p.estacao)).size,
+      racks: new Set(previa.posicoes.map((p) => `${p.estacao}|${p.rack}`)).size,
+      enderecados: previa.posicoes.filter((p) => p.codigo).length,
     },
   });
 
