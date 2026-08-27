@@ -624,63 +624,96 @@ function CelulaPP({
 /** Painel de operação: 6 espaços, digitação manual, bipagem, caixas e pular. */
 function PainelPosicao({
   pos,
+  edicao,
   descricoes,
+  skuExiste,
   onAplicar,
   onFechar,
   onPular,
+  onProxima,
 }: {
   pos: PosicaoPP;
+  edicao: boolean;
   descricoes: Map<string, string>;
+  skuExiste: (sku: string) => boolean;
   onAplicar: (pos: PosicaoPP, itens: ItemPP[]) => void;
   onFechar: () => void;
   onPular: () => void;
+  /** quando definido, avança sozinho para a próxima posição após a bipagem */
+  onProxima: (() => void) | null;
 }) {
   const selos = useApp((s) => s.selos);
   const [valor, setValor] = useState("");
   const campo = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  /** A nova posição já nasce ATIVA: o leitor pode bipar sem tocar na tela. */
+  const focar = useCallback(() => {
+    if (!edicao) return;
+    requestAnimationFrame(() => campo.current?.focus({ preventScroll: true }));
+  }, [edicao]);
+
   useEffect(() => {
     setValor("");
-    campo.current?.focus();
-  }, [pos.id]);
+    focar();
+  }, [pos.id, focar]);
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
+  /**
+   * BIPAGEM DETERMINÍSTICA: o código completo é processado inteiro e apenas a
+   * regra oficial de extração define o SKU. Nenhuma outra sequência de 5
+   * dígitos do código pode ser usada, e nada de aproximação/pesquisa aqui.
+   */
   const gravar = (bruto: string) => {
     if (timer.current) clearTimeout(timer.current);
     const sku = extrairSku(bruto);
     setValor("");
-    if (!sku) {
+    if (!sku || sku.length !== 5) {
       somErro();
-      toast.error("✕ Código inválido");
-      campo.current?.focus();
+      toast.error("✕ SKU não identificado no código lido");
+      focar();
+      return;
+    }
+    if (!skuExiste(sku)) {
+      somErro();
+      toast.error(`✕ SKU ${sku} não encontrado na Base Geral`, {
+        description: "Nenhum outro código da sequência é usado. Bipe novamente.",
+      });
+      focar();
       return;
     }
     if (pos.itens.length >= SLOTS) {
       somErro();
       toast.error(`✕ Esta posição atingiu a capacidade máxima de ${SLOTS} SKUs.`);
+      focar();
       return;
     }
     if (pos.itens.some((i) => i.sku === sku)) {
       somAtencao();
       toast.warning(`⚠ SKU ${sku} já está nesta posição — some as caixas`);
-      campo.current?.focus();
+      focar();
       return;
     }
     // Porta-Palete PERMITE o mesmo SKU em várias posições: nada é bloqueado aqui.
     somSucesso();
     onAplicar(pos, [...pos.itens, { sku, caixas: 1 }]);
-    toast.success(`✓ SKU ${sku} adicionado`, { duration: 1000 });
-    campo.current?.focus();
+    toast.success(`✓ SKU ${sku} salvo`, { duration: 900 });
+    if (onProxima) onProxima();
+    else focar();
   };
 
+  /**
+   * Espera o leitor terminar de enviar TODA a sequência antes de processar:
+   * assim o sistema nunca captura um pedaço do código no meio da leitura.
+   */
   const digitar = (v: string) => {
-    const limpo = v.replace(/\D/g, "").slice(0, 20);
+    const limpo = v.replace(/\D/g, "").slice(0, 30);
     setValor(limpo);
     if (timer.current) clearTimeout(timer.current);
-    if (limpo.length >= 5) timer.current = setTimeout(() => gravar(limpo), 120);
+    if (limpo.length >= 5) timer.current = setTimeout(() => gravar(limpo), 280);
   };
+
 
   const mudarQtd = (sku: string, delta: number) => {
     const itens = pos.itens.map((i) => (i.sku === sku ? { ...i, caixas: i.caixas + delta } : i));
