@@ -237,12 +237,15 @@ export const useApp = create<State>((set, get) => ({
     try {
       const remoto = await puxarDaNuvem();
       const s = get();
+      // sem estrutura ativa o mapa fica vazio — nunca reaproveita dado antigo
       const base: BaseData | null = remoto.base
         ? {
             ...(s.base ?? { posicoes: [], produtos: [], importadoEm: new Date().toISOString() }),
             ...remoto.base,
           }
-        : s.base;
+        : remoto.posicoes.length
+          ? s.base
+          : null;
       set({ base, posicoes: remoto.posicoes, ultimaSync: new Date().toISOString() });
       await idbSet(K_BASE, { base, posicoes: remoto.posicoes, produtos: get().produtos });
       if (!(await idbGet<ArrayBuffer>(K_FILE))) await baixarOriginal();
