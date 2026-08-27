@@ -153,7 +153,6 @@ export async function apagarFonte(id: FonteId): Promise<void> {
   if (id === "enderecamento") {
     const { error } = await supabase.from("posicoes").delete().neq("id", "");
     if (error) throw new Error(error.message);
-    await supabase.from("bases").delete().eq("id", "ruas");
   }
 
   if (id === "porta_palete") {
@@ -161,7 +160,6 @@ export async function apagarFonte(id: FonteId): Promise<void> {
     if (e1) throw new Error(e1.message);
     const { error } = await supabase.from("pp_posicoes").delete().neq("id", "");
     if (error) throw new Error(error.message);
-    await supabase.from("bases").delete().eq("id", "porta_palete");
   }
 
   const { error } = await supabase
