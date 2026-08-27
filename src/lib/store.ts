@@ -208,20 +208,47 @@ export const useApp = create<State>((set, get) => ({
     }
   },
 
-  importar: async (file: File) => {
-    const buf = await file.arrayBuffer();
-    const base = parseWorkbook(buf, file.name);
-    await idbSet(K_FILE, buf);
+  aplicarEstrutura: async (previa, onPasso) => {
+    await confirmarEstrutura(previa, onPasso);
+    const s = get();
     const state = {
-      base,
-      posicoes: base.posicoes,
-      produtos: base.produtos,
+      base: previa.base,
+      posicoes: previa.posicoes,
+      produtos: s.produtos,
       alteracoes: [] as Alteracao[],
-      versoes: get().versoes,
-      config: get().config,
+      versoes: s.versoes,
+      config: s.config,
     };
-    set(state);
+    set({ ...state, ultimaSync: new Date().toISOString() });
     await persistir(state);
+    // o mapa, a pesquisa e os indicadores passam a usar a estrutura nova
+    await get().recarregarMateriais();
+  },
+
+  sincronizarMarcas: async (opcoes) => {
+    if (get().classificando) return;
+    set({ classificando: true });
+    try {
+      const marcas = await carregarMarcas();
+      const atuais = await carregarClassificacoes();
+      set({ marcas, selos: Object.fromEntries(atuais.map((c) => [c.sku, c])) });
+      const { atualizadas, semMarca } = await classificarPendentes(get().materiais, marcas, atuais);
+      const aplicar = (lista: Classificacao[]) =>
+        set((st) => ({ selos: { ...st.selos, ...Object.fromEntries(lista.map((c) => [c.sku, c])) } }));
+      if (atualizadas.length) aplicar(atualizadas);
+      // IA é opcional e sempre em segundo plano
+      if (opcoes?.usarIA && semMarca.length) {
+        try {
+          aplicar(await classificarComIA(semMarca, marcas));
+        } catch {
+          // sem internet/IA: os produtos continuam com [?] na fila de classificação
+        }
+      }
+    } catch {
+      // classificação nunca interrompe a operação
+    } finally {
+      set({ classificando: false });
+    }
   },
 
   setSelecionada: (id) => set({ posSelecionada: id }),
