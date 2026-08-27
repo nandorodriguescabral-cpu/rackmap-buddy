@@ -6,6 +6,8 @@ import type { OpcoesBipagem, Rack, ResultadoBipagem } from "@/lib/store";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { somAtencao, somErro, somSucesso } from "@/lib/sons";
+import { registrarAuditoria } from "@/lib/auditoria";
+
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -235,9 +237,17 @@ function Celula({
       // NADA foi alterado: som de atenção e confirmação obrigatória
       somAtencao();
       setValor("");
+      registrarAuditoria({
+        tipo: "enderecamento",
+        acao: "DUPLICIDADE DETECTADA (Linha de Separação)",
+        sku: r.sku ?? null,
+        de: r.de ?? null,
+        para: r.para ?? null,
+      });
       setDup({ sku: r.sku ?? "", de: r.de ?? "", para: r.para ?? "" });
       return;
     }
+
     if (r.ok && r.atencao) {
       somAtencao();
       setValor("");
@@ -295,6 +305,10 @@ function Celula({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel onClick={() => setDup(null)}>CANCELAR</AlertDialogCancel>
+          {/* Na Linha de Separação a duplicidade NÃO é permitida: opção bloqueada. */}
+          <Button variant="outline" disabled title="A Linha de Separação não permite duplicidade">
+            DUPLICAR ENDEREÇO
+          </Button>
           <AlertDialogAction
             onClick={() => {
               const sku = dup?.sku ?? "";
@@ -305,6 +319,7 @@ function Celula({
             CONFIRMAR NOVO ENDEREÇO
           </AlertDialogAction>
         </AlertDialogFooter>
+
       </AlertDialogContent>
     </AlertDialog>
   );
