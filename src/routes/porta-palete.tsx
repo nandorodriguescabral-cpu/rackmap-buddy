@@ -6,6 +6,7 @@ import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { extrairSku } from "@/lib/sku";
+import { SeloMarca } from "@/components/SeloMarca";
 import { somAtencao, somErro, somSucesso } from "@/lib/sons";
 import { useApp } from "@/lib/store";
 import {
@@ -217,6 +218,7 @@ function CardPosicao({
   aoAplicar: (pos: PosicaoPP, itens: ItemPP[]) => Promise<void>;
 }) {
   const [novo, setNovo] = useState("");
+  const selos = useApp((s) => s.selos);
 
   const mudarQtd = (sku: string, delta: number) => {
     const itens = pos.itens.map((i) => (i.sku === sku ? { ...i, caixas: i.caixas + delta } : i));
@@ -272,7 +274,10 @@ function CardPosicao({
             className="flex items-center gap-2 rounded-lg border border-success/40 bg-success/5 px-2 py-1.5"
           >
             <div className="min-w-0 flex-1">
-              <p className="font-mono text-sm font-semibold">{i.sku}</p>
+              <p className="flex items-center gap-1.5 font-mono text-sm font-semibold">
+                <SeloMarca info={selos[i.sku]} />
+                {i.sku}
+              </p>
               <p className="truncate text-[11px] text-muted-foreground">
                 {descricoes.get(i.sku) || "Produto"}
               </p>

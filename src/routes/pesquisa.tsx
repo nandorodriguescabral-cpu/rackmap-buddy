@@ -5,6 +5,8 @@ import { AppShell } from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { enderecoCompleto, pesquisar, useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { SeloMarca } from "@/components/SeloMarca";
+import { SELO_DESCONHECIDO } from "@/lib/marcas";
 
 type PesquisaSearch = { q?: string };
 
@@ -32,9 +34,10 @@ type Filtro = "todos" | "enderecados" | "sem" | "comestoque" | "semestoque";
 function Pesquisa() {
   const { q } = Route.useSearch();
   const navigate = useNavigate();
-  const { pronto, carregar, produtos, posicoes, materiais } = useApp();
+  const { pronto, carregar, produtos, posicoes, materiais, marcas, selos } = useApp();
   const [termo, setTermo] = useState(q ?? "");
   const [filtro, setFiltro] = useState<Filtro>("todos");
+  const [marca, setMarca] = useState<string>("todas");
 
   useEffect(() => {
     if (!pronto) void carregar();
@@ -53,8 +56,12 @@ function Pesquisa() {
             : filtro === "comestoque"
               ? base.filter((r) => (r.estoque ?? 0) > 0)
               : base.filter((r) => (r.estoque ?? 0) <= 0);
-    return filtrado.slice(0, 300);
-  }, [termo, produtos, posicoes, materiais, filtro]);
+    const porMarca =
+      marca === "todas"
+        ? filtrado
+        : filtrado.filter((r) => (selos[r.codigo]?.selo ?? SELO_DESCONHECIDO) === marca);
+    return porMarca.slice(0, 300);
+  }, [termo, produtos, posicoes, materiais, filtro, marca, selos]);
 
   return (
     <AppShell title="Pesquisa">
@@ -92,6 +99,25 @@ function Pesquisa() {
         ))}
       </div>
 
+      <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+        {[
+          { v: "todas", label: "Todas as marcas" },
+          ...marcas.filter((m) => m.ativa).map((m) => ({ v: m.selo, label: `${m.selo} · ${m.nome}` })),
+          { v: SELO_DESCONHECIDO, label: "Não identificada" },
+        ].map((o) => (
+          <button
+            key={o.v}
+            onClick={() => setMarca(o.v)}
+            className={cn(
+              "shrink-0 rounded-full border border-border px-3 py-1.5 text-xs font-semibold",
+              marca === o.v ? "border-accent bg-accent text-accent-foreground" : "bg-card",
+            )}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+
       <p className="mt-3 text-[11px] text-muted-foreground uppercase">{resultados.length} resultado(s)</p>
 
       <ul className="mt-2 space-y-2">
@@ -107,7 +133,10 @@ function Pesquisa() {
               className="w-full rounded-xl border border-border bg-card p-3 text-left"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-base font-bold tracking-wider">{r.codigo}</span>
+                <span className="flex items-center gap-1.5">
+                  <SeloMarca info={selos[r.codigo]} />
+                  <span className="font-mono text-base font-bold tracking-wider">{r.codigo}</span>
+                </span>
                 {r.estoque != null && (
                   <span
                     className={cn(

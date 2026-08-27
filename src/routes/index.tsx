@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Download,
   FileSpreadsheet,
@@ -65,7 +65,6 @@ function Painel() {
     alteracoes,
     config,
     setConfig,
-    importar,
     desfazer,
     exportar,
     sincronizando,
@@ -75,7 +74,6 @@ function Painel() {
   const [exportando, setExportando] = useState(false);
   const [arquivo, setArquivo] = useState<{ nome: string; url: string } | null>(null);
   const [importacoes, setImportacoes] = useState<RegistroImportacao[]>([]);
-  const inputFile = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!pronto) void carregar();
@@ -132,16 +130,6 @@ function Painel() {
     { nome: "Livres", valor: s.livres, cor: "var(--color-primary)" },
     { nome: "Em estoque sem endereço", valor: s.emEstoqueSemEndereco, cor: "var(--color-destructive)" },
   ].filter((d) => d.valor > 0);
-
-  const onImportar = async (file: File) => {
-    if (base && !confirm("Substituir a base atual por esta planilha? O histórico será mantido.")) return;
-    try {
-      await importar(file);
-      toast.success("Planilha carregada");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Não consegui ler a planilha");
-    }
-  };
 
   const onExportar = async () => {
     setExportando(true);
@@ -399,26 +387,19 @@ function Painel() {
           </div>
         </Painelzinho>
 
-        <Painelzinho titulo="Planilha base">
+        <Painelzinho titulo="Planilha base (estrutura oficial)">
           <div className="flex items-start justify-between gap-3">
             <p className="min-w-0 truncate text-sm text-muted-foreground">
-              {base ? base.nomeArquivoOriginal : "Nenhuma planilha carregada"}
+              {base ? base.nomeArquivoOriginal : "Nenhuma planilha confirmada"}
             </p>
-            <Button variant="outline" size="sm" onClick={() => inputFile.current?.click()}>
-              <FileSpreadsheet className="size-4" /> {base ? "Trocar" : "Carregar"}
+            <Button variant="outline" size="sm" onClick={() => navigate({ to: "/importacoes" })}>
+              <FileSpreadsheet className="size-4" /> {base ? "Trocar" : "Importar"}
             </Button>
           </div>
-          <input
-            ref={inputFile}
-            type="file"
-            accept=".xlsx"
-            hidden
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void onImportar(f);
-              e.target.value = "";
-            }}
-          />
+          <p className="mt-2 text-[11px] text-muted-foreground">
+            A troca da planilha passa pela pré-visualização da nova estrutura (ruas, racks e posições) antes de ser
+            confirmada.
+          </p>
           <p className="mt-2 text-[11px] text-muted-foreground">
             A planilha original fica guardada no banco central: qualquer dispositivo autorizado exporta preservando a
             formatação.

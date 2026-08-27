@@ -1,3 +1,4 @@
+import { SeloMarca } from "@/components/SeloMarca";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Trash2, Check, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
@@ -206,6 +207,7 @@ function Celula({
   const [valor, setValor] = useState("");
   const [erro, setErro] = useState(false);
   const [dup, setDup] = useState<{ sku: string; de: string; para: string } | null>(null);
+  const selo = useApp((st) => (codigo ? st.selos[codigo] : undefined));
   const ref = useRef<HTMLInputElement>(null);
   const editando = edicao && selecionada;
 
@@ -373,7 +375,10 @@ function Celula({
       </div>
       {codigo ? (
         <>
-          <p className="font-mono text-sm leading-tight font-bold tracking-wider">{codigo}</p>
+          <p className="flex items-center gap-1 font-mono text-sm leading-tight font-bold tracking-wider">
+            <SeloMarca info={selo} className="size-4 text-[9px]" />
+            {codigo}
+          </p>
           <p className="line-clamp-2 text-[10px] leading-tight text-muted-foreground">
             {descricao || (naBaseGeral ? "Produto" : "—")}
           </p>

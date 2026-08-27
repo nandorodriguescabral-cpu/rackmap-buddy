@@ -1,13 +1,22 @@
 import { create } from "zustand";
 import { get as idbGet, set as idbSet } from "idb-keyval";
 import type { Alteracao, BaseData, Position, Produto, Versao } from "./types";
-import { nomeArquivoExportado, parseWorkbook, patchWorkbook } from "./xlsx-io";
+import { nomeArquivoExportado, patchWorkbook } from "./xlsx-io";
 import { K, baixarOriginal, puxarDaNuvem } from "./cloud";
 import { aoMudarFila, enfileirar, enviarFila, iniciarSync } from "./sync";
 import { supabase } from "@/integrations/supabase/client";
 import { extrairSku } from "./sku";
 import { carregarMateriais, type Material } from "./materiais";
 import { registrarAuditoria } from "./auditoria";
+import { confirmarEstrutura, type PreviaEstrutura } from "./estrutura";
+import {
+  carregarClassificacoes,
+  carregarMarcas,
+  classificarComIA,
+  classificarPendentes,
+  type Classificacao,
+  type Marca,
+} from "./marcas";
 
 const K_BASE = K.BASE;
 const K_ALT = K.ALT;
@@ -24,26 +33,12 @@ export type Config = {
 
 const configPadrao: Config = { permitirCodigosNovos: false, rotuloIndicador: "Posições ocupadas" };
 
-export const RACKS_PADRAO = 50;
-const colunasPadrao = (rack: number) => (rack === 30 || rack === 32 ? ["A", "B", "C", "D"] : ["A", "B", "C"]);
+/**
+ * NÃO EXISTE ESTRUTURA FIXA NO CÓDIGO.
+ * Ruas, racks, linhas, colunas e posições vêm exclusivamente da planilha de
+ * endereçamento confirmada (banco central) — o cache local é só cache.
+ */
 
-function layoutPadrao(): Position[] {
-  const out: Position[] = [];
-  for (let rack = 1; rack <= RACKS_PADRAO; rack++)
-    for (let l = 1; l <= 6; l++)
-      for (const c of colunasPadrao(rack))
-        out.push({
-          id: `${rack}-${l}-${c}`,
-          label: `${rack}-${l}-${c}`,
-          rack,
-          linha: String(l),
-          coluna: c,
-          estacao: "",
-          sheetRow: 0,
-          codigo: null,
-        });
-  return out;
-}
 
 /** Resultado de uma bipagem: aceito, negado ou aceito com atenção (duplicidade). */
 export type ResultadoBipagem = {
@@ -87,9 +82,14 @@ type State = {
   ultimaSync: string | null;
   /** Base Geral de Materiais (SKU, descrição, estoque) */
   materiais: Material[];
+  /** marcas configuráveis e classificação por SKU (camada adicional) */
+  marcas: Marca[];
+  selos: Record<string, Classificacao>;
+  classificando: boolean;
   recarregarMateriais: () => Promise<void>;
   carregar: () => Promise<void>;
-  importar: (file: File) => Promise<void>;
+  /** aplica uma nova estrutura já pré-visualizada e confirmada pelo usuário */
+  aplicarEstrutura: (previa: PreviaEstrutura, onPasso?: (t: string) => void) => Promise<void>;
   setSelecionada: (id: string | null) => void;
   definirCodigo: (posId: string, codigo: string, opcoes?: OpcoesBipagem) => ResultadoBipagem;
   limparPosicao: (posId: string) => void;
@@ -99,6 +99,8 @@ type State = {
   setConfig: (c: Partial<Config>) => void;
   /** puxa o estado do banco central e atualiza o cache local */
   sincronizarDaNuvem: () => Promise<void>;
+  /** classificação de marcas em segundo plano (nunca bloqueia a operação) */
+  sincronizarMarcas: (opcoes?: { usarIA?: boolean }) => Promise<void>;
 };
 
 const persistir = async (s: Pick<State, "base" | "posicoes" | "produtos" | "alteracoes" | "versoes" | "config">) => {
@@ -140,7 +142,7 @@ function assinarRealtime(aoMudar: () => void) {
 export const useApp = create<State>((set, get) => ({
   pronto: false,
   base: null,
-  posicoes: layoutPadrao(),
+  posicoes: [],
   produtos: [],
   alteracoes: [],
   versoes: [],
@@ -150,6 +152,9 @@ export const useApp = create<State>((set, get) => ({
   pendentes: 0,
   ultimaSync: null,
   materiais: [],
+  marcas: [],
+  selos: {},
+  classificando: false,
 
   recarregarMateriais: async () => {
     const materiais = await carregarMateriais();
@@ -173,19 +178,19 @@ export const useApp = create<State>((set, get) => ({
     set({
       pronto: true,
       base: saved?.base ?? null,
-      posicoes: saved?.posicoes?.length ? saved.posicoes : layoutPadrao(),
+      posicoes: saved?.posicoes ?? [],
       produtos: saved?.produtos ?? [],
       alteracoes,
       versoes,
       config,
     });
 
-    // 2. fila offline + banco central (fonte oficial dos dados)
+    // 2. fila offline + banco central (fonte oficial da estrutura)
     iniciarSync();
     aoMudarFila((n) => set({ pendentes: n }));
-    void get().recarregarMateriais();
+    void get().recarregarMateriais().then(() => get().sincronizarMarcas());
     // O banco central é sempre consultado: qualquer dispositivo autorizado
-    // recebe os mesmos dados, mesmo sem nunca ter feito a migração local.
+    // recebe a mesma estrutura, mesmo sem nunca ter importado nada localmente.
     await enviarFila();
     await get().sincronizarDaNuvem();
     assinarRealtime(() => void get().sincronizarDaNuvem());
@@ -215,20 +220,47 @@ export const useApp = create<State>((set, get) => ({
     }
   },
 
-  importar: async (file: File) => {
-    const buf = await file.arrayBuffer();
-    const base = parseWorkbook(buf, file.name);
-    await idbSet(K_FILE, buf);
+  aplicarEstrutura: async (previa, onPasso) => {
+    await confirmarEstrutura(previa, onPasso);
+    const s = get();
     const state = {
-      base,
-      posicoes: base.posicoes,
-      produtos: base.produtos,
+      base: previa.base,
+      posicoes: previa.posicoes,
+      produtos: s.produtos,
       alteracoes: [] as Alteracao[],
-      versoes: get().versoes,
-      config: get().config,
+      versoes: s.versoes,
+      config: s.config,
     };
-    set(state);
+    set({ ...state, ultimaSync: new Date().toISOString() });
     await persistir(state);
+    // o mapa, a pesquisa e os indicadores passam a usar a estrutura nova
+    await get().recarregarMateriais();
+  },
+
+  sincronizarMarcas: async (opcoes) => {
+    if (get().classificando) return;
+    set({ classificando: true });
+    try {
+      const marcas = await carregarMarcas();
+      const atuais = await carregarClassificacoes();
+      set({ marcas, selos: Object.fromEntries(atuais.map((c) => [c.sku, c])) });
+      const { atualizadas, semMarca } = await classificarPendentes(get().materiais, marcas, atuais);
+      const aplicar = (lista: Classificacao[]) =>
+        set((st) => ({ selos: { ...st.selos, ...Object.fromEntries(lista.map((c) => [c.sku, c])) } }));
+      if (atualizadas.length) aplicar(atualizadas);
+      // IA é opcional e sempre em segundo plano
+      if (opcoes?.usarIA && semMarca.length) {
+        try {
+          aplicar(await classificarComIA(semMarca, marcas));
+        } catch {
+          // sem internet/IA: os produtos continuam com [?] na fila de classificação
+        }
+      }
+    } catch {
+      // classificação nunca interrompe a operação
+    } finally {
+      set({ classificando: false });
+    }
   },
 
   setSelecionada: (id) => set({ posSelecionada: id }),
