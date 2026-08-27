@@ -1,6 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Download, Loader2, Minus, Plus, Search, Boxes, X } from "lucide-react";
+import {
+  Boxes,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Loader2,
+  Minus,
+  Plus,
+  Search,
+  SkipForward,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -8,13 +19,17 @@ import { Input } from "@/components/ui/input";
 import { extrairSku, normalizarSku } from "@/lib/sku";
 import { SeloMarca } from "@/components/SeloMarca";
 import { cn } from "@/lib/utils";
-import { somAtencao, somErro, somSucesso } from "@/lib/sons";
+import { liberarAudio, somAtencao, somErro, somSucesso } from "@/lib/sons";
 import { useApp } from "@/lib/store";
 import {
+  agruparRacksPP,
   carregarPortaPalete,
   exportarPortaPalete,
+  ordemNatural,
+  rotuloCurtoPP,
   rotuloEndereco,
   salvarPosicaoPP,
+  type BlocoRackPP,
   type ItemPP,
   type PosicaoPP,
 } from "@/lib/portapalete";
@@ -26,10 +41,10 @@ export const Route = createFileRoute("/porta-palete")({
       {
         name: "description",
         content:
-          "Mapa visual do porta-palete com até 6 SKUs por posição, bipagem, digitação manual e controle de caixas.",
+          "Mapa visual do porta-palete organizado por rua, rack, linha e coluna, com até 6 SKUs por posição, bipagem e controle de caixas.",
       },
       { property: "og:title", content: "Porta-Palete — VD ROCCO" },
-      { property: "og:description", content: "Mapa visual com 6 espaços de SKU por posição." },
+      { property: "og:description", content: "Mapa dinâmico com 6 espaços de SKU por posição." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -37,12 +52,8 @@ export const Route = createFileRoute("/porta-palete")({
   component: PortaPalete,
 });
 
-/** Fisicamente cada posição comporta até 6 SKUs/caixas. */
+/** Fisicamente cada posição comporta até 6 SKUs. */
 const SLOTS = 6;
-
-/** Chave do agrupamento visual: Rua → Porta-Palete → Rack. */
-const grupoDe = (p: PosicaoPP) =>
-  rotuloEndereco({ ...p, linha: null, coluna: null }, "Porta-Palete");
 
 function PortaPalete() {
   const { pronto, carregar, materiais, produtos } = useApp();
@@ -50,7 +61,8 @@ function PortaPalete() {
   const [carregando, setCarregando] = useState(true);
   const [termo, setTermo] = useState("");
   const [ocupado, setOcupado] = useState(false);
-  const [destaque, setDestaque] = useState<string | null>(null);
+  const [blocoKey, setBlocoKey] = useState<string | null>(null);
+  const [selecionada, setSelecionada] = useState<string | null>(null);
 
   useEffect(() => {
     if (!pronto) void carregar();
@@ -70,63 +82,82 @@ function PortaPalete() {
     return m;
   }, [produtos, materiais]);
 
-  const aplicar = useCallback(
-    async (pos: PosicaoPP, itens: ItemPP[]) => {
-      const antes = posicoes;
-      setPosicoes((ps) =>
-        ps.map((p) => (p.id === pos.id ? { ...p, itens: itens.filter((i) => i.caixas > 0) } : p)),
-      );
-      try {
-        await salvarPosicaoPP(pos, itens);
-      } catch (e) {
-        setPosicoes(antes);
-        toast.error(e instanceof Error ? e.message : "Falha ao salvar a posição");
-      }
-    },
-    [posicoes],
-  );
+  // estrutura 100% dinâmica: nasce da planilha ativa, em ordem natural
+  const blocos = useMemo(() => agruparRacksPP(posicoes), [posicoes]);
+  const ruas = useMemo(() => [...new Set(blocos.map((b) => b.rua))].sort(ordemNatural), [blocos]);
+  const bloco = blocos.find((b) => b.key === blocoKey) ?? blocos[0];
+  const ruaAtual = bloco?.rua ?? ruas[0] ?? "";
+  const racksVisiveis = blocos.filter((b) => b.rua === ruaAtual);
+  const indice = racksVisiveis.findIndex((b) => b.key === bloco?.key);
+
+  /** Salva localmente primeiro (instantâneo) e sincroniza em segundo plano. */
+  const aplicar = useCallback((pos: PosicaoPP, itens: ItemPP[]) => {
+    const limpos = itens.filter((i) => i.caixas > 0);
+    setPosicoes((ps) => ps.map((p) => (p.id === pos.id ? { ...p, itens: limpos } : p)));
+    void salvarPosicaoPP(pos, itens).catch((e: unknown) =>
+      toast.error(e instanceof Error ? e.message : "Falha ao salvar a posição"),
+    );
+  }, []);
 
   const busca = termo.trim().toLowerCase();
   const skuBuscado = busca.replace(/\D/g, "").length >= 3 ? normalizarSku(busca) : "";
 
-  /** Resultados da busca por SKU: SKU, descrição, caixas e endereço completo. */
+  /** Busca por SKU, descrição ou endereço (rua, rack, linha, coluna). */
   const resultados = useMemo(() => {
-    if (!skuBuscado) return [];
-    return posicoes.flatMap((p) =>
-      p.itens
-        .filter((i) => i.sku.includes(skuBuscado) || i.sku === skuBuscado)
-        .map((i) => ({ pos: p, item: i })),
-    );
-  }, [posicoes, skuBuscado]);
+    if (!busca) return [];
+    const casaEndereco = (p: PosicaoPP) =>
+      `${p.label} ${p.rua ?? ""} ${p.rack ?? ""} ${p.linha ?? ""} ${p.coluna ?? ""}`
+        .toLowerCase()
+        .includes(busca);
+    return posicoes
+      .flatMap((p) =>
+        p.itens
+          .filter(
+            (i) =>
+              i.sku.includes(busca) ||
+              (skuBuscado && i.sku === skuBuscado) ||
+              (descricoes.get(i.sku) ?? "").toLowerCase().includes(busca) ||
+              casaEndereco(p),
+          )
+          .map((i) => ({ pos: p, item: i as ItemPP | null })),
+      )
+      .concat(
+        posicoes.filter((p) => !p.itens.length && casaEndereco(p)).map((p) => ({ pos: p, item: null })),
+      )
+      .slice(0, 40);
+  }, [posicoes, busca, skuBuscado, descricoes]);
 
-  const filtradas = useMemo(() => {
-    if (!busca) return posicoes;
-    return posicoes.filter(
-      (p) =>
-        p.label.toLowerCase().includes(busca) ||
-        p.itens.some((i) => i.sku.includes(busca) || (skuBuscado && i.sku === skuBuscado)),
-    );
-  }, [posicoes, busca, skuBuscado]);
-
-  const grupos = useMemo(() => {
-    const m = new Map<string, PosicaoPP[]>();
-    for (const p of filtradas) {
-      const k = grupoDe(p);
-      const arr = m.get(k) ?? [];
-      arr.push(p);
-      m.set(k, arr);
-    }
-    return [...m.entries()];
-  }, [filtradas]);
-
-  const irPara = (id: string) => {
+  const irPara = (pos: PosicaoPP) => {
+    const alvo = blocos.find((b) => b.posicoes.some((p) => p.id === pos.id));
     setTermo("");
-    setDestaque(id);
-    requestAnimationFrame(() => {
-      document.getElementById(`pp-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
-    });
-    window.setTimeout(() => setDestaque((d) => (d === id ? null : d)), 4000);
+    if (alvo) setBlocoKey(alvo.key);
+    setSelecionada(pos.id);
+    requestAnimationFrame(() =>
+      document.getElementById(`pp-${pos.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }),
+    );
   };
+
+  /** Próxima posição do rack, na ordem linha → coluna. */
+  const proximaPosicao = useCallback(
+    (id: string): string | null => {
+      const lista = bloco?.posicoes ?? [];
+      const i = lista.findIndex((p) => p.id === id);
+      return lista[i + 1]?.id ?? null;
+    },
+    [bloco],
+  );
+
+  const avancarPosicao = useCallback(
+    (id: string) => {
+      const prox = proximaPosicao(id);
+      setSelecionada(prox);
+      if (prox)
+        requestAnimationFrame(() =>
+          document.getElementById(`pp-${prox}`)?.scrollIntoView({ block: "center" }),
+        );
+    },
+    [proximaPosicao],
+  );
 
   const exportar = async () => {
     setOcupado(true);
@@ -148,17 +179,18 @@ function PortaPalete() {
     }
   };
 
+  const posSel = posicoes.find((p) => p.id === selecionada) ?? null;
   const ocupadas = posicoes.filter((p) => p.itens.length).length;
 
   return (
     <AppShell title="Porta-Palete">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:flex-wrap">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2" onPointerDown={liberarAudio}>
         <div className="relative min-w-0 flex-1">
           <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={termo}
             onChange={(e) => setTermo(e.target.value)}
-            placeholder="Buscar SKU ou endereço (rua, rack, linha, coluna)"
+            placeholder="SKU, descrição ou endereço (rua, rack, linha, coluna)"
             className="h-11 pl-9"
           />
         </div>
@@ -169,26 +201,32 @@ function PortaPalete() {
 
       {!carregando && posicoes.length > 0 && (
         <p className="mt-2 text-xs text-muted-foreground">
-          {ocupadas} de {posicoes.length} posições com SKU • até {SLOTS} SKUs por posição
+          {ocupadas} de {posicoes.length} posições com SKU • até {SLOTS} SKUs por posição • o mesmo SKU
+          pode ficar em várias posições
         </p>
       )}
 
       {resultados.length > 0 && (
         <ul className="mt-3 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-          {resultados.slice(0, 30).map(({ pos, item }) => (
-            <li key={`${pos.id}-${item.sku}`}>
+          {resultados.map(({ pos, item }, i) => (
+            <li key={`${pos.id}-${item?.sku ?? "vazia"}-${i}`}>
               <button
                 type="button"
-                onClick={() => irPara(pos.id)}
+                onClick={() => irPara(pos)}
                 className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-accent"
               >
-                <span className="flex items-center gap-1.5 font-mono text-sm font-semibold">
-                  <SeloMarca info={undefined} />
-                  {item.sku}
-                </span>
-                <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-                  {descricoes.get(item.sku) || "Produto"} • {item.caixas} cx
-                </span>
+                {item ? (
+                  <>
+                    <span className="font-mono text-sm font-semibold">{item.sku}</span>
+                    <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                      {descricoes.get(item.sku) || "Produto"} • {item.caixas} cx
+                    </span>
+                  </>
+                ) : (
+                  <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                    posição vazia
+                  </span>
+                )}
                 <span className="shrink-0 text-[11px] font-medium text-primary">{pos.label}</span>
               </button>
             </li>
@@ -209,121 +247,319 @@ function PortaPalete() {
           </p>
         </div>
       ) : (
-        <div className="mt-4 space-y-5">
-          {grupos.map(([nome, lista]) => (
-            <section key={nome} className="rounded-xl border border-border bg-card">
-              <header className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
-                <h2 className="truncate text-sm font-semibold tracking-wide uppercase">{nome}</h2>
-                <span className="shrink-0 text-[11px] text-muted-foreground">
-                  {lista.filter((p) => p.itens.length).length}/{lista.length} ocupadas
-                </span>
-              </header>
-              {/* rolagem horizontal interna quando o mapa é mais largo que a tela */}
-              <div className="overflow-x-auto p-3">
-                <div className="grid grid-flow-col grid-rows-1 gap-3 sm:grid-flow-row sm:grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]">
-                  {lista.map((pos) => (
-                    <CardPosicao
-                      key={pos.id}
-                      pos={pos}
-                      descricoes={descricoes}
-                      destaque={destaque === pos.id}
-                      aoAplicar={aplicar}
-                    />
-                  ))}
-                </div>
+        <>
+          <div className="sticky top-14 z-20 -mx-4 mt-3 mb-3 border-b border-border bg-background/95 px-4 py-2 backdrop-blur">
+            {ruas.length > 1 && (
+              <div className="flex gap-1 overflow-x-auto pb-1">
+                {ruas.map((r) => (
+                  <button
+                    key={r}
+                    onClick={() => setBlocoKey(blocos.find((b) => b.rua === r)?.key ?? null)}
+                    className={cn(
+                      "shrink-0 rounded-full border border-border px-3 py-1 text-xs font-semibold",
+                      r === ruaAtual ? "border-accent bg-accent text-accent-foreground" : "bg-card",
+                    )}
+                  >
+                    {r}
+                  </button>
+                ))}
               </div>
-            </section>
-          ))}
-        </div>
+            )}
+            <div className="mt-1 flex gap-1 overflow-x-auto pb-1">
+              {racksVisiveis.map((b) => (
+                <button
+                  key={b.key}
+                  onClick={() => {
+                    setBlocoKey(b.key);
+                    setSelecionada(null);
+                  }}
+                  className={cn(
+                    "min-w-11 shrink-0 rounded-md border border-border px-2 py-1.5 font-mono text-xs font-bold",
+                    b.key === bloco?.key ? "border-primary bg-primary text-primary-foreground" : "bg-card",
+                  )}
+                >
+                  {b.rack}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {bloco && (
+            <>
+              <RackPP
+                bloco={bloco}
+                selecionada={selecionada}
+                onSelecionar={setSelecionada}
+                descricoes={descricoes}
+              />
+              <div className="mt-3 flex justify-between gap-2">
+                <Button
+                  variant="secondary"
+                  disabled={indice <= 0}
+                  onClick={() => {
+                    setBlocoKey(racksVisiveis[indice - 1]!.key);
+                    setSelecionada(null);
+                  }}
+                >
+                  <ChevronLeft className="size-4" /> Anterior
+                </Button>
+                <Button
+                  variant="secondary"
+                  disabled={indice >= racksVisiveis.length - 1}
+                  onClick={() => {
+                    setBlocoKey(racksVisiveis[indice + 1]!.key);
+                    setSelecionada(null);
+                  }}
+                >
+                  Próximo <ChevronRight className="size-4" />
+                </Button>
+              </div>
+            </>
+          )}
+        </>
+      )}
+
+      {posSel && (
+        <PainelPosicao
+          pos={posSel}
+          descricoes={descricoes}
+          onAplicar={aplicar}
+          onFechar={() => setSelecionada(null)}
+          onPular={() => avancarPosicao(posSel.id)}
+        />
       )}
     </AppShell>
   );
 }
 
-function CardPosicao({
+/** Um Rack = um único bloco visual, com suas linhas e colunas. */
+function RackPP({
+  bloco,
+  selecionada,
+  onSelecionar,
+  descricoes,
+}: {
+  bloco: BlocoRackPP;
+  selecionada: string | null;
+  onSelecionar: (id: string) => void;
+  descricoes: Map<string, string>;
+}) {
+  const ocupadas = bloco.posicoes.filter((p) => p.itens.length).length;
+  return (
+    <section className="rounded-xl border border-border bg-card">
+      <header className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
+        <h2 className="truncate text-sm font-semibold tracking-wide uppercase">
+          {bloco.rua} • Rack {bloco.rack}
+        </h2>
+        <span className="shrink-0 text-[11px] text-muted-foreground">
+          {ocupadas}/{bloco.posicoes.length} ocupadas
+        </span>
+      </header>
+
+      <div className="overflow-x-auto p-2">
+        <div
+          className="grid min-w-fit gap-2"
+          style={{ gridTemplateColumns: `2.2rem repeat(${bloco.colunas.length}, minmax(9.5rem,1fr))` }}
+        >
+          <span />
+          {bloco.colunas.map((c) => (
+            <span key={c} className="pb-1 text-center text-[11px] font-semibold text-muted-foreground">
+              Coluna {c}
+            </span>
+          ))}
+          {bloco.linhas.map((l) => (
+            <LinhaRack
+              key={l.linha}
+              linha={l.linha}
+              colunas={bloco.colunas}
+              posicoes={l.posicoes}
+              selecionada={selecionada}
+              onSelecionar={onSelecionar}
+              descricoes={descricoes}
+            />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function LinhaRack({
+  linha,
+  colunas,
+  posicoes,
+  selecionada,
+  onSelecionar,
+  descricoes,
+}: {
+  linha: string;
+  colunas: string[];
+  posicoes: PosicaoPP[];
+  selecionada: string | null;
+  onSelecionar: (id: string) => void;
+  descricoes: Map<string, string>;
+}) {
+  return (
+    <>
+      <span className="flex items-center justify-center text-[11px] font-semibold text-muted-foreground">
+        {linha}
+      </span>
+      {colunas.map((c) => {
+        const pos = posicoes.find((p) => (p.coluna?.trim() || "—") === c);
+        if (!pos) return <div key={c} className="rounded-md border border-dashed border-border/50" />;
+        return (
+          <CelulaPP
+            key={c}
+            pos={pos}
+            selecionada={selecionada === pos.id}
+            onSelecionar={onSelecionar}
+            descricoes={descricoes}
+          />
+        );
+      })}
+    </>
+  );
+}
+
+function CelulaPP({
+  pos,
+  selecionada,
+  onSelecionar,
+  descricoes,
+}: {
+  pos: PosicaoPP;
+  selecionada: boolean;
+  onSelecionar: (id: string) => void;
+  descricoes: Map<string, string>;
+}) {
+  const selos = useApp((s) => s.selos);
+  return (
+    <button
+      id={`pp-${pos.id}`}
+      type="button"
+      // seleção puramente local: instantânea, sem rede e sem animação
+      onPointerDown={() => onSelecionar(pos.id)}
+      className={cn(
+        "min-h-24 rounded-md border p-1.5 text-left",
+        pos.itens.length ? "border-success/60 bg-secondary" : "border-dashed border-destructive/40",
+        selecionada && "border-primary ring-2 ring-primary",
+      )}
+    >
+      <div className="flex items-center justify-between">
+        <span className="text-[9px] text-muted-foreground">{rotuloCurtoPP(pos)}</span>
+        <span className="rounded-full bg-card px-1.5 text-[9px] font-semibold text-muted-foreground">
+          {pos.itens.length}/{SLOTS}
+        </span>
+      </div>
+      {pos.itens.length ? (
+        <ul className="mt-1 space-y-0.5">
+          {pos.itens.map((i) => (
+            <li key={i.sku} className="flex items-center gap-1">
+              <SeloMarca info={selos[i.sku]} className="size-3.5 text-[8px]" />
+              <span className="font-mono text-[11px] leading-tight font-bold">{i.sku}</span>
+              <span className="ml-auto text-[9px] text-muted-foreground">{i.caixas}cx</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2 text-[10px] font-medium text-muted-foreground uppercase">vazio</p>
+      )}
+      {pos.itens[0] && (
+        <p className="mt-1 line-clamp-1 text-[9px] text-muted-foreground">
+          {descricoes.get(pos.itens[0].sku) || ""}
+        </p>
+      )}
+    </button>
+  );
+}
+
+/** Painel de operação: 6 espaços, digitação manual, bipagem, caixas e pular. */
+function PainelPosicao({
   pos,
   descricoes,
-  destaque,
-  aoAplicar,
+  onAplicar,
+  onFechar,
+  onPular,
 }: {
   pos: PosicaoPP;
   descricoes: Map<string, string>;
-  destaque: boolean;
-  aoAplicar: (pos: PosicaoPP, itens: ItemPP[]) => Promise<void>;
+  onAplicar: (pos: PosicaoPP, itens: ItemPP[]) => void;
+  onFechar: () => void;
+  onPular: () => void;
 }) {
   const selos = useApp((s) => s.selos);
-  const [rascunho, setRascunho] = useState<Record<number, string>>({});
-  const campos = useRef<Record<number, HTMLInputElement | null>>({});
+  const [valor, setValor] = useState("");
+  const campo = useRef<HTMLInputElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const mudarQtd = (sku: string, delta: number) => {
-    const itens = pos.itens.map((i) => (i.sku === sku ? { ...i, caixas: i.caixas + delta } : i));
-    const restou = itens.find((i) => i.sku === sku);
-    if (restou && restou.caixas <= 0) {
-      somAtencao();
-      toast.warning(`SKU ${sku} removido da posição (0 caixas)`);
-    }
-    void aoAplicar(pos, itens);
-  };
+  useEffect(() => {
+    setValor("");
+    campo.current?.focus();
+  }, [pos.id]);
 
-  const remover = (sku: string) => {
-    somAtencao();
-    toast.warning(`SKU ${sku} removido da posição`);
-    void aoAplicar(
-      pos,
-      pos.itens.filter((i) => i.sku !== sku),
-    );
-  };
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
-  const registrar = (slot: number, bruto: string) => {
+  const gravar = (bruto: string) => {
+    if (timer.current) clearTimeout(timer.current);
     const sku = extrairSku(bruto);
+    setValor("");
     if (!sku) {
       somErro();
       toast.error("✕ Código inválido");
-      return;
-    }
-    if (pos.itens.some((i) => i.sku === sku)) {
-      somAtencao();
-      toast.warning(`⚠ SKU ${sku} já está nesta posição`);
-      setRascunho((r) => ({ ...r, [slot]: "" }));
+      campo.current?.focus();
       return;
     }
     if (pos.itens.length >= SLOTS) {
       somErro();
-      toast.error(`✕ Posição cheia (máximo ${SLOTS} SKUs)`);
+      toast.error(`✕ Esta posição atingiu a capacidade máxima de ${SLOTS} SKUs.`);
       return;
     }
+    if (pos.itens.some((i) => i.sku === sku)) {
+      somAtencao();
+      toast.warning(`⚠ SKU ${sku} já está nesta posição — some as caixas`);
+      campo.current?.focus();
+      return;
+    }
+    // Porta-Palete PERMITE o mesmo SKU em várias posições: nada é bloqueado aqui.
     somSucesso();
-    setRascunho((r) => ({ ...r, [slot]: "" }));
-    void aoAplicar(pos, [...pos.itens, { sku, caixas: 1 }]);
-    // avanço automático para o próximo espaço livre
-    const proximo = pos.itens.length + 1;
-    if (proximo < SLOTS) requestAnimationFrame(() => campos.current[proximo]?.focus());
+    onAplicar(pos, [...pos.itens, { sku, caixas: 1 }]);
+    toast.success(`✓ SKU ${sku} adicionado`, { duration: 1000 });
+    campo.current?.focus();
   };
 
-  const vazios = Array.from({ length: Math.max(SLOTS - pos.itens.length, 0) }, (_, i) => pos.itens.length + i);
+  const digitar = (v: string) => {
+    const limpo = v.replace(/\D/g, "").slice(0, 20);
+    setValor(limpo);
+    if (timer.current) clearTimeout(timer.current);
+    if (limpo.length >= 5) timer.current = setTimeout(() => gravar(limpo), 120);
+  };
+
+  const mudarQtd = (sku: string, delta: number) => {
+    const itens = pos.itens.map((i) => (i.sku === sku ? { ...i, caixas: i.caixas + delta } : i));
+    if (itens.find((i) => i.sku === sku)!.caixas <= 0) {
+      somAtencao();
+      toast.warning(`SKU ${sku} liberou o espaço (0 caixas)`);
+    }
+    onAplicar(pos, itens);
+  };
+
+  const livres = Math.max(SLOTS - pos.itens.length, 0);
 
   return (
-    <section
-      id={`pp-${pos.id}`}
-      className={cn(
-        "w-[17rem] shrink-0 rounded-xl border bg-card p-3 shadow-sm transition-colors sm:w-auto",
-        pos.itens.length ? "border-success/40" : "border-destructive/30",
-        destaque && "ring-2 ring-primary",
-      )}
-    >
-      <header className="flex items-start justify-between gap-2">
+    <div className="sticky bottom-0 z-30 -mx-4 mt-4 border-t border-border bg-card px-4 pt-3 pb-4 shadow-[0_-6px_20px_-12px_rgba(0,0,0,0.3)]">
+      <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="text-sm leading-tight font-semibold break-words">{pos.label}</h3>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
-            {pos.itens.length ? `${pos.itens.length} SKU(s)` : "posição vazia"}
+          <p className="truncate text-sm font-semibold">{rotuloEndereco(pos, pos.label)}</p>
+          <p className="text-[11px] text-muted-foreground">
+            {pos.itens.length}/{SLOTS} espaços ocupados
           </p>
         </div>
-        <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[11px] text-muted-foreground">
-          {pos.itens.length}/{SLOTS}
-        </span>
-      </header>
+        <Button variant="ghost" size="icon" onClick={onFechar} aria-label="Fechar posição">
+          <X className="size-4" />
+        </Button>
+      </div>
 
-      <ul className="mt-3 space-y-1.5">
+      <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
         {pos.itens.map((i, idx) => (
           <li
             key={i.sku}
@@ -351,7 +587,7 @@ function CardPosicao({
                 variant="ghost"
                 size="icon"
                 className="size-7 text-destructive"
-                onClick={() => remover(i.sku)}
+                onClick={() => onAplicar(pos, pos.itens.filter((x) => x.sku !== i.sku))}
                 aria-label={`Remover SKU ${i.sku}`}
               >
                 <X className="size-3.5" />
@@ -359,37 +595,47 @@ function CardPosicao({
             </div>
           </li>
         ))}
-
-        {/* cada espaço livre aceita digitação manual e bipagem */}
-        {vazios.map((slot) => (
+        {Array.from({ length: livres }, (_, k) => pos.itens.length + k).map((slot, k) => (
           <li
-            key={`vazio-${slot}`}
-            className="flex items-center gap-2 rounded-lg border border-dashed border-destructive/30 px-2 py-1"
+            key={`livre-${slot}`}
+            className={cn(
+              "flex items-center gap-2 rounded-lg border border-dashed px-2 py-1",
+              k === 0 ? "border-primary" : "border-border",
+            )}
           >
             <span className="w-4 shrink-0 text-center text-[10px] text-muted-foreground">{slot + 1}</span>
-            <Input
-              ref={(el) => {
-                campos.current[slot] = el;
-              }}
-              value={rascunho[slot] ?? ""}
-              onChange={(e) =>
-                setRascunho((r) => ({ ...r, [slot]: e.target.value.replace(/\D/g, "").slice(0, 20) }))
-              }
-              onKeyDown={(e) => {
-                if (e.key === "Enter") registrar(slot, rascunho[slot] ?? "");
-              }}
-              inputMode="numeric"
-              placeholder="Digitar ou bipar SKU"
-              className="h-8 border-0 bg-transparent px-0 font-mono text-sm shadow-none focus-visible:ring-0"
-            />
+            {k === 0 ? (
+              <input
+                ref={campo}
+                value={valor}
+                onChange={(e) => digitar(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    gravar(valor);
+                  }
+                }}
+                inputMode="numeric"
+                placeholder="Digitar ou bipar SKU"
+                className="h-8 w-full bg-transparent font-mono text-sm outline-none placeholder:text-muted-foreground/70"
+              />
+            ) : (
+              <span className="text-[11px] text-muted-foreground">livre</span>
+            )}
           </li>
         ))}
       </ul>
-      {pos.itens.length >= SLOTS && (
-        <p className="mt-2 text-center text-[11px] font-medium text-destructive">
-          Posição cheia — escolha outra posição
+
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <p className="text-[11px] text-muted-foreground">
+          {livres === 0
+            ? `Posição cheia — máximo de ${SLOTS} SKUs.`
+            : "Bipe ou digite: o SKU é salvo na hora e o próximo espaço já fica pronto."}
         </p>
-      )}
-    </section>
+        <Button variant="secondary" onMouseDown={(e) => e.preventDefault()} onClick={onPular}>
+          <SkipForward className="size-4" /> Pular posição
+        </Button>
+      </div>
+    </div>
   );
 }
