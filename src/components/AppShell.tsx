@@ -17,6 +17,7 @@ import {
   Settings,
   HelpCircle,
   Layers,
+  Tags,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
@@ -34,6 +35,7 @@ const nav = [
   { to: "/exportacoes", label: "Exportações", icon: Download, admin: false },
   { to: "/configuracoes", label: "Configurações", icon: Settings, admin: false },
   { to: "/ajuda", label: "Ajuda", icon: HelpCircle, admin: false },
+  { to: "/marcas", label: "Marcas / Linhas", icon: Tags, admin: false },
   { to: "/usuarios", label: "Usuários", icon: Users, admin: true },
 ] as const;
 

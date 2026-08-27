@@ -70,21 +70,30 @@ function Marcas() {
       .from("marcas")
       .update({ nome: m.nome, selo: m.selo, palavras: m.palavras, prioridade: m.prioridade, ativa: m.ativa })
       .eq("id", m.id);
-    if (error) return toast.error(error.message);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     await carregarMarcas();
     await sincronizarMarcas();
     toast.success("Marca atualizada");
   };
 
   const criarMarca = async () => {
-    if (!novo.nome || !novo.selo) return toast.error("Informe nome e selo");
+    if (!novo.nome || !novo.selo) {
+      toast.error("Informe nome e selo");
+      return;
+    }
     const { error } = await supabase.from("marcas").insert({
       nome: novo.nome,
       selo: novo.selo.slice(0, 2).toUpperCase(),
       palavras: novo.palavras.split(",").map((p) => p.trim()).filter(Boolean),
       prioridade: 100,
     });
-    if (error) return toast.error(error.message);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     setNovo({ nome: "", selo: "", palavras: "" });
     await sincronizarMarcas();
     toast.success("Marca criada");
