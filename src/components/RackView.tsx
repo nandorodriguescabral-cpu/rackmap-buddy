@@ -205,6 +205,7 @@ function Celula({
 }) {
   const [valor, setValor] = useState("");
   const [erro, setErro] = useState(false);
+  const [dup, setDup] = useState<{ sku: string; de: string; para: string } | null>(null);
   const ref = useRef<HTMLInputElement>(null);
   const editando = edicao && selecionada;
 
@@ -265,8 +266,50 @@ function Celula({
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
+  const dialogoDuplicidade = (
+    <AlertDialog open={!!dup} onOpenChange={(o) => !o && setDup(null)}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle className="text-warning">⚠ PRODUTO JÁ ENDEREÇADO</AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <div className="space-y-3 text-left">
+              <p>
+                <span className="text-[11px] uppercase">SKU</span>
+                <br />
+                <span className="font-mono text-lg font-bold text-foreground">{dup?.sku}</span>
+              </p>
+              <p>
+                Este produto já está endereçado em:
+                <br />
+                <span className="font-semibold text-foreground">{dup?.de}</span>
+              </p>
+              <p>
+                Você está tentando endereçar em:
+                <br />
+                <span className="font-semibold text-foreground">{dup?.para}</span>
+              </p>
+            </div>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel onClick={() => setDup(null)}>CANCELAR</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={() => {
+              const sku = dup?.sku ?? "";
+              setDup(null);
+              if (sku) gravar(sku, true);
+            }}
+          >
+            CONFIRMAR NOVO ENDEREÇO
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+
   if (editando) {
     return (
+      <>
       <div
         className={cn(
           "relative rounded-md border-2 bg-background p-1",
@@ -307,10 +350,13 @@ function Celula({
           )}
         </div>
       </div>
+      {dialogoDuplicidade}
+      </>
     );
   }
 
   return (
+    <>
     <button
       type="button"
       onClick={() => onSelecionar(edicao ? id : selecionada ? null : id)}
@@ -329,7 +375,7 @@ function Celula({
         <>
           <p className="font-mono text-sm leading-tight font-bold tracking-wider">{codigo}</p>
           <p className="line-clamp-2 text-[10px] leading-tight text-muted-foreground">
-            {descricao || "Produto"}
+            {descricao || (naBaseGeral ? "Produto" : "—")}
           </p>
         </>
       ) : (
@@ -337,6 +383,13 @@ function Celula({
           <AlertTriangle className="size-3" /> vazio
         </p>
       )}
+      {codigo && !naBaseGeral && (
+        <p className="mt-0.5 text-[9px] leading-tight font-semibold text-destructive">
+          SKU não encontrado na Base Geral
+        </p>
+      )}
     </button>
+    {dialogoDuplicidade}
+    </>
   );
 }
