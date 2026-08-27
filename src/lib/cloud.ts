@@ -277,6 +277,7 @@ export async function puxarDaNuvem(): Promise<{
         sheetRow: r.sheet_row ?? 0,
         codigo: r.sku,
       });
+    de += data.length;
     if (data.length < passo) break;
   }
   if (!linhas.length) return null;
