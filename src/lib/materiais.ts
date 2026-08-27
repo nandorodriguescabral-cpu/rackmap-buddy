@@ -43,6 +43,8 @@ const acharCol = (header: string[], candidatos: string[]) => {
 
 export type PreviaImportacao = {
   nomeArquivo: string;
+  /** linhas com código encontradas na planilha (nada é truncado) */
+  linhas: number;
   total: number;
   validos: Material[];
   novos: Material[];
@@ -76,6 +78,7 @@ export function analisarBaseGeral(
   const iDesc = acharCol(header, ["descmaterial", "descricaomaterial", "descricao", "material"]);
   const iEstoque = acharCol(header, ["totalfisico", "totaldisponivel", "estoque", "saldo", "quantidade"]);
 
+  let linhasComCodigo = 0;
   const erros: PreviaImportacao["erros"] = [];
   const duplicados: string[] = [];
   const mapa = new Map<string, Material>();
@@ -85,6 +88,7 @@ export function analisarBaseGeral(
     if (!row) continue;
     const bruto = clean(row[iSku]);
     if (!bruto) continue;
+    linhasComCodigo++;
     const sku = normalizarSku(bruto);
     if (!/^\d{5}$/.test(sku)) {
       erros.push({ linha: r + 1, motivo: `SKU inválido: "${bruto}"` });
@@ -120,6 +124,7 @@ export function analisarBaseGeral(
 
   return {
     nomeArquivo,
+    linhas: linhasComCodigo,
     total: validos.length + erros.length,
     validos,
     novos,

@@ -105,6 +105,7 @@ function Importacoes() {
             <FileSpreadsheet className="size-4" /> {previa.nomeArquivo}
           </h3>
           <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
+            <Item rotulo="Linhas encontradas" valor={previa.linhas} />
             <Item rotulo="Registros lidos" valor={previa.total} />
             <Item rotulo="Válidos" valor={previa.validos.length} />
             <Item rotulo="Novos" valor={previa.novos.length} />
@@ -117,7 +118,7 @@ function Importacoes() {
 
           {previa.erros.length > 0 && (
             <ul className="mt-3 max-h-32 space-y-1 overflow-auto text-[11px] text-muted-foreground">
-              {previa.erros.slice(0, 20).map((e, i) => (
+              {previa.erros.map((e, i) => (
                 <li key={i}>
                   Linha {e.linha}: {e.motivo}
                 </li>
