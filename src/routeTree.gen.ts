@@ -10,11 +10,16 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AjudaRouteImport } from './routes/ajuda'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
+import { Route as ExportacoesRouteImport } from './routes/exportacoes'
 import { Route as HistoricoRouteImport } from './routes/historico'
 import { Route as ImportacoesRouteImport } from './routes/importacoes'
 import { Route as MapaRouteImport } from './routes/mapa'
 import { Route as PesquisaRouteImport } from './routes/pesquisa'
+import { Route as PortaPaleteRouteImport } from './routes/porta-palete'
+import { Route as ProdutosRouteImport } from './routes/produtos'
 import { Route as UsuariosRouteImport } from './routes/usuarios'
 
 const IndexRoute = IndexRouteImport.update({
@@ -22,9 +27,24 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AjudaRoute = AjudaRouteImport.update({
+  id: '/ajuda',
+  path: '/ajuda',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfiguracoesRoute = ConfiguracoesRouteImport.update({
+  id: '/configuracoes',
+  path: '/configuracoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExportacoesRoute = ExportacoesRouteImport.update({
+  id: '/exportacoes',
+  path: '/exportacoes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HistoricoRoute = HistoricoRouteImport.update({
@@ -47,6 +67,16 @@ const PesquisaRoute = PesquisaRouteImport.update({
   path: '/pesquisa',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PortaPaleteRoute = PortaPaleteRouteImport.update({
+  id: '/porta-palete',
+  path: '/porta-palete',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProdutosRoute = ProdutosRouteImport.update({
+  id: '/produtos',
+  path: '/produtos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UsuariosRoute = UsuariosRouteImport.update({
   id: '/usuarios',
   path: '/usuarios',
@@ -55,69 +85,104 @@ const UsuariosRoute = UsuariosRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ajuda': typeof AjudaRoute
   '/auth': typeof AuthRoute
+  '/configuracoes': typeof ConfiguracoesRoute
+  '/exportacoes': typeof ExportacoesRoute
   '/historico': typeof HistoricoRoute
   '/importacoes': typeof ImportacoesRoute
   '/mapa': typeof MapaRoute
   '/pesquisa': typeof PesquisaRoute
+  '/porta-palete': typeof PortaPaleteRoute
+  '/produtos': typeof ProdutosRoute
   '/usuarios': typeof UsuariosRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/ajuda': typeof AjudaRoute
   '/auth': typeof AuthRoute
+  '/configuracoes': typeof ConfiguracoesRoute
+  '/exportacoes': typeof ExportacoesRoute
   '/historico': typeof HistoricoRoute
   '/importacoes': typeof ImportacoesRoute
   '/mapa': typeof MapaRoute
   '/pesquisa': typeof PesquisaRoute
+  '/porta-palete': typeof PortaPaleteRoute
+  '/produtos': typeof ProdutosRoute
   '/usuarios': typeof UsuariosRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/ajuda': typeof AjudaRoute
   '/auth': typeof AuthRoute
+  '/configuracoes': typeof ConfiguracoesRoute
+  '/exportacoes': typeof ExportacoesRoute
   '/historico': typeof HistoricoRoute
   '/importacoes': typeof ImportacoesRoute
   '/mapa': typeof MapaRoute
   '/pesquisa': typeof PesquisaRoute
+  '/porta-palete': typeof PortaPaleteRoute
+  '/produtos': typeof ProdutosRoute
   '/usuarios': typeof UsuariosRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/ajuda'
     | '/auth'
+    | '/configuracoes'
+    | '/exportacoes'
     | '/historico'
     | '/importacoes'
     | '/mapa'
     | '/pesquisa'
+    | '/porta-palete'
+    | '/produtos'
     | '/usuarios'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/ajuda'
     | '/auth'
+    | '/configuracoes'
+    | '/exportacoes'
     | '/historico'
     | '/importacoes'
     | '/mapa'
     | '/pesquisa'
+    | '/porta-palete'
+    | '/produtos'
     | '/usuarios'
   id:
     | '__root__'
     | '/'
+    | '/ajuda'
     | '/auth'
+    | '/configuracoes'
+    | '/exportacoes'
     | '/historico'
     | '/importacoes'
     | '/mapa'
     | '/pesquisa'
+    | '/porta-palete'
+    | '/produtos'
     | '/usuarios'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AjudaRoute: typeof AjudaRoute
   AuthRoute: typeof AuthRoute
+  ConfiguracoesRoute: typeof ConfiguracoesRoute
+  ExportacoesRoute: typeof ExportacoesRoute
   HistoricoRoute: typeof HistoricoRoute
   ImportacoesRoute: typeof ImportacoesRoute
   MapaRoute: typeof MapaRoute
   PesquisaRoute: typeof PesquisaRoute
+  PortaPaleteRoute: typeof PortaPaleteRoute
+  ProdutosRoute: typeof ProdutosRoute
   UsuariosRoute: typeof UsuariosRoute
 }
 
@@ -130,11 +195,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ajuda': {
+      id: '/ajuda'
+      path: '/ajuda'
+      fullPath: '/ajuda'
+      preLoaderRoute: typeof AjudaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/configuracoes': {
+      id: '/configuracoes'
+      path: '/configuracoes'
+      fullPath: '/configuracoes'
+      preLoaderRoute: typeof ConfiguracoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/exportacoes': {
+      id: '/exportacoes'
+      path: '/exportacoes'
+      fullPath: '/exportacoes'
+      preLoaderRoute: typeof ExportacoesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/historico': {
@@ -165,6 +251,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PesquisaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/porta-palete': {
+      id: '/porta-palete'
+      path: '/porta-palete'
+      fullPath: '/porta-palete'
+      preLoaderRoute: typeof PortaPaleteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/produtos': {
+      id: '/produtos'
+      path: '/produtos'
+      fullPath: '/produtos'
+      preLoaderRoute: typeof ProdutosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/usuarios': {
       id: '/usuarios'
       path: '/usuarios'
@@ -177,11 +277,16 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AjudaRoute: AjudaRoute,
   AuthRoute: AuthRoute,
+  ConfiguracoesRoute: ConfiguracoesRoute,
+  ExportacoesRoute: ExportacoesRoute,
   HistoricoRoute: HistoricoRoute,
   ImportacoesRoute: ImportacoesRoute,
   MapaRoute: MapaRoute,
   PesquisaRoute: PesquisaRoute,
+  PortaPaleteRoute: PortaPaleteRoute,
+  ProdutosRoute: ProdutosRoute,
   UsuariosRoute: UsuariosRoute,
 }
 export const routeTree = rootRouteImport

@@ -250,13 +250,13 @@ export async function jaMigrado(): Promise<boolean> {
 }
 
 /** Lê o mapa a partir do banco (fonte principal). Usado pela sincronização. */
+/** Lê o mapa a partir do banco (fonte principal). Usado pela sincronização. */
 export async function puxarDaNuvem(): Promise<{
   posicoes: Position[];
-  produtos: Produto[];
   base: Pick<BaseData, "nomeArquivoOriginal" | "sheetName" | "codigoColLetter" | "headerRow"> | null;
 } | null> {
   const linhas: Position[] = [];
-  const passo = 1000;
+  const passo = 2000;
   for (let de = 0; ; de += passo) {
     const { data, error } = await supabase
       .from("posicoes")
@@ -280,26 +280,10 @@ export async function puxarDaNuvem(): Promise<{
   }
   if (!linhas.length) return null;
 
-  const produtos: Produto[] = [];
-  for (let de = 0; ; de += passo) {
-    const { data, error } = await supabase
-      .from("produtos")
-      .select("sku, descricao")
-      .order("sku")
-      .range(de, de + passo - 1);
-    if (error) throw new Error(error.message);
-    if (!data?.length) break;
-    const porSku = new Map(linhas.filter((p) => p.codigo).map((p) => [p.codigo!, p.id]));
-    for (const r of data)
-      produtos.push({ codigo: r.sku, descricao: r.descricao, posicaoId: porSku.get(r.sku) ?? null });
-    if (data.length < passo) break;
-  }
-
   const { data: base } = await supabase.from("bases").select("*").eq("id", BASE_ID).maybeSingle();
 
   return {
     posicoes: linhas,
-    produtos,
     base: base
       ? {
           nomeArquivoOriginal: base.nome_arquivo,

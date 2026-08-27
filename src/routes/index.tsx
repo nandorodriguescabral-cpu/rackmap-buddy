@@ -25,6 +25,7 @@ import { Switch } from "@/components/ui/switch";
 import { useApp } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { historicoImportacoes, type RegistroImportacao } from "@/lib/materiais";
+import { indicadoresPorRua, indicadoresPosicoes, indicadoresProdutos } from "@/lib/indicadores";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -85,35 +86,21 @@ function Painel() {
   }, []);
 
   const s = useMemo(() => {
-    const totais = posicoes.length;
-    const ocupadas = posicoes.filter((p) => p.codigo).length;
-    const livres = totais - ocupadas;
-    const skusEnderecados = new Set(posicoes.filter((p) => p.codigo).map((p) => p.codigo!));
-    const naBase = materiais.length || produtos.length;
-    const semEndereco = Math.max(naBase - skusEnderecados.size, 0);
-
-    const ruas = new Map<string, { total: number; ocupadas: number }>();
-    for (const p of posicoes) {
-      const nome = p.estacao?.trim() || "Sem rua";
-      const r = ruas.get(nome) ?? { total: 0, ocupadas: 0 };
-      r.total += 1;
-      if (p.codigo) r.ocupadas += 1;
-      ruas.set(nome, r);
-    }
-    const porRua = [...ruas.entries()]
-      .map(([rua, v]) => ({ rua, ...v, livres: v.total - v.ocupadas, perc: pct(v.ocupadas, v.total) }))
-      .sort((a, b) => a.rua.localeCompare(b.rua, "pt-BR", { numeric: true }));
-
-    return { totais, ocupadas, livres, enderecados: skusEnderecados.size, naBase, semEndereco, porRua };
+    // Regra fundamental: cadastro ≠ estoque. Estoque vem só da Base Geral de Produtos.
+    const pos = indicadoresPosicoes(posicoes);
+    const prod = indicadoresProdutos(materiais, posicoes, produtos);
+    const porRua = indicadoresPorRua(posicoes, materiais).map((r) => ({ ...r, perc: r.percOcupadas }));
+    return { ...pos, ...prod, porRua };
   }, [posicoes, produtos, materiais]);
 
   const alertas = useMemo(() => {
     const out: { tom: "erro" | "atencao" | "info"; titulo: string; detalhe: string }[] = [];
-    if (s.semEndereco > 0)
+    // Somente produtos COM estoque geram pendência de endereçamento.
+    if (s.emEstoqueSemEndereco > 0)
       out.push({
         tom: "erro",
-        titulo: `${fmt(s.semEndereco)} produtos sem endereço.`,
-        detalhe: `${fmtPct(pct(s.semEndereco, Math.max(s.naBase, 1)))} da base geral`,
+        titulo: `${fmt(s.emEstoqueSemEndereco)} produtos em estoque sem endereço.`,
+        detalhe: `${fmtPct(pct(s.emEstoqueSemEndereco, Math.max(s.emEstoque, 1)))} dos produtos com estoque`,
       });
     const fraca = [...s.porRua].sort((a, b) => a.perc - b.perc)[0];
     if (fraca && fraca.perc < 50)
@@ -143,7 +130,7 @@ function Painel() {
   const donut = [
     { nome: "Ocupadas", valor: s.ocupadas, cor: "var(--color-success)" },
     { nome: "Livres", valor: s.livres, cor: "var(--color-primary)" },
-    { nome: "Sem endereço", valor: s.semEndereco, cor: "var(--color-destructive)" },
+    { nome: "Em estoque sem endereço", valor: s.emEstoqueSemEndereco, cor: "var(--color-destructive)" },
   ].filter((d) => d.valor > 0);
 
   const onImportar = async (file: File) => {
@@ -213,7 +200,36 @@ function Painel() {
         </p>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-6">
+      <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <Kpi icone={Database} tom="primary" valor={s.cadastrados} rotulo="Produtos Cadastrados" nota="Base geral de produtos" />
+        <Kpi
+          icone={Package}
+          tom="success"
+          valor={s.emEstoque}
+          rotulo="Produtos em Estoque"
+          nota="Quantidade maior que zero"
+        />
+        <Kpi
+          icone={Tag}
+          tom="accent"
+          valor={s.semEstoque}
+          rotulo="Produtos sem Estoque"
+          nota="Não geram pendência"
+        />
+        <Kpi
+          icone={CheckCircle2}
+          tom="success"
+          valor={s.emEstoqueEnderecados}
+          rotulo="Em Estoque Endereçados"
+          nota={`${fmtPct(s.percEnderecamento)} dos produtos com estoque`}
+        />
+        <Kpi
+          icone={TriangleAlert}
+          tom="destructive"
+          valor={s.emEstoqueSemEndereco}
+          rotulo="Em Estoque sem Endereço"
+          nota="Pendência real de endereçamento"
+        />
         <Kpi icone={LayoutGrid} tom="primary" valor={s.totais} rotulo="Posições Totais" nota="Todas as ruas" />
         <Kpi
           icone={CheckCircle2}
@@ -223,20 +239,11 @@ function Painel() {
           nota={`${fmtPct(pct(s.ocupadas, s.totais))} do total`}
         />
         <Kpi
-          icone={Package}
+          icone={LayoutGrid}
           tom="warning"
           valor={s.livres}
           rotulo="Posições Livres"
           nota={`${fmtPct(pct(s.livres, s.totais))} do total`}
-        />
-        <Kpi icone={Tag} tom="primary" valor={s.enderecados} rotulo="Produtos Endereçados" nota="SKUs únicos" />
-        <Kpi icone={Database} tom="accent" valor={s.naBase} rotulo="Produtos na Base" nota="Base geral" />
-        <Kpi
-          icone={TriangleAlert}
-          tom="destructive"
-          valor={s.semEndereco}
-          rotulo="Sem Endereço"
-          nota={`${fmtPct(pct(s.semEndereco, Math.max(s.naBase, 1)))} da base`}
         />
       </div>
 

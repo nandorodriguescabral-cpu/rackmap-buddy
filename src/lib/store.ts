@@ -45,6 +45,17 @@ function layoutPadrao(): Position[] {
   return out;
 }
 
+/** Resultado de uma bipagem: aceito, negado ou aceito com atenção (duplicidade). */
+export type ResultadoBipagem = {
+  ok: boolean;
+  /** true quando o SKU já estava endereçado e foi realocado */
+  atencao?: boolean;
+  sku?: string;
+  de?: string | null;
+  para?: string | null;
+  msg?: string;
+};
+
 export type Rack = {
   key: string;
   rack: number;
@@ -73,7 +84,7 @@ type State = {
   carregar: () => Promise<void>;
   importar: (file: File) => Promise<void>;
   setSelecionada: (id: string | null) => void;
-  definirCodigo: (posId: string, codigo: string) => { ok: boolean; msg?: string };
+  definirCodigo: (posId: string, codigo: string) => ResultadoBipagem;
   limparPosicao: (posId: string) => void;
   limparRack: (rack: number) => void;
   desfazer: () => void;
@@ -134,7 +145,16 @@ export const useApp = create<State>((set, get) => ({
   materiais: [],
 
   recarregarMateriais: async () => {
-    set({ materiais: await carregarMateriais() });
+    const materiais = await carregarMateriais();
+    // A Base Geral de Produtos é a origem dos SKUs/descrições — não repetimos
+    // o download da tabela de produtos na sincronização do mapa.
+    const porSku = new Map(get().posicoes.filter((p) => p.codigo).map((p) => [p.codigo!, p.id]));
+    const produtos: Produto[] = materiais.map((m) => ({
+      codigo: m.sku,
+      descricao: m.descricao,
+      posicaoId: porSku.get(m.sku) ?? null,
+    }));
+    set(produtos.length ? { materiais, produtos } : { materiais });
   },
 
   carregar: async () => {
@@ -178,8 +198,8 @@ export const useApp = create<State>((set, get) => ({
             ...remoto.base,
           }
         : s.base;
-      set({ base, posicoes: remoto.posicoes, produtos: remoto.produtos, ultimaSync: new Date().toISOString() });
-      await idbSet(K_BASE, { base, posicoes: remoto.posicoes, produtos: remoto.produtos });
+      set({ base, posicoes: remoto.posicoes, ultimaSync: new Date().toISOString() });
+      await idbSet(K_BASE, { base, posicoes: remoto.posicoes, produtos: get().produtos });
       if (!(await idbGet<ArrayBuffer>(K_FILE))) await baixarOriginal();
     } catch {
       // offline ou banco indisponível: segue com o cache local, sem perder nada
@@ -219,7 +239,7 @@ export const useApp = create<State>((set, get) => ({
 
     const anterior = s.posicoes.find((p) => p.codigo === codigo && p.id !== posId) ?? null;
     const destinoAtual = s.posicoes.find((p) => p.id === posId);
-    if (destinoAtual?.codigo === codigo) return { ok: true };
+    if (destinoAtual?.codigo === codigo) return { ok: true, sku: codigo };
 
     const novasPos = s.posicoes.map((p) => {
       if (p.id === posId) return { ...p, codigo };
@@ -256,7 +276,18 @@ export const useApp = create<State>((set, get) => ({
         de: enderecoCompleto(destinoAtual),
         para: null,
       });
-    return { ok: true };
+    // duplicidade: o SKU já estava endereçado -> realocação (com aviso de atenção)
+    if (anterior)
+      return {
+        ok: true,
+        atencao: true,
+        sku: codigo,
+        de: enderecoCompleto(anterior),
+        para: destinoNovo ? enderecoCompleto(destinoNovo) : posId,
+        msg: "SKU já endereçado — realocado.",
+      };
+    return { ok: true, sku: codigo };
+
   },
 
   limparPosicao: (posId) => {

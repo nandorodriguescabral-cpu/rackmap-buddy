@@ -46,7 +46,8 @@ function Pesquisa() {
       filtro === "todos"
         ? base
         : filtro === "sem"
-          ? base.filter((r) => !r.posicao)
+          ? // "Sem endereço" = EM ESTOQUE + SEM ENDEREÇO (produto sem estoque não é pendência)
+            base.filter((r) => (r.estoque ?? 0) > 0 && !r.posicao)
           : filtro === "enderecados"
             ? base.filter((r) => !!r.posicao)
             : filtro === "comestoque"
@@ -73,7 +74,7 @@ function Pesquisa() {
           [
             ["todos", "Todos"],
             ["enderecados", "Endereçados"],
-            ["sem", "Sem endereço"],
+            ["sem", "Em estoque sem endereço"],
             ["comestoque", "Com estoque"],
             ["semestoque", "Sem estoque"],
           ] as const
@@ -114,7 +115,7 @@ function Pesquisa() {
                       r.estoque > 0 ? "bg-success/20 text-success" : "bg-muted text-muted-foreground",
                     )}
                   >
-                    estoque {r.estoque}
+                    {r.estoque > 0 ? `em estoque · ${r.estoque}` : "sem estoque"}
                   </span>
                 )}
               </div>
@@ -124,7 +125,14 @@ function Pesquisa() {
                   <MapPin className="size-3" /> {enderecoCompleto(r.posicao)}
                 </p>
               ) : (
-                <p className="mt-1 text-[11px] font-semibold text-destructive uppercase">sem endereço</p>
+                <p
+                  className={cn(
+                    "mt-1 text-[11px] font-semibold uppercase",
+                    (r.estoque ?? 0) > 0 ? "text-destructive" : "text-muted-foreground",
+                  )}
+                >
+                  {(r.estoque ?? 0) > 0 ? "em estoque · sem endereço" : "sem estoque · sem endereço"}
+                </p>
               )}
             </button>
           </li>

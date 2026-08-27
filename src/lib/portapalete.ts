@@ -1,0 +1,280 @@
+/**
+ * Porta-Palete — área independente do mapa das Ruas.
+ *
+ * Planilha própria: cada linha da planilha é uma posição e a célula de SKUs
+ * aceita vários códigos separados por ";" (ex.: "12345;54321").
+ * A quantidade de caixas pertence ao sistema (banco), NUNCA à planilha.
+ * Quando a quantidade chega a zero o SKU sai da posição.
+ */
+import * as XLSX from "xlsx";
+import { get as idbGet, set as idbSet } from "idb-keyval";
+import { supabase } from "@/integrations/supabase/client";
+import { registrarAuditoria } from "./auditoria";
+import { nomeArquivoExportado, patchWorkbook } from "./xlsx-io";
+import { BUCKET } from "./cloud";
+
+export const PP_BASE_ID = "porta_palete";
+const K_PP = "end.portapalete";
+const K_PP_FILE = "end.portapalete.original";
+
+export type ItemPP = { sku: string; caixas: number };
+export type PosicaoPP = { id: string; label: string; sheetRow: number | null; itens: ItemPP[] };
+
+const clean = (v: unknown) => (v == null ? "" : String(v).trim());
+
+export const skusDaCelula = (v: string): string[] =>
+  clean(v)
+    .split(/[;,/]/)
+    .map((s) => s.replace(/\D/g, ""))
+    .filter((s) => s.length >= 4)
+    .map((s) => s.slice(-5).padStart(5, "0"));
+
+export const celulaDeSkus = (itens: ItemPP[]) => itens.map((i) => i.sku).join(";");
+
+/** Pré-visualização da importação da planilha do Porta-Palete (nada é gravado). */
+export type PreviaPP = {
+  nomeArquivo: string;
+  sheetName: string;
+  colunaSkus: string;
+  headerRow: number;
+  posicoes: PosicaoPP[];
+  novos: number;
+  alterados: number;
+  removidos: number;
+  erros: string[];
+};
+
+const letra = (i0: number) => {
+  let n = i0 + 1;
+  let s = "";
+  while (n > 0) {
+    const r = (n - 1) % 26;
+    s = String.fromCharCode(65 + r) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+};
+
+const norm = (s: string) =>
+  s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+
+export function analisarPortaPalete(
+  buffer: ArrayBuffer,
+  nomeArquivo: string,
+  atuais: PosicaoPP[],
+): PreviaPP {
+  const wb = XLSX.read(buffer, { type: "array", cellText: true, raw: false });
+  const sheetName = wb.SheetNames[0]!;
+  const rows = XLSX.utils.sheet_to_json<(string | number | null)[]>(wb.Sheets[sheetName]!, {
+    header: 1,
+    raw: false,
+    defval: null,
+    blankrows: true,
+  });
+
+  const alvo = ["sku", "skus", "codigo", "codigomaterial", "material", "produto"];
+  let headerRow = -1;
+  let iSku = -1;
+  for (let r = 0; r < Math.min(rows.length, 30); r++) {
+    const h = (rows[r] ?? []).map((v) => norm(clean(v)));
+    const i = h.findIndex((x) => alvo.includes(x)) >= 0 ? h.findIndex((x) => alvo.includes(x)) : h.findIndex((x) => alvo.some((a) => x.includes(a)));
+    if (i >= 0) {
+      headerRow = r;
+      iSku = i;
+      break;
+    }
+  }
+  if (headerRow < 0) throw new Error("Não encontrei a coluna de SKU nesta planilha do Porta-Palete.");
+  const header = (rows[headerRow] ?? []).map(clean);
+
+  const erros: string[] = [];
+  const posicoes: PosicaoPP[] = [];
+  const antes = new Map(atuais.map((p) => [p.id, p]));
+
+  for (let r = headerRow + 1; r < rows.length; r++) {
+    const row = rows[r];
+    if (!row) continue;
+    const rotulo =
+      header
+        .map((h, i) => (i === iSku || !h ? "" : clean(row[i])))
+        .filter(Boolean)
+        .slice(0, 3)
+        .join(" · ") || `Linha ${r + 1}`;
+    const skus = skusDaCelula(clean(row[iSku]));
+    const id = `pp-${r + 1}`;
+    if (!skus.length && !clean(row[iSku]) && !rotulo.trim()) continue;
+    const anterior = antes.get(id);
+    posicoes.push({
+      id,
+      label: rotulo,
+      sheetRow: r + 1,
+      itens: skus.map((sku) => ({
+        sku,
+        caixas: anterior?.itens.find((i) => i.sku === sku)?.caixas ?? 1,
+      })),
+    });
+  }
+
+  const novosIds = new Set(posicoes.map((p) => p.id));
+  return {
+    nomeArquivo,
+    sheetName,
+    colunaSkus: letra(iSku),
+    headerRow: headerRow + 1,
+    posicoes,
+    novos: posicoes.filter((p) => !antes.has(p.id)).length,
+    alterados: posicoes.filter((p) => {
+      const a = antes.get(p.id);
+      return a && celulaDeSkus(a.itens) !== celulaDeSkus(p.itens);
+    }).length,
+    removidos: atuais.filter((p) => !novosIds.has(p.id)).length,
+    erros,
+  };
+}
+
+/** Grava a estrutura importada no banco central e no cache offline. */
+export async function confirmarImportacaoPP(previa: PreviaPP, buffer: ArrayBuffer): Promise<void> {
+  const caminho = `original/${PP_BASE_ID}.xlsx`;
+  await supabase.storage.from(BUCKET).upload(caminho, buffer, {
+    contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    upsert: true,
+  });
+  await supabase.from("bases").upsert({
+    id: PP_BASE_ID,
+    nome_arquivo: previa.nomeArquivo,
+    storage_path: caminho,
+    sheet_name: previa.sheetName,
+    codigo_col: previa.colunaSkus,
+    header_row: previa.headerRow,
+  });
+
+  const lotes = <T,>(a: T[], n: number) => {
+    const o: T[][] = [];
+    for (let i = 0; i < a.length; i += n) o.push(a.slice(i, i + n));
+    return o;
+  };
+
+  for (const lote of lotes(previa.posicoes, 400)) {
+    const { error } = await supabase
+      .from("pp_posicoes")
+      .upsert(lote.map((p) => ({ id: p.id, label: p.label, sheet_row: p.sheetRow })));
+    if (error) throw new Error(error.message);
+  }
+
+  const itens = previa.posicoes.flatMap((p) =>
+    p.itens.map((i, idx) => ({ posicao_id: p.id, slot: idx, sku: i.sku, caixas: i.caixas })),
+  );
+  await supabase.from("pp_itens").delete().in(
+    "posicao_id",
+    previa.posicoes.map((p) => p.id),
+  );
+  for (const lote of lotes(itens, 400)) {
+    const { error } = await supabase.from("pp_itens").insert(lote);
+    if (error) throw new Error(error.message);
+  }
+
+  await supabase.from("importacoes").insert({
+    tipo_base: "porta_palete",
+    nome_arquivo: previa.nomeArquivo,
+    total_registros: previa.posicoes.length,
+    validos: previa.posicoes.length,
+    novos: previa.novos,
+    alteracoes: previa.alterados,
+    removidos: previa.removidos,
+    erros: previa.erros.length,
+    status: "confirmada",
+  });
+  registrarAuditoria({
+    tipo: "importacao",
+    acao: "Importação da planilha do Porta-Palete",
+    detalhes: { arquivo: previa.nomeArquivo, posicoes: previa.posicoes.length },
+  });
+
+  await idbSet(K_PP, previa.posicoes);
+  await idbSet(K_PP_FILE, buffer);
+}
+
+/** Cache local primeiro, depois banco central (fonte oficial). */
+export async function carregarPortaPalete(): Promise<PosicaoPP[]> {
+  const local = ((await idbGet(K_PP)) as PosicaoPP[] | undefined) ?? [];
+  if (typeof navigator !== "undefined" && !navigator.onLine) return local;
+  try {
+    const { data: pos, error } = await supabase
+      .from("pp_posicoes")
+      .select("id, label, sheet_row")
+      .order("sheet_row");
+    if (error) throw new Error(error.message);
+    if (!pos?.length) return local;
+    const { data: itens } = await supabase
+      .from("pp_itens")
+      .select("posicao_id, slot, sku, caixas")
+      .order("slot");
+    const porPos = new Map<string, ItemPP[]>();
+    for (const i of itens ?? []) {
+      const arr = porPos.get(i.posicao_id) ?? [];
+      arr.push({ sku: i.sku, caixas: i.caixas });
+      porPos.set(i.posicao_id, arr);
+    }
+    const out: PosicaoPP[] = pos.map((p) => ({
+      id: p.id,
+      label: p.label,
+      sheetRow: p.sheet_row,
+      itens: porPos.get(p.id) ?? [],
+    }));
+    await idbSet(K_PP, out);
+    return out;
+  } catch {
+    return local;
+  }
+}
+
+/** Salva os itens de uma posição (banco + cache). Zero caixas remove o SKU. */
+export async function salvarPosicaoPP(pos: PosicaoPP, itens: ItemPP[]): Promise<PosicaoPP> {
+  const limpos = itens.filter((i) => i.caixas > 0);
+  await supabase.from("pp_itens").delete().eq("posicao_id", pos.id);
+  if (limpos.length)
+    await supabase
+      .from("pp_itens")
+      .insert(limpos.map((i, idx) => ({ posicao_id: pos.id, slot: idx, sku: i.sku, caixas: i.caixas })));
+
+  const atual = ((await idbGet(K_PP)) as PosicaoPP[] | undefined) ?? [];
+  const novo = atual.map((p) => (p.id === pos.id ? { ...p, itens: limpos } : p));
+  await idbSet(K_PP, novo);
+
+  registrarAuditoria({
+    tipo: "porta_palete",
+    acao: "Alteração de posição do Porta-Palete",
+    de: celulaDeSkus(pos.itens) || null,
+    para: celulaDeSkus(limpos) || null,
+    detalhes: { posicao: pos.label, caixas: limpos },
+  });
+
+  return { ...pos, itens: limpos };
+}
+
+/** Exporta a planilha do Porta-Palete preservando o arquivo original. */
+export async function exportarPortaPalete(
+  posicoes: PosicaoPP[],
+): Promise<{ nome: string; url: string } | null> {
+  const { data: base } = await supabase
+    .from("bases")
+    .select("*")
+    .eq("id", PP_BASE_ID)
+    .maybeSingle();
+  if (!base) return null;
+
+  let buf = (await idbGet(K_PP_FILE)) as ArrayBuffer | undefined;
+  if (!buf) {
+    const { data } = await supabase.storage.from(BUCKET).download(base.storage_path);
+    if (!data) return null;
+    buf = await data.arrayBuffer();
+    await idbSet(K_PP_FILE, buf);
+  }
+
+  const changes = posicoes
+    .filter((p) => p.sheetRow)
+    .map((p) => ({ sheetRow: p.sheetRow!, codigo: celulaDeSkus(p.itens) || null }));
+  const blob = await patchWorkbook(buf, base.sheet_name, base.codigo_col, changes);
+  registrarAuditoria({ tipo: "exportacao", acao: "Exportação do Porta-Palete" });
+  return { nome: nomeArquivoExportado(base.nome_arquivo), url: URL.createObjectURL(blob) };
+}
