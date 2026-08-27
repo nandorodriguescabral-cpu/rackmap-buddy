@@ -24,26 +24,12 @@ export type Config = {
 
 const configPadrao: Config = { permitirCodigosNovos: false, rotuloIndicador: "Posições ocupadas" };
 
-export const RACKS_PADRAO = 50;
-const colunasPadrao = (rack: number) => (rack === 30 || rack === 32 ? ["A", "B", "C", "D"] : ["A", "B", "C"]);
+/**
+ * NÃO EXISTE ESTRUTURA FIXA NO CÓDIGO.
+ * Ruas, racks, linhas, colunas e posições vêm exclusivamente da planilha de
+ * endereçamento confirmada (banco central) — o cache local é só cache.
+ */
 
-function layoutPadrao(): Position[] {
-  const out: Position[] = [];
-  for (let rack = 1; rack <= RACKS_PADRAO; rack++)
-    for (let l = 1; l <= 6; l++)
-      for (const c of colunasPadrao(rack))
-        out.push({
-          id: `${rack}-${l}-${c}`,
-          label: `${rack}-${l}-${c}`,
-          rack,
-          linha: String(l),
-          coluna: c,
-          estacao: "",
-          sheetRow: 0,
-          codigo: null,
-        });
-  return out;
-}
 
 /** Resultado de uma bipagem: aceito, negado ou aceito com atenção (duplicidade). */
 export type ResultadoBipagem = {
