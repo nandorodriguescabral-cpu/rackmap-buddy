@@ -12,6 +12,7 @@ import {
   type PreviaImportacao,
   type RegistroImportacao,
 } from "@/lib/materiais";
+import { analisarEstrutura, type PreviaEstrutura } from "@/lib/estrutura";
 
 export const Route = createFileRoute("/importacoes")({
   head: () => ({
