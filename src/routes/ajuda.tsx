@@ -4,13 +4,13 @@ import { AppShell } from "@/components/AppShell";
 export const Route = createFileRoute("/ajuda")({
   head: () => ({
     meta: [
-      { title: "Ajuda — RackMap Buddy" },
+      { title: "Ajuda — VD ROCCO" },
       {
         name: "description",
         content:
-          "Como bipar, usar o QR do rack, operar o porta-palete e entender a diferença entre cadastro e estoque no RackMap Buddy.",
+          "Como bipar, usar o QR do rack, operar o porta-palete e entender a diferença entre cadastro e estoque no VD ROCCO.",
       },
-      { property: "og:title", content: "Ajuda — RackMap Buddy" },
+      { property: "og:title", content: "Ajuda — VD ROCCO" },
       { property: "og:description", content: "Guia rápido de operação no estoque." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

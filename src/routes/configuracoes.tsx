@@ -13,12 +13,12 @@ import { fmt } from "@/lib/indicadores";
 export const Route = createFileRoute("/configuracoes")({
   head: () => ({
     meta: [
-      { title: "Configurações — RackMap Buddy" },
+      { title: "Configurações — VD ROCCO" },
       {
         name: "description",
         content: "Preferências de bipagem, estado da sincronização com o banco central e backups do dispositivo.",
       },
-      { property: "og:title", content: "Configurações — RackMap Buddy" },
+      { property: "og:title", content: "Configurações — VD ROCCO" },
       { property: "og:description", content: "Bipagem, sincronização e backups." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

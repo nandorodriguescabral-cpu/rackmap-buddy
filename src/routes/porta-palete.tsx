@@ -24,13 +24,13 @@ import {
 export const Route = createFileRoute("/porta-palete")({
   head: () => ({
     meta: [
-      { title: "Porta-Palete — RackMap Buddy" },
+      { title: "Porta-Palete — VD ROCCO" },
       {
         name: "description",
         content:
           "Controle das posições de porta-palete com múltiplos SKUs por posição e quantidade de caixas por SKU.",
       },
-      { property: "og:title", content: "Porta-Palete — RackMap Buddy" },
+      { property: "og:title", content: "Porta-Palete — VD ROCCO" },
       { property: "og:description", content: "Múltiplos SKUs por posição e controle de caixas." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -139,20 +139,6 @@ function PortaPalete() {
             className="h-11 pl-9"
           />
         </div>
-        <input
-          ref={inputFile}
-          type="file"
-          accept=".xlsx"
-          hidden
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) void escolherArquivo(f);
-            e.target.value = "";
-          }}
-        />
-        <Button variant="outline" onClick={() => inputFile.current?.click()}>
-          <Upload className="size-4" /> Importar planilha
-        </Button>
         <Button onClick={() => void exportar()} disabled={ocupado || !posicoes.length}>
           {ocupado ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />} Exportar
         </Button>

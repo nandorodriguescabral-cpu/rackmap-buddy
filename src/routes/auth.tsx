@@ -11,13 +11,13 @@ import { Label } from "@/components/ui/label";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Entrar — RackMap Buddy" },
+      { title: "Entrar — VD ROCCO" },
       {
         name: "description",
-        content: "Acesse o RackMap Buddy para endereçar produtos, consultar o mapa de racks e sincronizar os dados.",
+        content: "Acesse o VD ROCCO para endereçar produtos, consultar o mapa de racks e sincronizar os dados.",
       },
-      { property: "og:title", content: "Entrar — RackMap Buddy" },
-      { property: "og:description", content: "Login e cadastro do sistema de endereçamento RackMap Buddy." },
+      { property: "og:title", content: "Entrar — VD ROCCO" },
+      { property: "og:description", content: "Login e cadastro do sistema de endereçamento VD ROCCO." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -91,7 +91,7 @@ function AuthPage() {
             <Boxes className="size-5" />
           </span>
           <div>
-            <h1 className="text-lg font-semibold leading-none">RackMap Buddy</h1>
+            <h1 className="text-lg font-semibold leading-none">VD ROCCO</h1>
             <p className="mt-1 text-xs text-muted-foreground">Endereçamento físico de produtos</p>
           </div>
         </div>

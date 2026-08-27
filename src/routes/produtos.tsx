@@ -11,13 +11,13 @@ import { SeloMarca } from "@/components/SeloMarca";
 export const Route = createFileRoute("/produtos")({
   head: () => ({
     meta: [
-      { title: "Produtos — RackMap Buddy" },
+      { title: "Produtos — VD ROCCO" },
       {
         name: "description",
         content:
           "Base geral de produtos: cadastrados, em estoque, sem estoque e produtos com estoque ainda sem endereço.",
       },
-      { property: "og:title", content: "Base geral de produtos — RackMap Buddy" },
+      { property: "og:title", content: "Base geral de produtos — VD ROCCO" },
       { property: "og:description", content: "Cadastro, estoque e situação de endereçamento por SKU." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
