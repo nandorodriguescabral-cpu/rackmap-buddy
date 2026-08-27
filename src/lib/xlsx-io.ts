@@ -1,4 +1,5 @@
 import JSZip from "jszip";
+import { normalizarSku } from "./sku";
 import * as XLSX from "xlsx";
 import type { BaseData, Position, Produto } from "./types";
 
@@ -75,7 +76,8 @@ export function parseWorkbook(buffer: ArrayBuffer, fileName: string): BaseData {
     const linha = clean(row[iLinha]);
     const coluna = clean(row[iColuna]).toUpperCase();
     if (!rack || !linha || !coluna) continue;
-    const codigo = clean(row[iCodigo]) || null;
+    // SKU sempre como TEXTO, pela função central de normalização
+    const codigo = normalizarSku(row[iCodigo]) || null;
     const estacao = iEstacao >= 0 ? clean(row[iEstacao]) : "";
     const label = `${rack}-${linha}-${coluna}`;
     const id = estacao ? `${estacao}|${label}` : label;

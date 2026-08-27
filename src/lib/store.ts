@@ -48,13 +48,20 @@ function layoutPadrao(): Position[] {
 /** Resultado de uma bipagem: aceito, negado ou aceito com atenção (duplicidade). */
 export type ResultadoBipagem = {
   ok: boolean;
-  /** true quando o SKU já estava endereçado e foi realocado */
+  /** true quando o SKU já estava endereçado (realocação confirmada) */
   atencao?: boolean;
+  /**
+   * true quando o SKU JÁ POSSUI endereço: nada foi alterado e o operador
+   * precisa confirmar a realocação.
+   */
+  duplicado?: boolean;
   sku?: string;
   de?: string | null;
   para?: string | null;
   msg?: string;
 };
+
+export type OpcoesBipagem = { confirmarRealocacao?: boolean };
 
 export type Rack = {
   key: string;
@@ -84,7 +91,7 @@ type State = {
   carregar: () => Promise<void>;
   importar: (file: File) => Promise<void>;
   setSelecionada: (id: string | null) => void;
-  definirCodigo: (posId: string, codigo: string) => ResultadoBipagem;
+  definirCodigo: (posId: string, codigo: string, opcoes?: OpcoesBipagem) => ResultadoBipagem;
   limparPosicao: (posId: string) => void;
   limparRack: (rack: number) => void;
   desfazer: () => void;
@@ -226,7 +233,7 @@ export const useApp = create<State>((set, get) => ({
 
   setSelecionada: (id) => set({ posSelecionada: id }),
 
-  definirCodigo: (posId, entrada) => {
+  definirCodigo: (posId, entrada, opcoes) => {
     const s = get();
     // o leitor pode enviar o código completo: guardamos apenas o SKU de 5 dígitos
     const codigo = extrairSku(entrada);
@@ -240,6 +247,18 @@ export const useApp = create<State>((set, get) => ({
     const anterior = s.posicoes.find((p) => p.codigo === codigo && p.id !== posId) ?? null;
     const destinoAtual = s.posicoes.find((p) => p.id === posId);
     if (destinoAtual?.codigo === codigo) return { ok: true, sku: codigo };
+
+    // DUPLICIDADE: o SKU já possui endereço. Nada é alterado até a confirmação.
+    if (anterior && !opcoes?.confirmarRealocacao)
+      return {
+        ok: false,
+        duplicado: true,
+        sku: codigo,
+        de: enderecoCompleto(anterior),
+        para: destinoAtual ? enderecoCompleto(destinoAtual) : posId,
+        msg: "Produto já endereçado.",
+      };
+
 
     const novasPos = s.posicoes.map((p) => {
       if (p.id === posId) return { ...p, codigo };
@@ -263,7 +282,7 @@ export const useApp = create<State>((set, get) => ({
     const destinoNovo = novasPos.find((p) => p.id === posId);
     registrarAuditoria({
       tipo: "enderecamento",
-      acao: "Endereçamento",
+      acao: anterior ? "REALOCAÇÃO CONFIRMADA" : "Endereçamento",
       sku: codigo,
       de: anterior ? enderecoCompleto(anterior) : null,
       para: destinoNovo ? enderecoCompleto(destinoNovo) : posId,
@@ -474,6 +493,8 @@ export type ResultadoPesquisa = {
   descricao: string;
   estoque: number | null;
   posicao: Position | null;
+  /** o SKU existe na Base Geral de Materiais */
+  naBaseGeral: boolean;
 };
 
 /**
@@ -495,6 +516,7 @@ export function pesquisar(
       descricao: m.descricao,
       estoque: m.estoque,
       posicao: porCodigo.get(m.sku) ?? null,
+      naBaseGeral: true,
     });
 
   for (const p of produtos) {
@@ -508,6 +530,7 @@ export function pesquisar(
       descricao: p.descricao,
       estoque: null,
       posicao: porCodigo.get(p.codigo) ?? null,
+      naBaseGeral: false,
     });
   }
 

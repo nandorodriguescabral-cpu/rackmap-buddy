@@ -119,7 +119,11 @@ function Pesquisa() {
                   </span>
                 )}
               </div>
-              <p className="text-sm text-muted-foreground">{r.descricao || "Produto sem descrição"}</p>
+              <p className="text-sm text-muted-foreground">
+                {r.naBaseGeral
+                  ? r.descricao || "Produto sem descrição"
+                  : "SKU não encontrado na Base Geral"}
+              </p>
               {r.posicao ? (
                 <p className="mt-1 flex items-center gap-1 text-[11px] font-medium">
                   <MapPin className="size-3" /> {enderecoCompleto(r.posicao)}

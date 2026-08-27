@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Trash2, Check, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
-import type { Rack, ResultadoBipagem } from "@/lib/store";
+import type { OpcoesBipagem, Rack, ResultadoBipagem } from "@/lib/store";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { somAtencao, somErro, somSucesso } from "@/lib/sons";
@@ -33,6 +33,14 @@ export function RackView({ rack, edicao, posSelecionada, destaque, onSelecionar,
   const limparRack = useApp((s) => s.limparRack);
   const alteracoes = useApp((s) => s.alteracoes);
   const produtos = useApp((s) => s.produtos);
+  const materiais = useApp((s) => s.materiais);
+  // índice por SKU (texto): busca instantânea mesmo com dezenas de milhares de itens
+  const descPorSku = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const p of produtos) if (p.descricao) m.set(p.codigo, p.descricao);
+    for (const x of materiais) m.set(x.sku, x.descricao);
+    return m;
+  }, [produtos, materiais]);
   const alteradas = new Set(alteracoes.flatMap((a) => [a.de, a.para].filter(Boolean) as string[]));
 
   return (
@@ -97,7 +105,7 @@ export function RackView({ rack, edicao, posSelecionada, destaque, onSelecionar,
               posSelecionada={posSelecionada}
               destaque={destaque}
               alteradas={alteradas}
-              produtos={produtos}
+              descPorSku={descPorSku}
               onSelecionar={onSelecionar}
               onAvancar={onAvancar}
               definirCodigo={definirCodigo}
@@ -117,7 +125,7 @@ function FragmentRow({
   posSelecionada,
   destaque,
   alteradas,
-  produtos,
+  descPorSku,
   onSelecionar,
   onAvancar,
   definirCodigo,
@@ -129,10 +137,10 @@ function FragmentRow({
   posSelecionada: string | null;
   destaque?: string | null | undefined;
   alteradas: Set<string>;
-  produtos: { codigo: string; descricao: string }[];
+  descPorSku: Map<string, string>;
   onSelecionar: (id: string | null) => void;
   onAvancar: (id: string) => void;
-  definirCodigo: (id: string, codigo: string) => ResultadoBipagem;
+  definirCodigo: (id: string, codigo: string, opcoes?: OpcoesBipagem) => ResultadoBipagem;
   limparPosicao: (id: string) => void;
 }) {
   return (
@@ -149,7 +157,8 @@ function FragmentRow({
             id={pos.id}
             label={pos.label}
             codigo={pos.codigo}
-            descricao={produtos.find((p) => p.codigo === pos.codigo)?.descricao ?? ""}
+            descricao={pos.codigo ? (descPorSku.get(pos.codigo) ?? "") : ""}
+            naBaseGeral={!pos.codigo || descPorSku.has(pos.codigo)}
             edicao={edicao}
             selecionada={posSelecionada === pos.id}
             destacada={destaque === pos.id}
@@ -170,6 +179,7 @@ function Celula({
   label,
   codigo,
   descricao,
+  naBaseGeral,
   edicao,
   selecionada,
   destacada,
@@ -183,17 +193,19 @@ function Celula({
   label: string;
   codigo: string | null;
   descricao: string;
+  naBaseGeral: boolean;
   edicao: boolean;
   selecionada: boolean;
   destacada: boolean;
   alterada: boolean;
   onSelecionar: (id: string | null) => void;
   onAvancar: (id: string) => void;
-  definirCodigo: (id: string, codigo: string) => ResultadoBipagem;
+  definirCodigo: (id: string, codigo: string, opcoes?: OpcoesBipagem) => ResultadoBipagem;
   limparPosicao: (id: string) => void;
 }) {
   const [valor, setValor] = useState("");
   const [erro, setErro] = useState(false);
+  const [dup, setDup] = useState<{ sku: string; de: string; para: string } | null>(null);
   const ref = useRef<HTMLInputElement>(null);
   const editando = edicao && selecionada;
 
@@ -213,15 +225,22 @@ function Celula({
    */
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const gravar = (bruto: string) => {
+  const gravar = (bruto: string, confirmarRealocacao = false) => {
     if (timer.current) clearTimeout(timer.current);
     if (!bruto) return;
-    const r = definirCodigo(id, bruto);
+    const r = definirCodigo(id, bruto, { confirmarRealocacao });
+    if (r.duplicado) {
+      // NADA foi alterado: som de atenção e confirmação obrigatória
+      somAtencao();
+      setValor("");
+      setDup({ sku: r.sku ?? "", de: r.de ?? "", para: r.para ?? "" });
+      return;
+    }
     if (r.ok && r.atencao) {
       somAtencao();
       setValor("");
-      toast.warning(`⚠ SKU ${r.sku} já endereçado`, {
-        description: `Movido de ${r.de} para ${r.para}`,
+      toast.warning(`⚠ SKU ${r.sku} realocado`, {
+        description: `De ${r.de} para ${r.para}`,
       });
       onAvancar(id);
     } else if (r.ok) {
@@ -247,8 +266,50 @@ function Celula({
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
+  const dialogoDuplicidade = (
+    <AlertDialog open={!!dup} onOpenChange={(o) => !o && setDup(null)}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle className="text-warning">⚠ PRODUTO JÁ ENDEREÇADO</AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <div className="space-y-3 text-left">
+              <p>
+                <span className="text-[11px] uppercase">SKU</span>
+                <br />
+                <span className="font-mono text-lg font-bold text-foreground">{dup?.sku}</span>
+              </p>
+              <p>
+                Este produto já está endereçado em:
+                <br />
+                <span className="font-semibold text-foreground">{dup?.de}</span>
+              </p>
+              <p>
+                Você está tentando endereçar em:
+                <br />
+                <span className="font-semibold text-foreground">{dup?.para}</span>
+              </p>
+            </div>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel onClick={() => setDup(null)}>CANCELAR</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={() => {
+              const sku = dup?.sku ?? "";
+              setDup(null);
+              if (sku) gravar(sku, true);
+            }}
+          >
+            CONFIRMAR NOVO ENDEREÇO
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+
   if (editando) {
     return (
+      <>
       <div
         className={cn(
           "relative rounded-md border-2 bg-background p-1",
@@ -289,10 +350,13 @@ function Celula({
           )}
         </div>
       </div>
+      {dialogoDuplicidade}
+      </>
     );
   }
 
   return (
+    <>
     <button
       type="button"
       onClick={() => onSelecionar(edicao ? id : selecionada ? null : id)}
@@ -311,7 +375,7 @@ function Celula({
         <>
           <p className="font-mono text-sm leading-tight font-bold tracking-wider">{codigo}</p>
           <p className="line-clamp-2 text-[10px] leading-tight text-muted-foreground">
-            {descricao || "Produto"}
+            {descricao || (naBaseGeral ? "Produto" : "—")}
           </p>
         </>
       ) : (
@@ -319,6 +383,13 @@ function Celula({
           <AlertTriangle className="size-3" /> vazio
         </p>
       )}
+      {codigo && !naBaseGeral && (
+        <p className="mt-0.5 text-[9px] leading-tight font-semibold text-destructive">
+          SKU não encontrado na Base Geral
+        </p>
+      )}
     </button>
+    {dialogoDuplicidade}
+    </>
   );
 }
