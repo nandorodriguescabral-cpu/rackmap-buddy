@@ -205,7 +205,18 @@ export async function confirmarImportacaoPP(previa: PreviaPP, buffer: ArrayBuffe
   for (const lote of lotes(previa.posicoes, 400)) {
     const { error } = await supabase
       .from("pp_posicoes")
-      .upsert(lote.map((p) => ({ id: p.id, label: p.label, sheet_row: p.sheetRow })));
+      .upsert(
+        lote.map((p) => ({
+          id: p.id,
+          label: p.label,
+          sheet_row: p.sheetRow,
+          rua: p.rua,
+          estrutura: p.estrutura,
+          rack: p.rack,
+          linha: p.linha,
+          coluna: p.coluna,
+        })),
+      );
     if (error) throw new Error(error.message);
   }
 
