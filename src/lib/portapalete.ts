@@ -112,6 +112,18 @@ export function analisarPortaPalete(
   }
   if (headerRow < 0) throw new Error("Não encontrei a coluna de SKU nesta planilha do Porta-Palete.");
   const header = (rows[headerRow] ?? []).map(clean);
+  const headerNorm = header.map(norm);
+
+  // colunas de endereço detectadas dinamicamente na própria planilha
+  const acha = (chaves: string[], evitar: string[] = []) =>
+    headerNorm.findIndex(
+      (h, i) => i !== iSku && h && chaves.some((c) => h.includes(c)) && !evitar.some((c) => h.includes(c)),
+    );
+  const iRua = acha(["rua", "estacao", "corredor"]);
+  const iEstrutura = acha(["portapalete", "portpalete", "pp", "estrutura"]);
+  const iRack = acha(["rack", "predio", "modulo"]);
+  const iLinha = acha(["linha", "nivel", "andar"]);
+  const iColuna = acha(["coluna", "vaga", "posicao"], ["portapalete"]);
 
   const erros: string[] = [];
   const posicoes: PosicaoPP[] = [];
@@ -120,12 +132,21 @@ export function analisarPortaPalete(
   for (let r = headerRow + 1; r < rows.length; r++) {
     const row = rows[r];
     if (!row) continue;
-    const rotulo =
+    const val = (i: number) => (i >= 0 ? clean(row[i]) || null : null);
+    const endereco: EnderecoPP = {
+      rua: val(iRua),
+      estrutura: val(iEstrutura),
+      rack: val(iRack),
+      linha: val(iLinha),
+      coluna: val(iColuna),
+    };
+    const alternativo =
       header
         .map((h, i) => (i === iSku || !h ? "" : clean(row[i])))
         .filter(Boolean)
         .slice(0, 3)
-        .join(" · ") || `Linha ${r + 1}`;
+        .join(" • ") || `Linha ${r + 1}`;
+    const rotulo = rotuloEndereco(endereco, alternativo);
     const skus = skusDaCelula(clean(row[iSku]));
     const id = `pp-${r + 1}`;
     if (!skus.length && !clean(row[iSku]) && !rotulo.trim()) continue;
@@ -134,6 +155,7 @@ export function analisarPortaPalete(
       id,
       label: rotulo,
       sheetRow: r + 1,
+      ...endereco,
       itens: skus.map((sku) => ({
         sku,
         caixas: anterior?.itens.find((i) => i.sku === sku)?.caixas ?? 1,
