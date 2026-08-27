@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Trash2, Check, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
-import type { Rack, ResultadoBipagem } from "@/lib/store";
+import type { OpcoesBipagem, Rack, ResultadoBipagem } from "@/lib/store";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { somAtencao, somErro, somSucesso } from "@/lib/sons";
@@ -33,6 +33,7 @@ export function RackView({ rack, edicao, posSelecionada, destaque, onSelecionar,
   const limparRack = useApp((s) => s.limparRack);
   const alteracoes = useApp((s) => s.alteracoes);
   const produtos = useApp((s) => s.produtos);
+  const materiais = useApp((s) => s.materiais);
   const alteradas = new Set(alteracoes.flatMap((a) => [a.de, a.para].filter(Boolean) as string[]));
 
   return (
@@ -98,6 +99,7 @@ export function RackView({ rack, edicao, posSelecionada, destaque, onSelecionar,
               destaque={destaque}
               alteradas={alteradas}
               produtos={produtos}
+              materiais={materiais}
               onSelecionar={onSelecionar}
               onAvancar={onAvancar}
               definirCodigo={definirCodigo}
@@ -118,6 +120,7 @@ function FragmentRow({
   destaque,
   alteradas,
   produtos,
+  materiais,
   onSelecionar,
   onAvancar,
   definirCodigo,
@@ -130,9 +133,10 @@ function FragmentRow({
   destaque?: string | null | undefined;
   alteradas: Set<string>;
   produtos: { codigo: string; descricao: string }[];
+  materiais: { sku: string; descricao: string }[];
   onSelecionar: (id: string | null) => void;
   onAvancar: (id: string) => void;
-  definirCodigo: (id: string, codigo: string) => ResultadoBipagem;
+  definirCodigo: (id: string, codigo: string, opcoes?: OpcoesBipagem) => ResultadoBipagem;
   limparPosicao: (id: string) => void;
 }) {
   return (
@@ -149,7 +153,16 @@ function FragmentRow({
             id={pos.id}
             label={pos.label}
             codigo={pos.codigo}
-            descricao={produtos.find((p) => p.codigo === pos.codigo)?.descricao ?? ""}
+            descricao={
+              materiais.find((m) => m.sku === pos.codigo)?.descricao ??
+              produtos.find((p) => p.codigo === pos.codigo)?.descricao ??
+              ""
+            }
+            naBaseGeral={
+              !pos.codigo ||
+              materiais.some((m) => m.sku === pos.codigo) ||
+              produtos.some((p) => p.codigo === pos.codigo && p.descricao)
+            }
             edicao={edicao}
             selecionada={posSelecionada === pos.id}
             destacada={destaque === pos.id}
@@ -170,6 +183,7 @@ function Celula({
   label,
   codigo,
   descricao,
+  naBaseGeral,
   edicao,
   selecionada,
   destacada,
@@ -183,13 +197,14 @@ function Celula({
   label: string;
   codigo: string | null;
   descricao: string;
+  naBaseGeral: boolean;
   edicao: boolean;
   selecionada: boolean;
   destacada: boolean;
   alterada: boolean;
   onSelecionar: (id: string | null) => void;
   onAvancar: (id: string) => void;
-  definirCodigo: (id: string, codigo: string) => ResultadoBipagem;
+  definirCodigo: (id: string, codigo: string, opcoes?: OpcoesBipagem) => ResultadoBipagem;
   limparPosicao: (id: string) => void;
 }) {
   const [valor, setValor] = useState("");
