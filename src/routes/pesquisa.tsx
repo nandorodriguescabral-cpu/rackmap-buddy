@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 import { SeloMarca } from "@/components/SeloMarca";
 import { SELO_DESCONHECIDO } from "@/lib/marcas";
 import { carregarPortaPalete, rotuloEndereco, type PosicaoPP } from "@/lib/portapalete";
+import { buscar, criarIndice } from "@/lib/busca";
+
 
 
 type PesquisaSearch = { q?: string };
