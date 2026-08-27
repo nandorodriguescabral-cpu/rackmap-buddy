@@ -276,17 +276,45 @@ function PortaPalete() {
             className="h-11 pl-9"
           />
         </div>
-        <Button onClick={() => void exportar()} disabled={ocupado || !posicoes.length}>
-          {ocupado ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />} Exportar
-        </Button>
+        <div className="flex shrink-0 gap-2">
+          <Button
+            variant={edicao ? "default" : "secondary"}
+            onClick={() => {
+              liberarAudio();
+              setEdicao((v) => !v);
+              setSelecionada(null);
+            }}
+          >
+            {edicao ? <Pencil className="size-4" /> : <Eye className="size-4" />}
+            {edicao ? "Editando" : "Visualizando"}
+          </Button>
+          <Button variant="outline" onClick={() => void exportar()} disabled={ocupado || !posicoes.length}>
+            {ocupado ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
+          </Button>
+        </div>
       </div>
 
       {!carregando && posicoes.length > 0 && (
-        <p className="mt-2 text-xs text-muted-foreground">
-          {ocupadas} de {posicoes.length} posições com SKU • até {SLOTS} SKUs por posição • o mesmo SKU
-          pode ficar em várias posições
-        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <span>
+            {ocupadas} de {posicoes.length} posições com SKU • até {SLOTS} SKUs por posição
+          </span>
+          {edicao ? (
+            <label className="flex items-center gap-1.5 font-medium text-foreground">
+              <input
+                type="checkbox"
+                checked={avancoAuto}
+                onChange={(e) => setAvancoAuto(e.target.checked)}
+                className="size-3.5 accent-[hsl(var(--primary))]"
+              />
+              avançar automaticamente após bipar
+            </label>
+          ) : (
+            <span className="font-medium">Modo visualização — nenhuma alteração é possível.</span>
+          )}
+        </div>
       )}
+
 
       {resultados.length > 0 && (
         <ul className="mt-3 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
