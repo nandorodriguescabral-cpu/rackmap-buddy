@@ -179,8 +179,11 @@ export async function carregarMateriais(): Promise<Material[]> {
   if (typeof navigator !== "undefined" && !navigator.onLine) return local;
   try {
     const out: Material[] = [];
-    const passo = 5000;
-    for (let de = 0; ; de += passo) {
+    // O banco devolve no máximo 1.000 linhas por requisição: avançamos pela
+    // quantidade REALMENTE recebida e só paramos quando não vem mais nada.
+    // (não existe limite de 1.000 produtos — a base pode ter dezenas de milhares)
+    const passo = 1000;
+    for (let de = 0; ; ) {
       const { data, error } = await supabase
         .from("produtos")
         .select("sku, descricao, estoque")
@@ -195,6 +198,7 @@ export async function carregarMateriais(): Promise<Material[]> {
           estoque: r.estoque == null ? null : Number(r.estoque),
           extra: {},
         });
+      de += data.length;
       if (data.length < passo) break;
     }
     if (out.length) {
