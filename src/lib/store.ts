@@ -48,13 +48,20 @@ function layoutPadrao(): Position[] {
 /** Resultado de uma bipagem: aceito, negado ou aceito com atenção (duplicidade). */
 export type ResultadoBipagem = {
   ok: boolean;
-  /** true quando o SKU já estava endereçado e foi realocado */
+  /** true quando o SKU já estava endereçado (realocação confirmada) */
   atencao?: boolean;
+  /**
+   * true quando o SKU JÁ POSSUI endereço: nada foi alterado e o operador
+   * precisa confirmar a realocação.
+   */
+  duplicado?: boolean;
   sku?: string;
   de?: string | null;
   para?: string | null;
   msg?: string;
 };
+
+export type OpcoesBipagem = { confirmarRealocacao?: boolean };
 
 export type Rack = {
   key: string;
