@@ -233,7 +233,7 @@ export const useApp = create<State>((set, get) => ({
 
   setSelecionada: (id) => set({ posSelecionada: id }),
 
-  definirCodigo: (posId, entrada) => {
+  definirCodigo: (posId, entrada, opcoes) => {
     const s = get();
     // o leitor pode enviar o código completo: guardamos apenas o SKU de 5 dígitos
     const codigo = extrairSku(entrada);
@@ -247,6 +247,18 @@ export const useApp = create<State>((set, get) => ({
     const anterior = s.posicoes.find((p) => p.codigo === codigo && p.id !== posId) ?? null;
     const destinoAtual = s.posicoes.find((p) => p.id === posId);
     if (destinoAtual?.codigo === codigo) return { ok: true, sku: codigo };
+
+    // DUPLICIDADE: o SKU já possui endereço. Nada é alterado até a confirmação.
+    if (anterior && !opcoes?.confirmarRealocacao)
+      return {
+        ok: false,
+        duplicado: true,
+        sku: codigo,
+        de: enderecoCompleto(anterior),
+        para: destinoAtual ? enderecoCompleto(destinoAtual) : posId,
+        msg: "Produto já endereçado.",
+      };
+
 
     const novasPos = s.posicoes.map((p) => {
       if (p.id === posId) return { ...p, codigo };
