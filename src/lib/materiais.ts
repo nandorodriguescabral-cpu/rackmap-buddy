@@ -8,6 +8,7 @@
 import * as XLSX from "xlsx";
 import { get as idbGet, set as idbSet } from "idb-keyval";
 import { supabase } from "@/integrations/supabase/client";
+import { normalizarSku } from "./sku";
 
 export const K_MATERIAIS = "end.materiais";
 
