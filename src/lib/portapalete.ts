@@ -10,6 +10,7 @@ import * as XLSX from "xlsx";
 import { get as idbGet, set as idbSet } from "idb-keyval";
 import { supabase } from "@/integrations/supabase/client";
 import { registrarAuditoria } from "./auditoria";
+import { normalizarSku } from "./sku";
 import { nomeArquivoExportado, patchWorkbook } from "./xlsx-io";
 import { BUCKET } from "./cloud";
 
