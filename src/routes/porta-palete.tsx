@@ -684,15 +684,25 @@ function PainelPosicao({
       focar();
       return;
     }
-    if (pos.itens.length >= SLOTS) {
-      somErro();
-      toast.error(`✕ Esta posição atingiu a capacidade máxima de ${SLOTS} SKUs.`);
+    /**
+     * SKU REPETIDO NA MESMA POSIÇÃO: em vez de recusar, sobe +1 na
+     * quantidade (caixas) do item já endereçado. O foco continua no campo
+     * para bipagem contínua (ex.: 3 bipagens do 85124 → 85124 com 3 caixas).
+     */
+    const existente = pos.itens.find((i) => i.sku === sku);
+    if (existente) {
+      somSucesso();
+      const novos = pos.itens.map((i) =>
+        i.sku === sku ? { ...i, caixas: i.caixas + 1 } : i,
+      );
+      onAplicar(pos, novos);
+      toast.success(`✓ ${sku} → ${existente.caixas + 1} caixas`, { duration: 900 });
       focar();
       return;
     }
-    if (pos.itens.some((i) => i.sku === sku)) {
-      somAtencao();
-      toast.warning(`⚠ SKU ${sku} já está nesta posição — some as caixas`);
+    if (pos.itens.length >= SLOTS) {
+      somErro();
+      toast.error(`✕ Esta posição atingiu a capacidade máxima de ${SLOTS} SKUs.`);
       focar();
       return;
     }
