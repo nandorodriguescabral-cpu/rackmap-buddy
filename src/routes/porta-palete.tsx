@@ -653,10 +653,11 @@ function PainelPosicao({
     requestAnimationFrame(() => campo.current?.focus({ preventScroll: true }));
   }, [edicao]);
 
+  // Mantém o campo ativo na posição atual e a cada slot preenchido (A1→A2→…).
   useEffect(() => {
     setValor("");
     focar();
-  }, [pos.id, focar]);
+  }, [pos.id, pos.itens.length, focar]);
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
