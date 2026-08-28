@@ -790,7 +790,7 @@ function PainelPosicao({
         {edicao &&
           Array.from({ length: livres }, (_, k) => pos.itens.length + k).map((slot, k) => (
             <li
-              key={`livre-${slot}`}
+              key={`livre-${k}`}
               className={cn(
                 "flex items-center gap-2 rounded-lg border border-dashed px-2 py-1",
                 k === 0 ? "border-primary" : "border-border",
