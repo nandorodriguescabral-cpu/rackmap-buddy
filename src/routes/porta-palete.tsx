@@ -831,7 +831,7 @@ function PainelPosicao({
             ? "Modo visualização — toque em EDITANDO no topo para endereçar."
             : livres === 0
               ? `Posição cheia — máximo de ${SLOTS} SKUs.`
-              : "Bipe: o SKU é salvo na hora e a próxima posição já fica pronta para bipar."}
+              : "Bipe: o SKU é salvo na hora e o próximo espaço (1→6) já fica pronto. Só depois do 6 passamos para a próxima coluna."}
         </p>
         {edicao && (
           <Button variant="secondary" onMouseDown={(e) => e.preventDefault()} onClick={onPular}>
