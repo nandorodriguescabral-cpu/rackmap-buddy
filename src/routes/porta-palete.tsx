@@ -697,9 +697,14 @@ function PainelPosicao({
     }
     // Porta-Palete PERMITE o mesmo SKU em várias posições: nada é bloqueado aqui.
     somSucesso();
-    onAplicar(pos, [...pos.itens, { sku, caixas: 1 }]);
+    const novos = [...pos.itens, { sku, caixas: 1 }];
+    onAplicar(pos, novos);
     toast.success(`✓ SKU ${sku} salvo`, { duration: 900 });
-    if (onProxima) onProxima();
+    /**
+     * AVANÇO: primeiro percorre os 6 slots DESTA coluna (A1→A6). Só quando a
+     * coluna fica completa é que passamos para a próxima coluna (B1).
+     */
+    if (novos.length >= SLOTS && onProxima) onProxima();
     else focar();
   };
 
