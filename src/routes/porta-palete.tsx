@@ -653,10 +653,11 @@ function PainelPosicao({
     requestAnimationFrame(() => campo.current?.focus({ preventScroll: true }));
   }, [edicao]);
 
+  // Mantém o campo ativo na posição atual e a cada slot preenchido (A1→A2→…).
   useEffect(() => {
     setValor("");
     focar();
-  }, [pos.id, focar]);
+  }, [pos.id, pos.itens.length, focar]);
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
@@ -697,9 +698,14 @@ function PainelPosicao({
     }
     // Porta-Palete PERMITE o mesmo SKU em várias posições: nada é bloqueado aqui.
     somSucesso();
-    onAplicar(pos, [...pos.itens, { sku, caixas: 1 }]);
+    const novos = [...pos.itens, { sku, caixas: 1 }];
+    onAplicar(pos, novos);
     toast.success(`✓ SKU ${sku} salvo`, { duration: 900 });
-    if (onProxima) onProxima();
+    /**
+     * AVANÇO: primeiro percorre os 6 slots DESTA coluna (A1→A6). Só quando a
+     * coluna fica completa é que passamos para a próxima coluna (B1).
+     */
+    if (novos.length >= SLOTS && onProxima) onProxima();
     else focar();
   };
 
@@ -784,7 +790,7 @@ function PainelPosicao({
         {edicao &&
           Array.from({ length: livres }, (_, k) => pos.itens.length + k).map((slot, k) => (
             <li
-              key={`livre-${slot}`}
+              key={`livre-${k}`}
               className={cn(
                 "flex items-center gap-2 rounded-lg border border-dashed px-2 py-1",
                 k === 0 ? "border-primary" : "border-border",
@@ -825,7 +831,7 @@ function PainelPosicao({
             ? "Modo visualização — toque em EDITANDO no topo para endereçar."
             : livres === 0
               ? `Posição cheia — máximo de ${SLOTS} SKUs.`
-              : "Bipe: o SKU é salvo na hora e a próxima posição já fica pronta para bipar."}
+              : "Bipe: o SKU é salvo na hora e o próximo espaço (1→6) já fica pronto. Só depois do 6 passamos para a próxima coluna."}
         </p>
         {edicao && (
           <Button variant="secondary" onMouseDown={(e) => e.preventDefault()} onClick={onPular}>
