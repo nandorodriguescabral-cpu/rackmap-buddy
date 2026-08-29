@@ -253,18 +253,25 @@ function Pagina() {
   };
 
   const importarSelecao = () => {
-    if (!selecao.itens.length) return toast.info("Nenhum produto selecionado na Pesquisa");
+    if (!selecao.itens.length) {
+      toast.info("Nenhum produto selecionado na Pesquisa");
+      return;
+    }
     adicionarItens(selecao.itens);
     toast.success(`${selecao.itens.length} produto(s) copiado(s) para o rascunho`);
   };
 
   const addSku = () => {
     const s = normalizarSku(sku);
-    if (!s) return toast.error("SKU inválido");
+    if (!s) {
+      toast.error("SKU inválido");
+      return;
+    }
     adicionarItens([{ sku: s }]);
     setSku("");
     skuRef.current?.focus();
   };
+
 
   const removerItem = (id: string) =>
     mudar((d) => ({ ...d, itens: d.itens.filter((i) => i.id !== id) }));
