@@ -16,7 +16,9 @@ import {
   Settings,
   HelpCircle,
   Layers,
+  ClipboardList,
   Tags,
+
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
