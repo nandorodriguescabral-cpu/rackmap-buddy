@@ -20,6 +20,7 @@ import { Route as MapaRouteImport } from './routes/mapa'
 import { Route as MarcasRouteImport } from './routes/marcas'
 import { Route as PesquisaRouteImport } from './routes/pesquisa'
 import { Route as PortaPaleteRouteImport } from './routes/porta-palete'
+import { Route as RascunhoRouteImport } from './routes/rascunho'
 import { Route as UsuariosRouteImport } from './routes/usuarios'
 
 const IndexRoute = IndexRouteImport.update({
@@ -77,6 +78,11 @@ const PortaPaleteRoute = PortaPaleteRouteImport.update({
   path: '/porta-palete',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RascunhoRoute = RascunhoRouteImport.update({
+  id: '/rascunho',
+  path: '/rascunho',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UsuariosRoute = UsuariosRouteImport.update({
   id: '/usuarios',
   path: '/usuarios',
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/marcas': typeof MarcasRoute
   '/pesquisa': typeof PesquisaRoute
   '/porta-palete': typeof PortaPaleteRoute
+  '/rascunho': typeof RascunhoRoute
   '/usuarios': typeof UsuariosRoute
 }
 export interface FileRoutesByTo {
@@ -109,6 +116,7 @@ export interface FileRoutesByTo {
   '/marcas': typeof MarcasRoute
   '/pesquisa': typeof PesquisaRoute
   '/porta-palete': typeof PortaPaleteRoute
+  '/rascunho': typeof RascunhoRoute
   '/usuarios': typeof UsuariosRoute
 }
 export interface FileRoutesById {
@@ -124,6 +132,7 @@ export interface FileRoutesById {
   '/marcas': typeof MarcasRoute
   '/pesquisa': typeof PesquisaRoute
   '/porta-palete': typeof PortaPaleteRoute
+  '/rascunho': typeof RascunhoRoute
   '/usuarios': typeof UsuariosRoute
 }
 export interface FileRouteTypes {
@@ -140,6 +149,7 @@ export interface FileRouteTypes {
     | '/marcas'
     | '/pesquisa'
     | '/porta-palete'
+    | '/rascunho'
     | '/usuarios'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -154,6 +164,7 @@ export interface FileRouteTypes {
     | '/marcas'
     | '/pesquisa'
     | '/porta-palete'
+    | '/rascunho'
     | '/usuarios'
   id:
     | '__root__'
@@ -168,6 +179,7 @@ export interface FileRouteTypes {
     | '/marcas'
     | '/pesquisa'
     | '/porta-palete'
+    | '/rascunho'
     | '/usuarios'
   fileRoutesById: FileRoutesById
 }
@@ -183,6 +195,7 @@ export interface RootRouteChildren {
   MarcasRoute: typeof MarcasRoute
   PesquisaRoute: typeof PesquisaRoute
   PortaPaleteRoute: typeof PortaPaleteRoute
+  RascunhoRoute: typeof RascunhoRoute
   UsuariosRoute: typeof UsuariosRoute
 }
 
@@ -265,6 +278,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PortaPaleteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/rascunho': {
+      id: '/rascunho'
+      path: '/rascunho'
+      fullPath: '/rascunho'
+      preLoaderRoute: typeof RascunhoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/usuarios': {
       id: '/usuarios'
       path: '/usuarios'
@@ -287,6 +307,7 @@ const rootRouteChildren: RootRouteChildren = {
   MarcasRoute: MarcasRoute,
   PesquisaRoute: PesquisaRoute,
   PortaPaleteRoute: PortaPaleteRoute,
+  RascunhoRoute: RascunhoRoute,
   UsuariosRoute: UsuariosRoute,
 }
 export const routeTree = rootRouteImport
