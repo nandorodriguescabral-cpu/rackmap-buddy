@@ -316,8 +316,12 @@ function Pagina() {
   };
 
   const posicionar = (rack: RackRascunho, linha: string, coluna: string, slot: number) => {
-    if (!itemAtivo) return toast.info("Selecione antes um produto na lista ao lado");
+    if (!itemAtivo) {
+      toast.info("Selecione antes um produto na lista ao lado");
+      return;
+    }
     atualizarItem(itemAtivo, { rackId: rack.id, linha, coluna, slot });
+
     setItemAtivo(null);
   };
 
