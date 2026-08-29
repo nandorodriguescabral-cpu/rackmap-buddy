@@ -28,14 +28,16 @@ const nav = [
   { to: "/mapa", label: "Mapa", icon: Map, cor: "text-success", admin: false },
   { to: "/pesquisa", label: "Pesquisa", icon: Search, cor: "text-warning", admin: false },
   { to: "/porta-palete", label: "Porta-Palete", icon: Layers, cor: "text-primary", admin: false },
-  { to: "/importacoes", label: "Importação de Dados", icon: Upload, cor: "text-warning", admin: false },
+  { to: "/rascunho", label: "Rascunho", icon: ClipboardList, cor: "text-success", admin: false },
+  { to: "/importacoes", label: "Importações", icon: Upload, cor: "text-warning", admin: false },
   { to: "/historico", label: "Histórico", icon: History, cor: "text-success", admin: false },
   { to: "/exportacoes", label: "Exportações", icon: Download, cor: "text-primary", admin: false },
-  { to: "/configuracoes", label: "Configurações", icon: Settings, cor: "text-warning", admin: false },
-  { to: "/ajuda", label: "Ajuda", icon: HelpCircle, cor: "text-success", admin: false },
   { to: "/marcas", label: "Marcas / Linhas", icon: Tags, cor: "text-primary", admin: false },
+  { to: "/ajuda", label: "Ajuda", icon: HelpCircle, cor: "text-success", admin: false },
   { to: "/usuarios", label: "Usuários", icon: Users, cor: "text-warning", admin: true },
+  { to: "/configuracoes", label: "Configurações", icon: Settings, cor: "text-muted-foreground", admin: false },
 ] as const;
+
 
 
 function Navegacao({ aoNavegar }: { aoNavegar?: () => void }) {
