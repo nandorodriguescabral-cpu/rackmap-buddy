@@ -379,6 +379,39 @@ export type Database = {
         }
         Relationships: []
       }
+      rascunhos: {
+        Row: {
+          created_at: string
+          dados: Json
+          id: string
+          nome: string
+          status: string
+          updated_at: string
+          user_id: string | null
+          usuario_nome: string
+        }
+        Insert: {
+          created_at?: string
+          dados?: Json
+          id?: string
+          nome?: string
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+          usuario_nome?: string
+        }
+        Update: {
+          created_at?: string
+          dados?: Json
+          id?: string
+          nome?: string
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+          usuario_nome?: string
+        }
+        Relationships: []
+      }
       sku_marcas: {
         Row: {
           confianca: string
