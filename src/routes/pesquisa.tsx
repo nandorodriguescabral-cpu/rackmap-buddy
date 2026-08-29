@@ -9,6 +9,7 @@ import { SeloMarca } from "@/components/SeloMarca";
 import { SELO_DESCONHECIDO } from "@/lib/marcas";
 import { carregarPortaPalete, rotuloEndereco, type PosicaoPP } from "@/lib/portapalete";
 import { buscar, criarIndice } from "@/lib/busca";
+import { useSelecao } from "@/lib/selecao";
 
 
 
@@ -44,6 +45,7 @@ function Pesquisa() {
   const [termo, setTermo] = useState(q ?? "");
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [marca, setMarca] = useState<string>("todas");
+  const selecao = useSelecao();
 
   const [pp, setPp] = useState<PosicaoPP[]>([]);
 
