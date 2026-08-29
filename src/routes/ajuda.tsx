@@ -190,7 +190,26 @@ const blocos: Bloco[] = [
       "Consulte tudo na aba Histórico.",
     ],
   },
+  {
+    titulo: "17. Rascunho de reorganização",
+    intro:
+      "O Rascunho é um planejamento: nada muda no banco oficial enquanto você não escolher APLICAR ALTERAÇÕES.",
+    itens: [
+      "Na Pesquisa, ative o MODO DE SELEÇÃO e marque quantos SKUs quiser; depois toque em COPIAR PARA RASCUNHO.",
+      "Na aba Rascunho você também pode bipar ou digitar um SKU para incluí-lo no planejamento.",
+      "Crie racks de rascunho: Linha de Separação, Porta-Palete ou Personalizado — definindo Rua, Rack, linhas, colunas e espaços.",
+      "COPIAR / COLAR RACK: por padrão copia apenas a estrutura; existe também a opção estrutura + produtos.",
+      "Para posicionar: toque no produto na lista da esquerda e depois na posição desejada do rack.",
+      "Cada produto tem o interruptor SINCRONIZAR COM PLANILHA. Desligado, a mudança fica SOMENTE NO VD ROCCO (não altera a planilha oficial).",
+      "A tabela ATUAL × PLANEJADO mostra, SKU a SKU, o endereço de hoje e o endereço planejado.",
+      "SALVAR guarda o rascunho no banco central: você pode sair e continuar depois, de qualquer aparelho.",
+      "CANCELAR RASCUNHO descarta o planejamento sem tocar em nenhum endereço oficial.",
+      "APLICAR ALTERAÇÕES efetiva tudo de uma vez e registra cada movimentação na auditoria.",
+    ],
+    destaque: "ok",
+  },
 ];
+
 
 const cor = {
   atencao: "border-warning/60 bg-warning/5",
