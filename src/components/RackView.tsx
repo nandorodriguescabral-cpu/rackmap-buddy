@@ -403,20 +403,53 @@ function Celula({
     );
   }
 
+  /** Toque longo (550 ms) abre o layout interno / subendereçamento da posição. */
+  const longo = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const abriuLongo = useRef(false);
+  const iniciarLongo = () => {
+    if (!onLayoutInterno) return;
+    abriuLongo.current = false;
+    longo.current = setTimeout(() => {
+      abriuLongo.current = true;
+      onLayoutInterno(id);
+    }, 550);
+  };
+  const cancelarLongo = () => {
+    if (longo.current) clearTimeout(longo.current);
+  };
+
   return (
     <>
     <button
       type="button"
-      onClick={() => onSelecionar(edicao ? id : selecionada ? null : id)}
+      onClick={() => {
+        if (abriuLongo.current) {
+          abriuLongo.current = false;
+          return;
+        }
+        onSelecionar(edicao ? id : selecionada ? null : id);
+      }}
+      onPointerDown={iniciarLongo}
+      onPointerUp={cancelarLongo}
+      onPointerLeave={cancelarLongo}
+      onContextMenu={(e) => {
+        if (!onLayoutInterno) return;
+        e.preventDefault();
+        onLayoutInterno(id);
+      }}
       className={cn(
         "min-h-16 rounded-md border p-1 text-left transition-colors",
         codigo ? "border-success/60 bg-secondary" : "border-dashed border-destructive/50 bg-background/40",
         alterada && "border-primary/70 ring-1 ring-primary/40",
         destacada && "border-accent ring-2 ring-accent",
+        temLayout && "ring-1 ring-warning/60",
       )}
     >
       <div className="flex items-center justify-between">
-        <span className="text-[9px] text-muted-foreground">{label}</span>
+        <span className="text-[9px] text-muted-foreground">
+          {label}
+          {temLayout ? " · sub" : ""}
+        </span>
         {alterada && <Check className="size-3 text-primary" />}
       </div>
       {codigo ? (
