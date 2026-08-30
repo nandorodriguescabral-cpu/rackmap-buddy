@@ -162,7 +162,7 @@ export function redimensionar(l: LayoutInterno, linhas: number, colunas: number)
 }
 
 /** Grava (ou soma caixas) um SKU numa subposição. */
-export function endereçarSub(l: LayoutInterno, sub: string, sku: string): LayoutInterno {
+export function gravarSub(l: LayoutInterno, sub: string, sku: string): LayoutInterno {
   const atual = l.subposicoes.find((s) => s.id === sub);
   if (atual && atual.sku === sku)
     return {
