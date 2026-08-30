@@ -270,68 +270,16 @@ function Pesquisa() {
         </>
       ) : (
         <>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button
-          onClick={() => selecao.ativarModo(!selecao.modo)}
-          className={cn(
-            "rounded-full border border-border px-3 py-1.5 text-xs font-semibold",
-            selecao.modo ? "border-primary bg-primary text-primary-foreground" : "bg-card",
-          )}
-        >
-          {selecao.modo ? "Sair do modo de seleção" : "Modo de seleção"}
-        </button>
-        {selecao.itens.length > 0 && (
-          <>
-            <span className="text-xs font-semibold text-primary">{selecao.itens.length} selecionado(s)</span>
-            <button
-              onClick={() => navigate({ to: "/rascunho" })}
-              className="rounded-full border border-primary bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
-            >
-              Copiar para rascunho
-            </button>
-            <button
-              onClick={() => selecao.limpar()}
-              className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-destructive"
-            >
-              Limpar seleção
-            </button>
-          </>
-        )}
-      </div>
-
       <p className="mt-3 text-[11px] text-muted-foreground uppercase">{resultados.length} resultado(s)</p>
 
       <ul className="mt-2 space-y-2">
 
         {resultados.map((r) => {
           const enderecosPP = ppPorSku.get(r.codigo) ?? [];
-          const marcado = selecao.itens.some((i) => i.sku === r.codigo);
           return (
-          <li
-            key={r.codigo}
-            className={cn(
-              "rounded-xl border bg-card p-3",
-              marcado ? "border-primary ring-2 ring-primary/30" : "border-border",
-            )}
-          >
+          <li key={r.codigo} className="rounded-xl border border-border bg-card p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5">
-                  {selecao.modo && (
-                    <input
-                      type="checkbox"
-                      checked={marcado}
-                      onChange={() =>
-                        selecao.alternar({
-                          sku: r.codigo,
-                          descricao: r.descricao,
-                          atual: r.posicao ? enderecoCompleto(r.posicao) : null,
-                          atualPosId: r.posicao?.id ?? null,
-                        })
-                      }
-                      className="size-4 accent-[var(--primary)]"
-                      aria-label={`Selecionar ${r.codigo}`}
-                    />
-                  )}
                   <SeloMarca info={selos[r.codigo]} />
                   <span className="font-mono text-base font-bold tracking-wider">{r.codigo}</span>
                 </span>
