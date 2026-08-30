@@ -28,9 +28,22 @@ type Props = {
   destaque?: string | null | undefined;
   onSelecionar: (id: string | null) => void;
   onAvancar: (id: string) => void;
+  /** toque longo na posição: abre o layout interno / subendereçamento */
+  onLayoutInterno?: (id: string) => void;
+  /** posições que já possuem layout interno */
+  comLayout?: Set<string>;
 };
 
-export function RackView({ rack, edicao, posSelecionada, destaque, onSelecionar, onAvancar }: Props) {
+export function RackView({
+  rack,
+  edicao,
+  posSelecionada,
+  destaque,
+  onSelecionar,
+  onAvancar,
+  onLayoutInterno,
+  comLayout,
+}: Props) {
   const definirCodigo = useApp((s) => s.definirCodigo);
   const limparPosicao = useApp((s) => s.limparPosicao);
   const limparRack = useApp((s) => s.limparRack);
@@ -113,6 +126,8 @@ export function RackView({ rack, edicao, posSelecionada, destaque, onSelecionar,
               onAvancar={onAvancar}
               definirCodigo={definirCodigo}
               limparPosicao={limparPosicao}
+              {...(onLayoutInterno ? { onLayoutInterno } : {})}
+              {...(comLayout ? { comLayout } : {})}
             />
           ))}
         </div>
@@ -133,6 +148,8 @@ function FragmentRow({
   onAvancar,
   definirCodigo,
   limparPosicao,
+  onLayoutInterno,
+  comLayout,
 }: {
   linha: string;
   rack: Rack;
@@ -145,6 +162,8 @@ function FragmentRow({
   onAvancar: (id: string) => void;
   definirCodigo: (id: string, codigo: string, opcoes?: OpcoesBipagem) => ResultadoBipagem;
   limparPosicao: (id: string) => void;
+  onLayoutInterno?: (id: string) => void;
+  comLayout?: Set<string>;
 }) {
   return (
     <>
@@ -170,6 +189,8 @@ function FragmentRow({
             onAvancar={onAvancar}
             definirCodigo={definirCodigo}
             limparPosicao={limparPosicao}
+            temLayout={comLayout?.has(pos.id) ?? false}
+            {...(onLayoutInterno ? { onLayoutInterno } : {})}
           />
         );
       })}
@@ -191,6 +212,8 @@ function Celula({
   onAvancar,
   definirCodigo,
   limparPosicao,
+  onLayoutInterno,
+  temLayout,
 }: {
   id: string;
   label: string;
@@ -205,6 +228,8 @@ function Celula({
   onAvancar: (id: string) => void;
   definirCodigo: (id: string, codigo: string, opcoes?: OpcoesBipagem) => ResultadoBipagem;
   limparPosicao: (id: string) => void;
+  onLayoutInterno?: (id: string) => void;
+  temLayout?: boolean;
 }) {
   const [valor, setValor] = useState("");
   const [erro, setErro] = useState(false);
@@ -378,20 +403,53 @@ function Celula({
     );
   }
 
+  /** Toque longo (550 ms) abre o layout interno / subendereçamento da posição. */
+  const longo = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const abriuLongo = useRef(false);
+  const iniciarLongo = () => {
+    if (!onLayoutInterno) return;
+    abriuLongo.current = false;
+    longo.current = setTimeout(() => {
+      abriuLongo.current = true;
+      onLayoutInterno(id);
+    }, 550);
+  };
+  const cancelarLongo = () => {
+    if (longo.current) clearTimeout(longo.current);
+  };
+
   return (
     <>
     <button
       type="button"
-      onClick={() => onSelecionar(edicao ? id : selecionada ? null : id)}
+      onClick={() => {
+        if (abriuLongo.current) {
+          abriuLongo.current = false;
+          return;
+        }
+        onSelecionar(edicao ? id : selecionada ? null : id);
+      }}
+      onPointerDown={iniciarLongo}
+      onPointerUp={cancelarLongo}
+      onPointerLeave={cancelarLongo}
+      onContextMenu={(e) => {
+        if (!onLayoutInterno) return;
+        e.preventDefault();
+        onLayoutInterno(id);
+      }}
       className={cn(
         "min-h-16 rounded-md border p-1 text-left transition-colors",
         codigo ? "border-success/60 bg-secondary" : "border-dashed border-destructive/50 bg-background/40",
         alterada && "border-primary/70 ring-1 ring-primary/40",
         destacada && "border-accent ring-2 ring-accent",
+        temLayout && "ring-1 ring-warning/60",
       )}
     >
       <div className="flex items-center justify-between">
-        <span className="text-[9px] text-muted-foreground">{label}</span>
+        <span className="text-[9px] text-muted-foreground">
+          {label}
+          {temLayout ? " · sub" : ""}
+        </span>
         {alterada && <Check className="size-3 text-primary" />}
       </div>
       {codigo ? (

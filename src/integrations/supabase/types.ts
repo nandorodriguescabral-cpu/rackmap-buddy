@@ -179,6 +179,60 @@ export type Database = {
         }
         Relationships: []
       }
+      layouts_internos: {
+        Row: {
+          coluna: string | null
+          colunas: number
+          created_at: string
+          endereco: string
+          id: string
+          linha: string | null
+          linhas: number
+          posicao_id: string
+          rack: string | null
+          rua: string | null
+          sincronizar: boolean
+          subposicoes: Json
+          updated_at: string
+          user_id: string | null
+          usuario_nome: string
+        }
+        Insert: {
+          coluna?: string | null
+          colunas?: number
+          created_at?: string
+          endereco?: string
+          id?: string
+          linha?: string | null
+          linhas?: number
+          posicao_id: string
+          rack?: string | null
+          rua?: string | null
+          sincronizar?: boolean
+          subposicoes?: Json
+          updated_at?: string
+          user_id?: string | null
+          usuario_nome?: string
+        }
+        Update: {
+          coluna?: string | null
+          colunas?: number
+          created_at?: string
+          endereco?: string
+          id?: string
+          linha?: string | null
+          linhas?: number
+          posicao_id?: string
+          rack?: string | null
+          rua?: string | null
+          sincronizar?: boolean
+          subposicoes?: Json
+          updated_at?: string
+          user_id?: string | null
+          usuario_nome?: string
+        }
+        Relationships: []
+      }
       marcas: {
         Row: {
           ativa: boolean
