@@ -126,6 +126,8 @@ export function RackView({
               onAvancar={onAvancar}
               definirCodigo={definirCodigo}
               limparPosicao={limparPosicao}
+              {...(onLayoutInterno ? { onLayoutInterno } : {})}
+              {...(comLayout ? { comLayout } : {})}
             />
           ))}
         </div>
@@ -146,6 +148,8 @@ function FragmentRow({
   onAvancar,
   definirCodigo,
   limparPosicao,
+  onLayoutInterno,
+  comLayout,
 }: {
   linha: string;
   rack: Rack;
@@ -158,6 +162,8 @@ function FragmentRow({
   onAvancar: (id: string) => void;
   definirCodigo: (id: string, codigo: string, opcoes?: OpcoesBipagem) => ResultadoBipagem;
   limparPosicao: (id: string) => void;
+  onLayoutInterno?: (id: string) => void;
+  comLayout?: Set<string>;
 }) {
   return (
     <>
@@ -183,6 +189,8 @@ function FragmentRow({
             onAvancar={onAvancar}
             definirCodigo={definirCodigo}
             limparPosicao={limparPosicao}
+            temLayout={comLayout?.has(pos.id) ?? false}
+            {...(onLayoutInterno ? { onLayoutInterno } : {})}
           />
         );
       })}
@@ -204,6 +212,8 @@ function Celula({
   onAvancar,
   definirCodigo,
   limparPosicao,
+  onLayoutInterno,
+  temLayout,
 }: {
   id: string;
   label: string;
@@ -218,6 +228,8 @@ function Celula({
   onAvancar: (id: string) => void;
   definirCodigo: (id: string, codigo: string, opcoes?: OpcoesBipagem) => ResultadoBipagem;
   limparPosicao: (id: string) => void;
+  onLayoutInterno?: (id: string) => void;
+  temLayout?: boolean;
 }) {
   const [valor, setValor] = useState("");
   const [erro, setErro] = useState(false);
