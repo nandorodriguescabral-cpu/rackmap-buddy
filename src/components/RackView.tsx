@@ -28,9 +28,22 @@ type Props = {
   destaque?: string | null | undefined;
   onSelecionar: (id: string | null) => void;
   onAvancar: (id: string) => void;
+  /** toque longo na posição: abre o layout interno / subendereçamento */
+  onLayoutInterno?: (id: string) => void;
+  /** posições que já possuem layout interno */
+  comLayout?: Set<string>;
 };
 
-export function RackView({ rack, edicao, posSelecionada, destaque, onSelecionar, onAvancar }: Props) {
+export function RackView({
+  rack,
+  edicao,
+  posSelecionada,
+  destaque,
+  onSelecionar,
+  onAvancar,
+  onLayoutInterno,
+  comLayout,
+}: Props) {
   const definirCodigo = useApp((s) => s.definirCodigo);
   const limparPosicao = useApp((s) => s.limparPosicao);
   const limparRack = useApp((s) => s.limparRack);
