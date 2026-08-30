@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Eye, Pencil, SkipForward, Undo2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -8,6 +8,7 @@ import { acharRackPorQr, agruparRacks, ordemNavegacao, primeiraPosicaoLivre, use
 import { QrCode } from "lucide-react";
 import { liberarAudio, somErro, somSucesso } from "@/lib/sons";
 import { cn } from "@/lib/utils";
+import { listarLayouts } from "@/lib/layout-interno";
 
 type MapaSearch = { modo?: "visualizacao" | "edicao"; pos?: string };
 
@@ -38,6 +39,15 @@ function Mapa() {
   const [edicao, setEdicao] = useState(modo === "edicao");
   const [rackKey, setRackKey] = useState<string | null>(null);
   const [qr, setQr] = useState("");
+  const [comLayout, setComLayout] = useState<Set<string>>(new Set());
+  const navigate = useNavigate();
+
+  // posições que possuem layout interno (subendereçamento) ganham marcação
+  useEffect(() => {
+    void listarLayouts()
+      .then((ls) => setComLayout(new Set(ls.map((l) => l.posicaoId))))
+      .catch(() => setComLayout(new Set()));
+  }, []);
 
   useEffect(() => {
     if (!pronto) void carregar();
@@ -206,6 +216,8 @@ function Mapa() {
             destaque={pos ?? null}
             onSelecionar={setSelecionada}
             onAvancar={avancar}
+            comLayout={comLayout}
+            onLayoutInterno={(id) => void navigate({ to: "/layout-interno", search: { pos: id } })}
           />
           <div className="mt-3 flex justify-between gap-2">
             <Button
