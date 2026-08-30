@@ -17,7 +17,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { enderecoCompleto, useApp } from "@/lib/store";
-import { normalizarSku } from "@/lib/sku";
+import { extrairSku } from "@/lib/sku";
 import { somErro, somSucesso } from "@/lib/sons";
 import { cn } from "@/lib/utils";
 import {
@@ -467,7 +467,7 @@ function Editor({
   const gravar = (bruto: string) => {
     if (timer.current) clearTimeout(timer.current);
     if (!subAtiva) return;
-    const sku = normalizarSku(bruto);
+    const sku = extrairSku(bruto);
     if (!sku) {
       somErro();
       setValor("");
