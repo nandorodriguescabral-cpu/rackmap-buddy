@@ -16,7 +16,7 @@ import {
   Settings,
   HelpCircle,
   Layers,
-  ClipboardList,
+  Grid3X3,
   Tags,
 
 } from "lucide-react";
