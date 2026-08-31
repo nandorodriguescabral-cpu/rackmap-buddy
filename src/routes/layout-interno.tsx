@@ -217,6 +217,75 @@ function Pagina() {
   );
 }
 
+/**
+ * Campo numérico com EDIÇÃO LIVRE: o texto digitado fica num estado temporário
+ * e só é validado/aplicado ao confirmar (Enter ou sair do campo). Assim o
+ * usuário pode apagar tudo, usar Ctrl+A, Backspace etc. sem o sistema travar
+ * o valor. Campo vazio ou inválido ao confirmar restaura o último valor válido.
+ */
+function CampoInteiro({
+  valor,
+  min,
+  max,
+  onAplicar,
+  className,
+  ariaLabel,
+}: {
+  valor: number;
+  min: number;
+  max: number;
+  onAplicar: (v: number) => void;
+  className?: string;
+  ariaLabel?: string;
+}) {
+  const [texto, setTexto] = useState(String(valor));
+  const [focado, setFocado] = useState(false);
+
+  // fora de edição, o campo sempre reflete o valor aplicado
+  useEffect(() => {
+    if (!focado) setTexto(String(valor));
+  }, [valor, focado]);
+
+  const aplicar = () => {
+    const n = Number(texto);
+    if (texto.trim() === "" || !Number.isInteger(n) || n < min) {
+      setTexto(String(valor));
+      return;
+    }
+    const v = Math.min(max, n);
+    setTexto(String(v));
+    if (v !== valor) onAplicar(v);
+  };
+
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      pattern="[0-9]*"
+      autoComplete="off"
+      value={texto}
+      aria-label={ariaLabel}
+      onFocus={(e) => {
+        setFocado(true);
+        e.target.select();
+      }}
+      onChange={(e) => setTexto(e.target.value.replace(/\D/g, "").slice(0, 2))}
+      onBlur={() => {
+        setFocado(false);
+        aplicar();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          aplicar();
+          e.currentTarget.blur();
+        }
+      }}
+      className={className}
+    />
+  );
+}
+
 function NovoLayout({
   posicoes,
   posInicial,
@@ -386,25 +455,11 @@ function NovoLayout({
         </label>
         <label className="text-[11px] font-semibold uppercase">
           Linhas internas
-          <input
-            type="number"
-            min={1}
-            max={10}
-            value={linhas}
-            onChange={(e) => setLinhas(Math.min(10, Math.max(1, Number(e.target.value) || 1)))}
-            className={campo}
-          />
+          <CampoInteiro valor={linhas} min={1} max={10} onAplicar={setLinhas} className={campo} ariaLabel="Linhas internas" />
         </label>
         <label className="text-[11px] font-semibold uppercase">
           Colunas internas
-          <input
-            type="number"
-            min={1}
-            max={12}
-            value={colunas}
-            onChange={(e) => setColunas(Math.min(12, Math.max(1, Number(e.target.value) || 1)))}
-            className={campo}
-          />
+          <CampoInteiro valor={colunas} min={1} max={12} onAplicar={setColunas} className={campo} ariaLabel="Colunas internas" />
         </label>
       </div>
       <label className="mt-2 flex items-center gap-2 text-xs font-semibold">
