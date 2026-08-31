@@ -598,32 +598,24 @@ function Editor({
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <label className="text-[11px] font-semibold uppercase">
           Linhas
-          <input
-            type="number"
+          <CampoInteiro
+            valor={layout.linhas}
             min={1}
             max={10}
-            value={layout.linhas}
-            onChange={(e) =>
-              persistir(
-                redimensionar(layout, Math.min(10, Math.max(1, Number(e.target.value) || 1)), layout.colunas),
-              )
-            }
+            onAplicar={(v) => persistir(redimensionar(layout, v, layout.colunas))}
             className="ml-2 w-16 rounded-lg border border-border bg-background px-2 py-1.5 text-sm"
+            ariaLabel="Linhas do layout"
           />
         </label>
         <label className="text-[11px] font-semibold uppercase">
           Colunas
-          <input
-            type="number"
+          <CampoInteiro
+            valor={layout.colunas}
             min={1}
             max={12}
-            value={layout.colunas}
-            onChange={(e) =>
-              persistir(
-                redimensionar(layout, layout.linhas, Math.min(12, Math.max(1, Number(e.target.value) || 1))),
-              )
-            }
+            onAplicar={(v) => persistir(redimensionar(layout, layout.linhas, v))}
             className="ml-2 w-16 rounded-lg border border-border bg-background px-2 py-1.5 text-sm"
+            ariaLabel="Colunas do layout"
           />
         </label>
         <label className="flex items-center gap-2 text-xs font-semibold">
