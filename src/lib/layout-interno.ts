@@ -14,7 +14,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { registrarAuditoria } from "./auditoria";
 import { useAuth } from "./auth";
 
-export type SubPosicao = { id: string; sku: string; caixas: number };
+/**
+ * Subposição da Linha de Separação. NÃO existe quantidade de caixas aqui:
+ * caixas são exclusivas do Porta-Palete.
+ */
+export type SubPosicao = { id: string; sku: string };
 
 export type LayoutInterno = {
   id: string;
