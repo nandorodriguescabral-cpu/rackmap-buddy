@@ -14,7 +14,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { registrarAuditoria } from "./auditoria";
 import { useAuth } from "./auth";
 
-export type SubPosicao = { id: string; sku: string; caixas: number };
+/**
+ * Subposição da Linha de Separação. NÃO existe quantidade de caixas aqui:
+ * caixas são exclusivas do Porta-Palete.
+ */
+export type SubPosicao = { id: string; sku: string };
 
 export type LayoutInterno = {
   id: string;
@@ -47,7 +51,7 @@ const normalizarSubs = (v: unknown): SubPosicao[] => {
   return v
     .map((x) => x as Partial<SubPosicao>)
     .filter((x) => typeof x?.id === "string" && typeof x?.sku === "string")
-    .map((x) => ({ id: x.id as string, sku: x.sku as string, caixas: Math.max(1, Number(x.caixas) || 1) }));
+    .map((x) => ({ id: x.id as string, sku: x.sku as string }));
 };
 
 type Linha = {
@@ -161,26 +165,12 @@ export function redimensionar(l: LayoutInterno, linhas: number, colunas: number)
   };
 }
 
-/** Grava (ou soma caixas) um SKU numa subposição. */
+/** Grava um SKU numa subposição (um SKU por subposição, sem caixas). */
 export function gravarSub(l: LayoutInterno, sub: string, sku: string): LayoutInterno {
-  const atual = l.subposicoes.find((s) => s.id === sub);
-  if (atual && atual.sku === sku)
-    return {
-      ...l,
-      subposicoes: l.subposicoes.map((s) => (s.id === sub ? { ...s, caixas: s.caixas + 1 } : s)),
-    };
   const resto = l.subposicoes.filter((s) => s.id !== sub);
-  return { ...l, subposicoes: [...resto, { id: sub, sku, caixas: 1 }] };
+  return { ...l, subposicoes: [...resto, { id: sub, sku }] };
 }
 
 export function limparSub(l: LayoutInterno, sub: string): LayoutInterno {
   return { ...l, subposicoes: l.subposicoes.filter((s) => s.id !== sub) };
-}
-
-export function ajustarCaixas(l: LayoutInterno, sub: string, delta: number): LayoutInterno {
-  const alvo = l.subposicoes.find((s) => s.id === sub);
-  if (!alvo) return l;
-  const caixas = alvo.caixas + delta;
-  if (caixas <= 0) return limparSub(l, sub);
-  return { ...l, subposicoes: l.subposicoes.map((s) => (s.id === sub ? { ...s, caixas } : s)) };
 }
