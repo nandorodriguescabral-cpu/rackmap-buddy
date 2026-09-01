@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AjudaRouteImport } from './routes/ajuda'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CaixasFechadasRouteImport } from './routes/caixas-fechadas'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as ExportacoesRouteImport } from './routes/exportacoes'
 import { Route as HistoricoRouteImport } from './routes/historico'
@@ -37,6 +38,11 @@ const AjudaRoute = AjudaRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CaixasFechadasRoute = CaixasFechadasRouteImport.update({
+  id: '/caixas-fechadas',
+  path: '/caixas-fechadas',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfiguracoesRoute = ConfiguracoesRouteImport.update({
@@ -99,6 +105,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ajuda': typeof AjudaRoute
   '/auth': typeof AuthRoute
+  '/caixas-fechadas': typeof CaixasFechadasRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/exportacoes': typeof ExportacoesRoute
   '/historico': typeof HistoricoRoute
@@ -115,6 +122,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ajuda': typeof AjudaRoute
   '/auth': typeof AuthRoute
+  '/caixas-fechadas': typeof CaixasFechadasRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/exportacoes': typeof ExportacoesRoute
   '/historico': typeof HistoricoRoute
@@ -132,6 +140,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/ajuda': typeof AjudaRoute
   '/auth': typeof AuthRoute
+  '/caixas-fechadas': typeof CaixasFechadasRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/exportacoes': typeof ExportacoesRoute
   '/historico': typeof HistoricoRoute
@@ -150,6 +159,7 @@ export interface FileRouteTypes {
     | '/'
     | '/ajuda'
     | '/auth'
+    | '/caixas-fechadas'
     | '/configuracoes'
     | '/exportacoes'
     | '/historico'
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/'
     | '/ajuda'
     | '/auth'
+    | '/caixas-fechadas'
     | '/configuracoes'
     | '/exportacoes'
     | '/historico'
@@ -182,6 +193,7 @@ export interface FileRouteTypes {
     | '/'
     | '/ajuda'
     | '/auth'
+    | '/caixas-fechadas'
     | '/configuracoes'
     | '/exportacoes'
     | '/historico'
@@ -199,6 +211,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AjudaRoute: typeof AjudaRoute
   AuthRoute: typeof AuthRoute
+  CaixasFechadasRoute: typeof CaixasFechadasRoute
   ConfiguracoesRoute: typeof ConfiguracoesRoute
   ExportacoesRoute: typeof ExportacoesRoute
   HistoricoRoute: typeof HistoricoRoute
@@ -233,6 +246,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/caixas-fechadas': {
+      id: '/caixas-fechadas'
+      path: '/caixas-fechadas'
+      fullPath: '/caixas-fechadas'
+      preLoaderRoute: typeof CaixasFechadasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/configuracoes': {
@@ -319,6 +339,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AjudaRoute: AjudaRoute,
   AuthRoute: AuthRoute,
+  CaixasFechadasRoute: CaixasFechadasRoute,
   ConfiguracoesRoute: ConfiguracoesRoute,
   ExportacoesRoute: ExportacoesRoute,
   HistoricoRoute: HistoricoRoute,
