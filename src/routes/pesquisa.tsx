@@ -1,6 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Boxes, Grid3X3, MapPin, Search } from "lucide-react";
+import { Boxes, Grid3X3, ImageOff, MapPin, RefreshCw, Search } from "lucide-react";
+import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
 import { AppShell } from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { enderecoCompleto, pesquisar, useApp } from "@/lib/store";
@@ -10,6 +12,16 @@ import { SELO_DESCONHECIDO } from "@/lib/marcas";
 import { carregarPortaPalete, rotuloEndereco, type PosicaoPP } from "@/lib/portapalete";
 import { buscar, criarIndice } from "@/lib/busca";
 import { listarLayouts, subendereco, type LayoutInterno } from "@/lib/layout-interno";
+import { useAuth } from "@/lib/auth";
+import {
+  carregarImagens,
+  definirImagemManual,
+  removerImagem,
+  type ImagemProduto,
+} from "@/lib/imagens";
+import { descobrirImagens } from "@/lib/imagens.functions";
+import { alocacoesPorSku, type AlocacaoSgi } from "@/lib/sgi";
+
 
 
 
