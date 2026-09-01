@@ -11,6 +11,7 @@ import { SELO_DESCONHECIDO } from "@/lib/marcas";
 import { carregarPortaPalete, rotuloEndereco, type PosicaoPP } from "@/lib/portapalete";
 import { buscar, criarIndice } from "@/lib/busca";
 import { listarLayouts, subendereco, type LayoutInterno } from "@/lib/layout-interno";
+import { carregarCaixas, rotuloValidade, estadoValidade, type EspacoCaixa } from "@/lib/caixas";
 import { useAuth } from "@/lib/auth";
 import {
   carregarImagens,
@@ -61,6 +62,7 @@ function Pesquisa() {
 
   const [pp, setPp] = useState<PosicaoPP[]>([]);
   const [layouts, setLayouts] = useState<LayoutInterno[]>([]);
+  const [caixas, setCaixas] = useState<EspacoCaixa[]>([]);
   const [imagens, setImagens] = useState<Record<string, ImagemProduto>>({});
   const [sgi, setSgi] = useState<Map<string, AlocacaoSgi[]>>(new Map());
   const [buscandoImg, setBuscandoImg] = useState(false);
@@ -78,6 +80,13 @@ function Pesquisa() {
   // Porta-Palete sempre lido do banco/cache atual — nunca de dados de tela.
   useEffect(() => {
     void carregarPortaPalete().then(setPp);
+  }, []);
+
+  // Caixas Fechadas (planilha online) também entram na pesquisa.
+  useEffect(() => {
+    void carregarCaixas()
+      .then(setCaixas)
+      .catch(() => setCaixas([]));
   }, []);
 
   // Layouts internos (subdivisões da Linha de Separação) entram na pesquisa.
@@ -118,6 +127,18 @@ function Pesquisa() {
     return m;
   }, [pp]);
 
+
+  /** Espaços de Caixas Fechadas por SKU (várias posições são legítimas). */
+  const caixasPorSku = useMemo(() => {
+    const m = new Map<string, EspacoCaixa[]>();
+    for (const e of caixas) {
+      if (!e.sku) continue;
+      const arr = m.get(e.sku) ?? [];
+      arr.push(e);
+      m.set(e.sku, arr);
+    }
+    return m;
+  }, [caixas]);
 
   /**
    * DUPLICIDADE INDEVIDA — apenas da Linha de Separação: o mesmo SKU ocupando
@@ -160,7 +181,7 @@ function Pesquisa() {
 
   const catalogoCompleto = useMemo(() => {
     const conhecidos = new Set(catalogo.map((r) => r.codigo));
-    const extras = [...new Set([...ppPorSku.keys(), ...internosPorSku.keys()])]
+    const extras = [...new Set([...ppPorSku.keys(), ...internosPorSku.keys(), ...caixasPorSku.keys()])]
       .filter((sku) => !conhecidos.has(sku))
       .map((sku) => ({
         codigo: sku,
@@ -170,7 +191,7 @@ function Pesquisa() {
         naBaseGeral: false,
       }));
     return [...catalogo, ...extras];
-  }, [catalogo, ppPorSku, internosPorSku, posicoes]);
+  }, [catalogo, ppPorSku, internosPorSku, caixasPorSku, posicoes]);
 
   const indice = useMemo(
     () =>
@@ -183,13 +204,14 @@ function Pesquisa() {
             r.posicao ? enderecoCompleto(r.posicao) : "",
             ...(ppPorSku.get(r.codigo) ?? []).map((e) => rotuloEndereco(e.pos, e.pos.label)),
             ...(internosPorSku.get(r.codigo) ?? []).map((e) => subendereco(e.layout, e.sub)),
+            ...(caixasPorSku.get(r.codigo) ?? []).map((e) => `${e.endereco} ${rotuloValidade(e.validade)}`),
             ...(sgi.get(r.codigo) ?? []).map((a) =>
               [a.endereco, a.rua, a.rack, a.nivel, a.posicao, a.situacao].filter(Boolean).join(" "),
             ),
           ].join(" "),
         })),
       ),
-    [catalogoCompleto, ppPorSku, internosPorSku, sgi, selos],
+    [catalogoCompleto, ppPorSku, internosPorSku, caixasPorSku, sgi, selos],
   );
 
   const resultados = useMemo(() => {
@@ -391,6 +413,7 @@ function Pesquisa() {
         {resultados.map((r) => {
           const enderecosPP = ppPorSku.get(r.codigo) ?? [];
           const internos = internosPorSku.get(r.codigo) ?? [];
+          const espacosCaixas = caixasPorSku.get(r.codigo) ?? [];
           const img = imagens[r.codigo];
           const alocacoes = sgi.get(r.codigo) ?? [];
           return (
@@ -557,6 +580,42 @@ function Pesquisa() {
                 </ul>
               ) : (
                 <p className="mt-1 text-[11px] text-muted-foreground">sem endereço no Porta-Palete</p>
+              )}
+
+              {!!espacosCaixas.length && (
+                <>
+                  <p className="mt-2 text-[10px] font-bold text-muted-foreground uppercase">
+                    Caixas Fechadas — validade
+                  </p>
+                  <ul className="mt-1 space-y-1">
+                    {espacosCaixas.map((e) => (
+                      <li key={e.sheetRow}>
+                        <button
+                          onClick={() =>
+                            navigate({ to: "/caixas-fechadas", search: { endereco: e.endereco } })
+                          }
+                          className="flex w-full items-center gap-1 rounded-md border border-border px-2 py-1.5 text-left text-[11px] font-medium hover:bg-accent"
+                        >
+                          <Boxes className="size-3 shrink-0" />
+                          <span className="min-w-0 flex-1 truncate">
+                            {e.endereco} • espaço {e.slot}
+                          </span>
+                          <span
+                            className={cn(
+                              "shrink-0 font-semibold",
+                              estadoValidade(e.validade) === "vencido" ||
+                                estadoValidade(e.validade) === "critico"
+                                ? "text-destructive"
+                                : "text-primary",
+                            )}
+                          >
+                            {rotuloValidade(e.validade) || "sem validade"}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
               )}
           </li>
           );
