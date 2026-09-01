@@ -118,7 +118,7 @@ export type ItemIndexado = {
   extra?: string;
 };
 
-type Entrada = { codigo: string; tokens: string[] };
+type Entrada = { codigo: string; tokens: string[]; texto: string; desc: string };
 export type IndiceBusca = { entradas: Entrada[]; porCodigo: Map<string, Entrada> };
 
 /** Constrói o índice uma única vez por base carregada (rápido, local). */
@@ -126,14 +126,16 @@ export function criarIndice(itens: ItemIndexado[]): IndiceBusca {
   const entradas: Entrada[] = [];
   const porCodigo = new Map<string, Entrada>();
   for (const it of itens) {
+    const desc = normalizarTexto(it.descricao);
     const texto = normalizarTexto(`${it.descricao} ${it.extra ?? ""}`);
     const tokens = texto ? [...new Set(texto.split(" ").filter(Boolean))] : [];
-    const e: Entrada = { codigo: it.codigo, tokens };
+    const e: Entrada = { codigo: it.codigo, tokens, texto, desc };
     entradas.push(e);
     porCodigo.set(it.codigo, e);
   }
   return { entradas, porCodigo };
 }
+
 
 /** Pontuação de um token da pesquisa contra um token do produto. */
 function pontuarToken(consulta: string, alvo: string): number {
@@ -173,7 +175,10 @@ export type Acerto = { codigo: string; score: number };
 export function buscar(indice: IndiceBusca, termo: string, limite = 300): Acerto[] {
   const consultas = preparar(termo);
   if (!consultas.length) return [];
-  const skuExato = /^\d{1,6}$/.test(termo.trim()) ? termo.trim().padStart(5, "0").slice(-5) : "";
+  const cru = termo.trim();
+  const skuExato = /^\d{1,6}$/.test(cru) ? cru.padStart(5, "0").slice(-5) : "";
+  const codigoCru = cru.replace(/\D/g, "");
+  const frase = normalizarTexto(cru);
 
   const saida: Acerto[] = [];
   for (const e of indice.entradas) {
@@ -211,9 +216,16 @@ export function buscar(indice: IndiceBusca, termo: string, limite = 300): Acerto
     }
     if (!ok) continue;
     let score = total / consultas.length;
+    // 1) SKU exato  2) código exato  3) descrição exata
     if (skuExato && e.codigo === skuExato) score += 10;
+    else if (codigoCru && e.codigo === codigoCru) score += 8;
+    if (frase && e.desc === frase) score += 5;
+    else if (frase && e.desc.startsWith(frase)) score += 2;
+    // 6) palavras na mesma ordem valem mais que fora de ordem
+    else if (frase.includes(" ") && e.texto.includes(frase)) score += 1;
     saida.push({ codigo: e.codigo, score });
   }
+
   saida.sort((a, b) => b.score - a.score || a.codigo.localeCompare(b.codigo));
   return saida.slice(0, limite);
 }
