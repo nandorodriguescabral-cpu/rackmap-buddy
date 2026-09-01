@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Grid3X3, Layers, MapPin, Minus, Plus, Save, Trash2 } from "lucide-react";
+import { Grid3X3, Layers, MapPin, Plus, Save, Trash2 } from "lucide-react";
+import { registrarAuditoria } from "@/lib/auditoria";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
