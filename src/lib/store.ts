@@ -580,7 +580,9 @@ export function pesquisar(
   posicoes: Position[],
   materiais: Material[] = [],
 ): ResultadoPesquisa[] {
-  const porCodigo = new Map(posicoes.filter((p) => p.codigo).map((p) => [p.codigo!, p]));
+  const porCodigo = new Map<string, Position>();
+  for (const p of posicoes) for (const sku of skusDaPosicao(p.codigo)) porCodigo.set(sku, p);
+
   const mapa = new Map<string, ResultadoPesquisa>();
 
   for (const m of materiais)
