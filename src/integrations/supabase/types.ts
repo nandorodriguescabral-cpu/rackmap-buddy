@@ -376,6 +376,48 @@ export type Database = {
         }
         Relationships: []
       }
+      produto_imagens: {
+        Row: {
+          descoberto_em: string | null
+          fonte: string
+          marca: string
+          nome: string
+          origem: string
+          sku: string
+          status: string
+          tentativas: number
+          url_imagem: string
+          url_pagina: string
+          verificado_em: string
+        }
+        Insert: {
+          descoberto_em?: string | null
+          fonte?: string
+          marca?: string
+          nome?: string
+          origem?: string
+          sku: string
+          status?: string
+          tentativas?: number
+          url_imagem?: string
+          url_pagina?: string
+          verificado_em?: string
+        }
+        Update: {
+          descoberto_em?: string | null
+          fonte?: string
+          marca?: string
+          nome?: string
+          origem?: string
+          sku?: string
+          status?: string
+          tentativas?: number
+          url_imagem?: string
+          url_pagina?: string
+          verificado_em?: string
+        }
+        Relationships: []
+      }
       produtos: {
         Row: {
           dados_extra: Json
@@ -463,6 +505,138 @@ export type Database = {
           updated_at?: string
           user_id?: string | null
           usuario_nome?: string
+        }
+        Relationships: []
+      }
+      sgi_alocacoes: {
+        Row: {
+          codigo_completo: string
+          descricao: string
+          endereco: string
+          id: string
+          nivel: string | null
+          payload: Json
+          posicao: string | null
+          quantidade: number | null
+          rack: string | null
+          rua: string | null
+          sincronizado_em: string
+          situacao: string | null
+          sku: string
+        }
+        Insert: {
+          codigo_completo?: string
+          descricao?: string
+          endereco?: string
+          id?: string
+          nivel?: string | null
+          payload?: Json
+          posicao?: string | null
+          quantidade?: number | null
+          rack?: string | null
+          rua?: string | null
+          sincronizado_em?: string
+          situacao?: string | null
+          sku: string
+        }
+        Update: {
+          codigo_completo?: string
+          descricao?: string
+          endereco?: string
+          id?: string
+          nivel?: string | null
+          payload?: Json
+          posicao?: string | null
+          quantidade?: number | null
+          rack?: string | null
+          rua?: string | null
+          sincronizado_em?: string
+          situacao?: string | null
+          sku?: string
+        }
+        Relationships: []
+      }
+      sgi_sync_execucoes: {
+        Row: {
+          atualizados: number
+          created_at: string
+          dispositivo: string
+          duracao_ms: number
+          erros: number
+          id: string
+          ignorados: number
+          importados: number
+          mensagem: string
+          origem: string
+          recebidos: number
+          status: string
+          token_id: string | null
+          versao: string
+        }
+        Insert: {
+          atualizados?: number
+          created_at?: string
+          dispositivo?: string
+          duracao_ms?: number
+          erros?: number
+          id?: string
+          ignorados?: number
+          importados?: number
+          mensagem?: string
+          origem?: string
+          recebidos?: number
+          status?: string
+          token_id?: string | null
+          versao?: string
+        }
+        Update: {
+          atualizados?: number
+          created_at?: string
+          dispositivo?: string
+          duracao_ms?: number
+          erros?: number
+          id?: string
+          ignorados?: number
+          importados?: number
+          mensagem?: string
+          origem?: string
+          recebidos?: number
+          status?: string
+          token_id?: string | null
+          versao?: string
+        }
+        Relationships: []
+      }
+      sgi_sync_tokens: {
+        Row: {
+          ativo: boolean
+          criado_em: string
+          criado_por: string | null
+          id: string
+          prefixo: string
+          revogado_em: string | null
+          token_hash: string
+          ultimo_uso_em: string | null
+        }
+        Insert: {
+          ativo?: boolean
+          criado_em?: string
+          criado_por?: string | null
+          id?: string
+          prefixo?: string
+          revogado_em?: string | null
+          token_hash: string
+          ultimo_uso_em?: string | null
+        }
+        Update: {
+          ativo?: boolean
+          criado_em?: string
+          criado_por?: string | null
+          id?: string
+          prefixo?: string
+          revogado_em?: string | null
+          token_hash?: string
+          ultimo_uso_em?: string | null
         }
         Relationships: []
       }
