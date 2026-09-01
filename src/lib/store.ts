@@ -366,14 +366,8 @@ export const useApp = create<State>((set, get) => ({
       de: anterior ? enderecoCompleto(anterior) : null,
       para: destinoNovo ? enderecoCompleto(destinoNovo) : posId,
     });
-    if (destinoAtual?.codigo && destinoAtual.codigo !== codigo)
-      registrarAuditoria({
-        tipo: "remocao",
-        acao: "SKU deslocado da posição",
-        sku: destinoAtual.codigo,
-        de: enderecoCompleto(destinoAtual),
-        para: null,
-      });
+
+
     // duplicidade: o SKU já estava endereçado -> realocação (com aviso de atenção)
     if (anterior)
       return {
