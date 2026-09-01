@@ -162,3 +162,66 @@ export const descobrirImagens = createServerFn({ method: "POST" })
     }
     return { encontradas };
   });
+
+type Registro = {
+  itens: {
+    sku: string;
+    marca: string;
+    nome: string;
+    urlPagina: string;
+    urlImagem: string;
+    fonte: string;
+    encontrada: boolean;
+  }[];
+};
+
+/**
+ * Grava no cache central as imagens descobertas pelo NAVEGADOR do usuário.
+ * Imagens definidas manualmente pelo administrador nunca são sobrescritas.
+ */
+export const registrarImagens = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: Registro) => ({
+    itens: (input.itens ?? []).slice(0, 12).map((i) => ({
+      sku: String(i.sku ?? "").replace(/\D/g, "").slice(0, 5),
+      marca: String(i.marca ?? "").slice(0, 80),
+      nome: String(i.nome ?? "").slice(0, 200),
+      urlPagina: String(i.urlPagina ?? "").slice(0, 500),
+      urlImagem: String(i.urlImagem ?? "").slice(0, 500),
+      fonte: String(i.fonte ?? "").slice(0, 80),
+      encontrada: Boolean(i.encontrada) && String(i.urlImagem ?? "").startsWith("http"),
+    })),
+  }))
+  .handler(async ({ data, context }) => {
+    const itens = data.itens.filter((i) => /^\d{5}$/.test(i.sku));
+    if (!itens.length) return { gravadas: 0 };
+
+    const { data: cache } = await context.supabase
+      .from("produto_imagens")
+      .select("sku, origem")
+      .in("sku", itens.map((i) => i.sku));
+    const manual = new Set((cache ?? []).filter((c) => c.origem === "manual").map((c) => c.sku));
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const agora = new Date().toISOString();
+    const linhas = itens
+      .filter((i) => !manual.has(i.sku))
+      .map((i) => ({
+        sku: i.sku,
+        marca: i.marca,
+        nome: i.nome,
+        url_pagina: i.urlPagina,
+        url_imagem: i.encontrada ? i.urlImagem : "",
+        fonte: i.fonte,
+        origem: "auto",
+        status: i.encontrada ? "encontrada" : "nao_encontrada",
+        descoberto_em: i.encontrada ? agora : null,
+        verificado_em: agora,
+      }));
+    if (!linhas.length) return { gravadas: 0 };
+    const { error } = await supabaseAdmin
+      .from("produto_imagens")
+      .upsert(linhas as never, { onConflict: "sku" });
+    if (error) throw new Error(error.message);
+    return { gravadas: linhas.filter((l) => l.status === "encontrada").length };
+  });

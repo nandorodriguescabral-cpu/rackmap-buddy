@@ -2,7 +2,6 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Boxes, Grid3X3, ImageOff, MapPin, RefreshCw, Search } from "lucide-react";
 import { toast } from "sonner";
-import { useServerFn } from "@tanstack/react-start";
 import { AppShell } from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { enderecoCompleto, pesquisar, useApp } from "@/lib/store";
@@ -19,7 +18,7 @@ import {
   removerImagem,
   type ImagemProduto,
 } from "@/lib/imagens";
-import { descobrirImagens } from "@/lib/imagens.functions";
+import { descobrirNoNavegador } from "@/lib/imagens-descoberta";
 import { alocacoesPorSku, type AlocacaoSgi } from "@/lib/sgi";
 
 
@@ -55,7 +54,6 @@ function Pesquisa() {
   const navigate = useNavigate();
   const { pronto, carregar, produtos, posicoes, materiais, marcas, selos } = useApp();
   const admin = useAuth((s) => s.admin);
-  const buscarImagens = useServerFn(descobrirImagens);
   const [termo, setTermo] = useState(q ?? "");
   const [consulta, setConsulta] = useState(q ?? "");
   const [filtro, setFiltro] = useState<Filtro>("todos");
@@ -238,9 +236,9 @@ function Pesquisa() {
     if (!alvos.length) return;
     let cancelado = false;
     const t = setTimeout(() => {
-      void buscarImagens({
-        data: { itens: alvos.map((a) => ({ sku: a.codigo, descricao: a.descricao, marca: a.marca })) },
-      })
+      void descobrirNoNavegador(
+        alvos.map((a) => ({ sku: a.codigo, descricao: a.descricao, marca: a.marca })),
+      )
         .then(async () => {
           if (!cancelado) setImagens(await carregarImagens());
         })
@@ -250,16 +248,15 @@ function Pesquisa() {
       cancelado = true;
       clearTimeout(t);
     };
-  }, [resultados, imagens, selos, buscarImagens]);
+  }, [resultados, imagens, selos]);
 
   const forcarBusca = async (sku: string, descricao: string) => {
     setBuscandoImg(true);
     try {
-      await buscarImagens({
-        data: { itens: [{ sku, descricao, marca: selos[sku]?.nome ?? "" }] },
-      });
+      const n = await descobrirNoNavegador([{ sku, descricao, marca: selos[sku]?.nome ?? "" }]);
       setImagens(await carregarImagens());
-      toast.success("Busca de imagem concluída");
+      if (n) toast.success("Imagem encontrada");
+      else toast.info("Nenhuma imagem confiável encontrada nas lojas oficiais");
     } catch {
       toast.error("Não consegui consultar a fonte externa agora");
     } finally {

@@ -53,13 +53,20 @@ export function mapaEstoque(materiais: Material[]): Map<string, number> {
 
 export const temEstoque = (sku: string, estoques: Map<string, number>) => (estoques.get(sku) ?? 0) > 0;
 
+/**
+ * @param extras SKUs endereçados FORA da Linha de Separação (Porta-Palete e
+ * subposições do Layout Interno). Sem eles o painel mostrava como pendência
+ * produtos que já possuem endereço físico.
+ */
 export function indicadoresProdutos(
   materiais: Material[],
   posicoes: Position[],
   produtos: Produto[] = [],
+  extras: Iterable<string> = [],
 ): IndicadoresProdutos {
   const estoques = mapaEstoque(materiais);
   const enderecadosSet = new Set(posicoes.filter((p) => p.codigo).map((p) => p.codigo!));
+  for (const sku of extras) if (sku) enderecadosSet.add(sku);
 
   // cadastro = Base Geral; se ela ainda não foi importada, cai para a base de endereçamento
   const cadastroSkus = materiais.length
