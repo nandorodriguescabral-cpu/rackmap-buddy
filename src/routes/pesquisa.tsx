@@ -588,28 +588,31 @@ function Pesquisa() {
                     Caixas Fechadas — validade
                   </p>
                   <ul className="mt-1 space-y-1">
-                    {espacosCaixas.map((e) => (
-                      <li key={e.sheetRow}>
+                    {agruparPorEndereco(espacosCaixas).map((g) => (
+                      <li key={g.endereco}>
                         <button
                           onClick={() =>
-                            navigate({ to: "/caixas-fechadas", search: { endereco: e.endereco } })
+                            navigate({ to: "/caixas-fechadas", search: { endereco: g.endereco } })
                           }
                           className="flex w-full items-center gap-1 rounded-md border border-border px-2 py-1.5 text-left text-[11px] font-medium hover:bg-accent"
                         >
                           <Boxes className="size-3 shrink-0" />
                           <span className="min-w-0 flex-1 truncate">
-                            {e.endereco} • espaço {e.slot}
+                            {g.endereco} — {g.espacos.length} cx
+                            <span className="ml-1 text-muted-foreground">
+                              (espaço{g.espacos.length > 1 ? "s" : ""}{" "}
+                              {g.espacos.map((e) => e.slot).join(", ")})
+                            </span>
                           </span>
                           <span
                             className={cn(
                               "shrink-0 font-semibold",
-                              estadoValidade(e.validade) === "vencido" ||
-                                estadoValidade(e.validade) === "critico"
+                              g.pior === "vencido" || g.pior === "critico"
                                 ? "text-destructive"
                                 : "text-primary",
                             )}
                           >
-                            {rotuloValidade(e.validade) || "sem validade"}
+                            {g.validades.join(" · ") || "sem validade"}
                           </span>
                         </button>
                       </li>
@@ -617,6 +620,7 @@ function Pesquisa() {
                   </ul>
                 </>
               )}
+
           </li>
           );
         })}
