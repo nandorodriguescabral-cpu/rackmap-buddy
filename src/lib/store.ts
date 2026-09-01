@@ -312,9 +312,16 @@ export const useApp = create<State>((set, get) => ({
     if (!existe && !s.config.permitirCodigosNovos)
       return { ok: false, msg: "Código não encontrado na base." };
 
-    const anterior = s.posicoes.find((p) => p.codigo === codigo && p.id !== posId) ?? null;
+    // Uma posição aceita até 2 SKUs ("12345;67890"). O ";" é só separador.
+    const anterior =
+      s.posicoes.find((p) => p.id !== posId && skusDaPosicao(p.codigo).includes(codigo)) ?? null;
     const destinoAtual = s.posicoes.find((p) => p.id === posId);
-    if (destinoAtual?.codigo === codigo) return { ok: true, sku: codigo };
+    const skusDestino = skusDaPosicao(destinoAtual?.codigo);
+    if (skusDestino.includes(codigo))
+      return { ok: false, sku: codigo, msg: "Este SKU já está nesta posição." };
+    if (skusDestino.length >= MAX_SKUS_POSICAO)
+      return { ok: false, sku: codigo, msg: "Posição já possui 2 códigos." };
+
 
     // DUPLICIDADE: o SKU já possui endereço. Nada é alterado até a confirmação.
     if (anterior && !opcoes?.confirmarRealocacao)
