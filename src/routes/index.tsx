@@ -71,8 +71,11 @@ function Painel() {
     sincronizando,
     pendentes,
     ultimaSync,
+    sincronizarDaNuvem,
+    recarregarMateriais,
   } = useApp();
   const [exportando, setExportando] = useState(false);
+  const [atualizando, setAtualizando] = useState(false);
   const [arquivo, setArquivo] = useState<{ nome: string; url: string } | null>(null);
   const [importacoes, setImportacoes] = useState<RegistroImportacao[]>([]);
   /** SKUs endereçados fora da Linha de Separação (Porta-Palete e Layout Interno). */
@@ -183,6 +186,23 @@ function Painel() {
           </h2>
           <p className="text-sm text-muted-foreground">Resumo do seu estoque e endereçamento.</p>
         </div>
+        <div className="flex items-center gap-3">
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={atualizando || sincronizando}
+          onClick={async () => {
+            setAtualizando(true);
+            try {
+              await Promise.all([sincronizarDaNuvem(), recarregarMateriais()]);
+              toast.success("Indicadores atualizados com o banco central");
+            } finally {
+              setAtualizando(false);
+            }
+          }}
+        >
+          {atualizando ? "Atualizando…" : "Atualizar dados"}
+        </Button>
         <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
           <span
             className={
@@ -201,6 +221,7 @@ function Painel() {
                 ? "Sincronizado com o banco central"
                 : "Somente neste dispositivo"}
         </p>
+        </div>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
