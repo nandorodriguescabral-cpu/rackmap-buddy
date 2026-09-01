@@ -14,6 +14,7 @@ import {
   Tag,
   Database,
   TriangleAlert,
+  CalendarClock,
   Info,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -27,6 +28,7 @@ import { historicoImportacoes, type RegistroImportacao } from "@/lib/materiais";
 import { indicadoresPorRua, indicadoresPosicoes, indicadoresProdutos } from "@/lib/indicadores";
 import { carregarPortaPalete } from "@/lib/portapalete";
 import { listarLayouts } from "@/lib/layout-interno";
+import { carregarCaixas, resumoCaixas } from "@/lib/caixas";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -80,6 +82,8 @@ function Painel() {
   const [importacoes, setImportacoes] = useState<RegistroImportacao[]>([]);
   /** SKUs endereçados fora da Linha de Separação (Porta-Palete e Layout Interno). */
   const [outrosEnderecados, setOutrosEnderecados] = useState<string[]>([]);
+  /** Resumo das Caixas Fechadas (planilha online): ocupação e validade. */
+  const [caixas, setCaixas] = useState({ total: 0, ocupados: 0, vencidos: 0, criticos: 0, atencao: 0 });
 
   useEffect(() => {
     if (!pronto) void carregar();
@@ -94,12 +98,15 @@ function Painel() {
     void Promise.all([
       carregarPortaPalete().catch(() => []),
       listarLayouts().catch(() => []),
-    ]).then(([pp, layouts]) =>
+      carregarCaixas().catch(() => []),
+    ]).then(([pp, layouts, cx]) => {
+      setCaixas(resumoCaixas(cx));
       setOutrosEnderecados([
         ...pp.flatMap((p) => p.itens.map((i) => i.sku)),
         ...layouts.flatMap((l) => l.subposicoes.map((s) => s.sku)),
-      ]),
-    );
+        ...cx.map((e) => e.sku).filter(Boolean),
+      ]);
+    });
   }, [ultimaSync]);
 
   const s = useMemo(() => {
@@ -134,6 +141,18 @@ function Painel() {
         titulo: `${pendentes} alteração(ões) aguardando envio.`,
         detalhe: "Serão sincronizadas quando a conexão voltar",
       });
+    if (caixas.vencidos > 0)
+      out.push({
+        tom: "erro",
+        titulo: `${fmt(caixas.vencidos)} caixa(s) fechada(s) com validade vencida.`,
+        detalhe: "Confira em Caixas Fechadas → controle de validade",
+      });
+    if (caixas.criticos > 0)
+      out.push({
+        tom: "atencao",
+        titulo: `${fmt(caixas.criticos)} caixa(s) vencem em até 3 meses.`,
+        detalhe: "Priorize a saída desses produtos",
+      });
     const erroImport = importacoes.find((i) => i.erros > 0);
     if (erroImport)
       out.push({
@@ -142,7 +161,7 @@ function Painel() {
         detalhe: erroImport.nome_arquivo,
       });
     return out;
-  }, [s, pendentes, importacoes]);
+  }, [s, pendentes, importacoes, caixas]);
 
   const donut = [
     { nome: "Ocupadas", valor: s.ocupadas, cor: "var(--color-success)" },
@@ -268,6 +287,20 @@ function Painel() {
           valor={s.livres}
           rotulo="Posições Livres"
           nota={`${fmtPct(pct(s.livres, s.totais))} do total`}
+        />
+        <Kpi
+          icone={Package}
+          tom="primary"
+          valor={caixas.ocupados}
+          rotulo="Caixas Fechadas Ocupadas"
+          nota={`${fmt(caixas.total)} espaços na planilha online`}
+        />
+        <Kpi
+          icone={CalendarClock}
+          tom="destructive"
+          valor={caixas.vencidos + caixas.criticos}
+          rotulo="Validade Crítica"
+          nota={`${fmt(caixas.vencidos)} vencidas • ${fmt(caixas.criticos)} em até 3 meses`}
         />
       </div>
 

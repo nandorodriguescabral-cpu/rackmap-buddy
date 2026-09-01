@@ -47,6 +47,54 @@ export type Database = {
         }
         Relationships: []
       }
+      caixas_fechadas: {
+        Row: {
+          coluna: string
+          descricao: string
+          endereco: string
+          linha: string
+          rack: string
+          responsavel: string
+          sheet_row: number
+          sku: string
+          slot: number
+          status: string
+          updated_at: string
+          updated_by: string | null
+          validade: string | null
+        }
+        Insert: {
+          coluna: string
+          descricao?: string
+          endereco: string
+          linha: string
+          rack: string
+          responsavel?: string
+          sheet_row: number
+          sku?: string
+          slot: number
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+          validade?: string | null
+        }
+        Update: {
+          coluna?: string
+          descricao?: string
+          endereco?: string
+          linha?: string
+          rack?: string
+          responsavel?: string
+          sheet_row?: number
+          sku?: string
+          slot?: number
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+          validade?: string | null
+        }
+        Relationships: []
+      }
       fontes: {
         Row: {
           ativa: boolean
