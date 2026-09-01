@@ -479,6 +479,20 @@ function Pesquisa() {
                   >
                     {img?.urlImagem ? "Trocar/remover imagem" : "Definir imagem"}
                   </button>
+                  <label className="cursor-pointer rounded-md border border-border px-2 py-0.5 font-semibold hover:bg-accent">
+                    Enviar da galeria
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(ev) => {
+                        const f = ev.target.files?.[0];
+                        ev.target.value = "";
+                        if (f) void imagemDaGaleria(r.codigo, f);
+                      }}
+                    />
+                  </label>
+
                   <button
                     disabled={buscandoImg}
                     onClick={() => void forcarBusca(r.codigo, r.descricao)}
