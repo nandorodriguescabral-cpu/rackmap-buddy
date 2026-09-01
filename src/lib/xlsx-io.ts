@@ -1,5 +1,5 @@
 import JSZip from "jszip";
-import { normalizarSku, skusDaPosicao, codigoArmazenado } from "./sku";
+import { skusDaPosicao, codigoArmazenado } from "./sku";
 import * as XLSX from "xlsx";
 import type { BaseData, Position, Produto } from "./types";
 

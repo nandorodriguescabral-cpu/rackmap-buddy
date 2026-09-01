@@ -1,3 +1,4 @@
+import { skusDaPosicao } from "@/lib/sku";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Boxes, Grid3X3, ImageOff, MapPin, RefreshCw, Search } from "lucide-react";
@@ -148,10 +149,11 @@ function Pesquisa() {
   const duplicados = useMemo(() => {
     const m = new Map<string, typeof posicoes>();
     for (const p of posicoes) {
-      if (!p.codigo) continue;
-      const arr = m.get(p.codigo) ?? [];
-      arr.push(p);
-      m.set(p.codigo, arr);
+      for (const sku of skusDaPosicao(p.codigo)) {
+        const arr = m.get(sku) ?? [];
+        arr.push(p);
+        m.set(sku, arr);
+      }
     }
     const desc = new Map<string, string>();
     for (const p of produtos) if (p.descricao) desc.set(p.codigo, p.descricao);
@@ -187,7 +189,7 @@ function Pesquisa() {
         codigo: sku,
         descricao: "",
         estoque: null,
-        posicao: posicoes.find((p) => p.codigo === sku) ?? null,
+        posicao: posicoes.find((p) => skusDaPosicao(p.codigo).includes(sku)) ?? null,
         naBaseGeral: false,
       }));
     return [...catalogo, ...extras];
