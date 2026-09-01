@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Boxes, MapPin, Search } from "lucide-react";
+import { Boxes, Grid3X3, MapPin, Search } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { enderecoCompleto, pesquisar, useApp } from "@/lib/store";
@@ -9,6 +9,7 @@ import { SeloMarca } from "@/components/SeloMarca";
 import { SELO_DESCONHECIDO } from "@/lib/marcas";
 import { carregarPortaPalete, rotuloEndereco, type PosicaoPP } from "@/lib/portapalete";
 import { buscar, criarIndice } from "@/lib/busca";
+import { listarLayouts, subendereco, type LayoutInterno } from "@/lib/layout-interno";
 
 
 
@@ -46,6 +47,7 @@ function Pesquisa() {
   const [marca, setMarca] = useState<string>("todas");
 
   const [pp, setPp] = useState<PosicaoPP[]>([]);
+  const [layouts, setLayouts] = useState<LayoutInterno[]>([]);
 
   useEffect(() => {
     if (!pronto) void carregar();
@@ -55,6 +57,25 @@ function Pesquisa() {
   useEffect(() => {
     void carregarPortaPalete().then(setPp);
   }, []);
+
+  // Layouts internos (subdivisões da Linha de Separação) entram na pesquisa.
+  useEffect(() => {
+    void listarLayouts()
+      .then(setLayouts)
+      .catch(() => setLayouts([]));
+  }, []);
+
+  /** Subendereços internos por SKU: Rua → Rack → Linha → Coluna → interno. */
+  const internosPorSku = useMemo(() => {
+    const m = new Map<string, { layout: LayoutInterno; sub: string }[]>();
+    for (const l of layouts)
+      for (const s of l.subposicoes) {
+        const arr = m.get(s.sku) ?? [];
+        arr.push({ layout: l, sub: s.id });
+        m.set(s.sku, arr);
+      }
+    return m;
+  }, [layouts]);
 
   /** Todos os endereços do Porta-Palete por SKU (a duplicidade é permitida). */
   const ppPorSku = useMemo(() => {
@@ -110,7 +131,7 @@ function Pesquisa() {
 
   const catalogoCompleto = useMemo(() => {
     const conhecidos = new Set(catalogo.map((r) => r.codigo));
-    const somentePP = [...ppPorSku.keys()]
+    const extras = [...new Set([...ppPorSku.keys(), ...internosPorSku.keys()])]
       .filter((sku) => !conhecidos.has(sku))
       .map((sku) => ({
         codigo: sku,
@@ -119,8 +140,8 @@ function Pesquisa() {
         posicao: posicoes.find((p) => p.codigo === sku) ?? null,
         naBaseGeral: false,
       }));
-    return [...catalogo, ...somentePP];
-  }, [catalogo, ppPorSku, posicoes]);
+    return [...catalogo, ...extras];
+  }, [catalogo, ppPorSku, internosPorSku, posicoes]);
 
   const indice = useMemo(
     () =>
@@ -131,10 +152,11 @@ function Pesquisa() {
           extra: [
             r.posicao ? enderecoCompleto(r.posicao) : "",
             ...(ppPorSku.get(r.codigo) ?? []).map((e) => rotuloEndereco(e.pos, e.pos.label)),
+            ...(internosPorSku.get(r.codigo) ?? []).map((e) => subendereco(e.layout, e.sub)),
           ].join(" "),
         })),
       ),
-    [catalogoCompleto, ppPorSku],
+    [catalogoCompleto, ppPorSku, internosPorSku],
   );
 
   const resultados = useMemo(() => {
@@ -274,6 +296,7 @@ function Pesquisa() {
 
         {resultados.map((r) => {
           const enderecosPP = ppPorSku.get(r.codigo) ?? [];
+          const internos = internosPorSku.get(r.codigo) ?? [];
           return (
           <li key={r.codigo} className="rounded-xl border border-border bg-card p-3">
               <div className="flex items-center justify-between gap-2">
@@ -320,6 +343,29 @@ function Pesquisa() {
                 >
                   {(r.estoque ?? 0) > 0 ? "em estoque · sem endereço" : "sem estoque · sem endereço"}
                 </p>
+              )}
+
+              {!!internos.length && (
+                <>
+                  <p className="mt-2 text-[10px] font-bold text-muted-foreground uppercase">
+                    Endereçamento interno — Linha de Separação
+                  </p>
+                  <ul className="mt-1 space-y-1">
+                    {internos.map(({ layout, sub }) => (
+                      <li key={`${layout.id}-${sub}`}>
+                        <button
+                          onClick={() =>
+                            navigate({ to: "/layout-interno", search: { pos: layout.posicaoId } })
+                          }
+                          className="flex w-full items-center gap-1 rounded-md border border-border px-2 py-1.5 text-left text-[11px] font-medium hover:bg-accent"
+                        >
+                          <Grid3X3 className="size-3 shrink-0" />
+                          <span className="min-w-0 flex-1 truncate">{subendereco(layout, sub)}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
               )}
 
               <p className="mt-2 text-[10px] font-bold text-muted-foreground uppercase">
