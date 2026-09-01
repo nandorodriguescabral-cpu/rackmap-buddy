@@ -394,8 +394,28 @@ function Pesquisa() {
         {resultados.map((r) => {
           const enderecosPP = ppPorSku.get(r.codigo) ?? [];
           const internos = internosPorSku.get(r.codigo) ?? [];
+          const img = imagens[r.codigo];
+          const alocacoes = sgi.get(r.codigo) ?? [];
           return (
           <li key={r.codigo} className="rounded-xl border border-border bg-card p-3">
+              <div className="flex gap-3">
+                <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
+                  {img?.urlImagem ? (
+                    <img
+                      src={img.urlImagem}
+                      alt={`Foto do produto ${r.codigo}`}
+                      loading="lazy"
+                      decoding="async"
+                      className="size-full object-contain"
+                      onError={(e) => {
+                        e.currentTarget.style.display = "none";
+                      }}
+                    />
+                  ) : (
+                    <ImageOff className="size-5 text-muted-foreground" aria-hidden />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5">
                   <SeloMarca info={selos[r.codigo]} />
@@ -418,6 +438,61 @@ function Pesquisa() {
                   ? r.descricao || "Produto sem descrição"
                   : "SKU não encontrado na Base Geral"}
               </p>
+              {admin && (
+                <div className="mt-1 flex flex-wrap gap-2 text-[10px]">
+                  <button
+                    onClick={() => void trocarImagem(r.codigo)}
+                    className="rounded-md border border-border px-2 py-0.5 font-semibold hover:bg-accent"
+                  >
+                    {img?.urlImagem ? "Trocar/remover imagem" : "Definir imagem"}
+                  </button>
+                  <button
+                    disabled={buscandoImg}
+                    onClick={() => void forcarBusca(r.codigo, r.descricao)}
+                    className="flex items-center gap-1 rounded-md border border-border px-2 py-0.5 font-semibold hover:bg-accent disabled:opacity-50"
+                  >
+                    <RefreshCw className="size-3" /> Nova busca
+                  </button>
+                  {img?.urlPagina && (
+                    <a
+                      href={img.urlPagina}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="rounded-md border border-border px-2 py-0.5 font-semibold hover:bg-accent"
+                    >
+                      Ver fonte {img.fonte ? `(${img.fonte})` : ""}
+                    </a>
+                  )}
+                </div>
+              )}
+                </div>
+              </div>
+
+              {!!alocacoes.length && (
+                <>
+                  <p className="mt-2 text-[10px] font-bold text-muted-foreground uppercase">
+                    SGI / VD+ (somente leitura)
+                  </p>
+                  <ul className="mt-1 space-y-1">
+                    {alocacoes.map((a) => (
+                      <li
+                        key={`${a.sku}-${a.endereco}`}
+                        className="flex items-center gap-1 rounded-md border border-dashed border-border px-2 py-1.5 text-[11px]"
+                      >
+                        <MapPin className="size-3 shrink-0" />
+                        <span className="min-w-0 flex-1 truncate">
+                          {a.endereco || [a.rua, a.rack, a.nivel, a.posicao].filter(Boolean).join("-")}
+                          {a.situacao ? ` · ${a.situacao}` : ""}
+                        </span>
+                        {a.quantidade != null && (
+                          <span className="shrink-0 font-semibold">{a.quantidade}</span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+
 
               <p className="mt-2 text-[10px] font-bold text-muted-foreground uppercase">
                 Endereçamento — Linha de Separação
