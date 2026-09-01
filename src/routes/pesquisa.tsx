@@ -47,6 +47,7 @@ function Pesquisa() {
   const [marca, setMarca] = useState<string>("todas");
 
   const [pp, setPp] = useState<PosicaoPP[]>([]);
+  const [layouts, setLayouts] = useState<LayoutInterno[]>([]);
 
   useEffect(() => {
     if (!pronto) void carregar();
@@ -56,6 +57,25 @@ function Pesquisa() {
   useEffect(() => {
     void carregarPortaPalete().then(setPp);
   }, []);
+
+  // Layouts internos (subdivisões da Linha de Separação) entram na pesquisa.
+  useEffect(() => {
+    void listarLayouts()
+      .then(setLayouts)
+      .catch(() => setLayouts([]));
+  }, []);
+
+  /** Subendereços internos por SKU: Rua → Rack → Linha → Coluna → interno. */
+  const internosPorSku = useMemo(() => {
+    const m = new Map<string, { layout: LayoutInterno; sub: string }[]>();
+    for (const l of layouts)
+      for (const s of l.subposicoes) {
+        const arr = m.get(s.sku) ?? [];
+        arr.push({ layout: l, sub: s.id });
+        m.set(s.sku, arr);
+      }
+    return m;
+  }, [layouts]);
 
   /** Todos os endereços do Porta-Palete por SKU (a duplicidade é permitida). */
   const ppPorSku = useMemo(() => {
