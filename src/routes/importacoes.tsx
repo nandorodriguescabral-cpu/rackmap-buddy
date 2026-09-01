@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Database, FileSpreadsheet, Layers, Map as MapIcon, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
+import { SgiSync } from "@/components/SgiSync";
+
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -468,7 +470,10 @@ function Importacoes() {
         </section>
       )}
 
+      <SgiSync />
+
       <section className="mt-6">
+
         <h3 className="text-[11px] font-semibold text-muted-foreground uppercase">
           Importações recentes (histórico — não alimenta o sistema)
         </h3>
