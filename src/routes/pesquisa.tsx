@@ -219,7 +219,68 @@ function Pesquisa() {
         ? filtrado
         : filtrado.filter((r) => (selos[r.codigo]?.selo ?? SELO_DESCONHECIDO) === marca);
     return porMarca.slice(0, 300);
-  }, [termo, indice, catalogoCompleto, filtro, marca, selos]);
+  }, [consulta, indice, catalogoCompleto, filtro, marca, selos]);
+
+  /**
+   * Descoberta de imagens em SEGUNDO PLANO, só para os primeiros resultados
+   * visíveis e apenas quando o SKU ainda não tem registro no cache. Falha em
+   * silêncio: a pesquisa nunca depende de fonte externa.
+   */
+  useEffect(() => {
+    const alvos = resultados
+      .slice(0, 8)
+      .filter((r) => r.naBaseGeral && r.descricao && !imagens[r.codigo])
+      .map((r) => ({
+        codigo: r.codigo,
+        descricao: r.descricao,
+        marca: selos[r.codigo]?.nome ?? "",
+      }));
+    if (!alvos.length) return;
+    let cancelado = false;
+    const t = setTimeout(() => {
+      void buscarImagens({
+        data: { itens: alvos.map((a) => ({ sku: a.codigo, descricao: a.descricao, marca: a.marca })) },
+      })
+        .then(async () => {
+          if (!cancelado) setImagens(await carregarImagens());
+        })
+        .catch(() => undefined);
+    }, 700);
+    return () => {
+      cancelado = true;
+      clearTimeout(t);
+    };
+  }, [resultados, imagens, selos, buscarImagens]);
+
+  const forcarBusca = async (sku: string, descricao: string) => {
+    setBuscandoImg(true);
+    try {
+      await buscarImagens({
+        data: { itens: [{ sku, descricao, marca: selos[sku]?.nome ?? "" }] },
+      });
+      setImagens(await carregarImagens());
+      toast.success("Busca de imagem concluída");
+    } catch {
+      toast.error("Não consegui consultar a fonte externa agora");
+    } finally {
+      setBuscandoImg(false);
+    }
+  };
+
+  const trocarImagem = async (sku: string) => {
+    const url = window.prompt("URL da imagem do produto (deixe vazio para remover):", "");
+    if (url === null) return;
+    try {
+      if (url.trim()) await definirImagemManual(sku, url.trim());
+      else await removerImagem(sku);
+      setImagens(await carregarImagens());
+      toast.success("Imagem atualizada");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha ao atualizar a imagem");
+    }
+  };
+
+
 
 
 
