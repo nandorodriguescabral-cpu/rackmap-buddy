@@ -645,3 +645,53 @@ function Pesquisa() {
 
   );
 }
+
+/** Agrupa os espaços de Caixas Fechadas por endereço (RACK1-4A — 4 cxs). */
+function agruparPorEndereco(espacos: EspacoCaixa[]) {
+  const mapa = new Map<string, EspacoCaixa[]>();
+  for (const e of espacos) {
+    const arr = mapa.get(e.endereco) ?? [];
+    arr.push(e);
+    mapa.set(e.endereco, arr);
+  }
+  const peso = { vencido: 0, critico: 1, atencao: 2, ok: 3 } as const;
+  return [...mapa.entries()]
+    .map(([endereco, lista]) => {
+      const ordenada = [...lista].sort((a, b) => a.slot - b.slot);
+      const estados = ordenada
+        .map((e) => estadoValidade(e.validade))
+        .filter((s): s is NonNullable<ReturnType<typeof estadoValidade>> => !!s)
+        .sort((a, b) => peso[a] - peso[b]);
+      return {
+        endereco,
+        espacos: ordenada,
+        pior: estados[0] ?? null,
+        validades: [...new Set(ordenada.map((e) => rotuloValidade(e.validade)).filter(Boolean))],
+      };
+    })
+    .sort((a, b) => a.endereco.localeCompare(b.endereco, "pt-BR", { numeric: true }));
+}
+
+/** Reduz uma foto da galeria para um data URL leve, guardado no cache do SKU. */
+function reduzirImagem(arquivo: File, lado = 480): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const leitor = new FileReader();
+    leitor.onerror = () => reject(new Error("Não consegui ler o arquivo"));
+    leitor.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Arquivo de imagem inválido"));
+      img.onload = () => {
+        const escala = Math.min(1, lado / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * escala);
+        canvas.height = Math.round(img.height * escala);
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return reject(new Error("Navegador não suporta redimensionar imagens"));
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.72));
+      };
+      img.src = String(leitor.result);
+    };
+    leitor.readAsDataURL(arquivo);
+  });
+}
