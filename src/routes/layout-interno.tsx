@@ -21,7 +21,6 @@ import { extrairSku } from "@/lib/sku";
 import { somErro, somSucesso } from "@/lib/sons";
 import { cn } from "@/lib/utils";
 import {
-  ajustarCaixas,
   criarLayout,
   excluirLayout,
   gravarSub,
@@ -693,24 +692,9 @@ function Editor({
                 )}
               </button>
               {sub && (
-                <div className="mt-1 flex items-center justify-between gap-1">
+                <div className="mt-1 flex items-center justify-end">
                   <button
-                    onClick={() => persistir(ajustarCaixas(layout, r, -1))}
-                    className="rounded border border-border px-1 text-[10px]"
-                    aria-label={`Diminuir caixas de ${r}`}
-                  >
-                    <Minus className="size-3" />
-                  </button>
-                  <span className="text-[10px] font-bold">{sub.caixas} cx</span>
-                  <button
-                    onClick={() => persistir(ajustarCaixas(layout, r, 1))}
-                    className="rounded border border-border px-1 text-[10px]"
-                    aria-label={`Aumentar caixas de ${r}`}
-                  >
-                    <Plus className="size-3" />
-                  </button>
-                  <button
-                    onClick={() => persistir(limparSub(layout, r))}
+                    onClick={() => limpar(r, sub.sku)}
                     className="text-[9px] font-semibold text-destructive uppercase"
                   >
                     limpar
