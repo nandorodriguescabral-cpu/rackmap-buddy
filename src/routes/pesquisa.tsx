@@ -299,6 +299,19 @@ function Pesquisa() {
     }
   };
 
+  /** Envia uma foto da galeria/câmera: reduz, guarda no cache e reusa depois. */
+  const imagemDaGaleria = async (sku: string, arquivo: File) => {
+    try {
+      const dataUrl = await reduzirImagem(arquivo);
+      await definirImagemManual(sku, dataUrl);
+      setImagens(await carregarImagens());
+      toast.success("Imagem salva na galeria do produto");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não consegui usar essa imagem");
+    }
+  };
+
+
 
 
 
