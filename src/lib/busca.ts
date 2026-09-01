@@ -118,7 +118,7 @@ export type ItemIndexado = {
   extra?: string;
 };
 
-type Entrada = { codigo: string; tokens: string[] };
+type Entrada = { codigo: string; tokens: string[]; texto: string; desc: string };
 export type IndiceBusca = { entradas: Entrada[]; porCodigo: Map<string, Entrada> };
 
 /** Constrói o índice uma única vez por base carregada (rápido, local). */
@@ -126,14 +126,16 @@ export function criarIndice(itens: ItemIndexado[]): IndiceBusca {
   const entradas: Entrada[] = [];
   const porCodigo = new Map<string, Entrada>();
   for (const it of itens) {
+    const desc = normalizarTexto(it.descricao);
     const texto = normalizarTexto(`${it.descricao} ${it.extra ?? ""}`);
     const tokens = texto ? [...new Set(texto.split(" ").filter(Boolean))] : [];
-    const e: Entrada = { codigo: it.codigo, tokens };
+    const e: Entrada = { codigo: it.codigo, tokens, texto, desc };
     entradas.push(e);
     porCodigo.set(it.codigo, e);
   }
   return { entradas, porCodigo };
 }
+
 
 /** Pontuação de um token da pesquisa contra um token do produto. */
 function pontuarToken(consulta: string, alvo: string): number {
