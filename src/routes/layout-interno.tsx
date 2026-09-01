@@ -87,7 +87,7 @@ function Pagina() {
 
   const descPorSku = useMemo(() => {
     const m = new Map<string, string>();
-    for (const p of produtos) if (p.descricao) m.set(p.codigo, p.descricao);
+    for (const p of produtos) m.set(p.codigo, p.descricao);
     for (const x of materiais) m.set(x.sku, x.descricao);
     return m;
   }, [produtos, materiais]);
