@@ -187,11 +187,10 @@ export const gravarEspacosCaixas = createServerFn({ method: "POST" })
     const alteracoes = data.alteracoes.filter((a) => a.sheetRow >= 2);
     if (!alteracoes.length) return { gravados: 0 };
 
+    // A coluna B (Descrição) é uma FÓRMULA protegida na planilha: nunca é escrita.
     const dados = alteracoes.flatMap((a) => [
-      {
-        range: `${ABA}!A${a.sheetRow}:C${a.sheetRow}`,
-        values: [[a.sku, a.descricao, isoParaSerial(a.validade)]],
-      },
+      { range: `${ABA}!A${a.sheetRow}`, values: [[a.sku]] },
+      { range: `${ABA}!C${a.sheetRow}`, values: [[isoParaSerial(a.validade)]] },
       {
         range: `${ABA}!E${a.sheetRow}:F${a.sheetRow}`,
         values: [[a.status, a.responsavel]],
