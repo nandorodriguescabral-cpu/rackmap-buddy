@@ -296,6 +296,7 @@ function Pesquisa() {
 
         {resultados.map((r) => {
           const enderecosPP = ppPorSku.get(r.codigo) ?? [];
+          const internos = internosPorSku.get(r.codigo) ?? [];
           return (
           <li key={r.codigo} className="rounded-xl border border-border bg-card p-3">
               <div className="flex items-center justify-between gap-2">
@@ -342,6 +343,29 @@ function Pesquisa() {
                 >
                   {(r.estoque ?? 0) > 0 ? "em estoque · sem endereço" : "sem estoque · sem endereço"}
                 </p>
+              )}
+
+              {!!internos.length && (
+                <>
+                  <p className="mt-2 text-[10px] font-bold text-muted-foreground uppercase">
+                    Endereçamento interno — Linha de Separação
+                  </p>
+                  <ul className="mt-1 space-y-1">
+                    {internos.map(({ layout, sub }) => (
+                      <li key={`${layout.id}-${sub}`}>
+                        <button
+                          onClick={() =>
+                            navigate({ to: "/layout-interno", search: { pos: layout.posicaoId } })
+                          }
+                          className="flex w-full items-center gap-1 rounded-md border border-border px-2 py-1.5 text-left text-[11px] font-medium hover:bg-accent"
+                        >
+                          <Grid3X3 className="size-3 shrink-0" />
+                          <span className="min-w-0 flex-1 truncate">{subendereco(layout, sub)}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
               )}
 
               <p className="mt-2 text-[10px] font-bold text-muted-foreground uppercase">
