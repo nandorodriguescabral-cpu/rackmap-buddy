@@ -181,22 +181,27 @@ function Pesquisa() {
           codigo: r.codigo,
           descricao: r.descricao,
           extra: [
+            selos[r.codigo]?.nome ?? "",
             r.posicao ? enderecoCompleto(r.posicao) : "",
             ...(ppPorSku.get(r.codigo) ?? []).map((e) => rotuloEndereco(e.pos, e.pos.label)),
             ...(internosPorSku.get(r.codigo) ?? []).map((e) => subendereco(e.layout, e.sub)),
+            ...(sgi.get(r.codigo) ?? []).map((a) =>
+              [a.endereco, a.rua, a.rack, a.nivel, a.posicao, a.situacao].filter(Boolean).join(" "),
+            ),
           ].join(" "),
         })),
       ),
-    [catalogoCompleto, ppPorSku, internosPorSku],
+    [catalogoCompleto, ppPorSku, internosPorSku, sgi, selos],
   );
 
   const resultados = useMemo(() => {
     const porCodigo = new Map(catalogoCompleto.map((r) => [r.codigo, r]));
-    const base = termo.trim()
-      ? buscar(indice, termo, 300)
+    const base = consulta.trim()
+      ? buscar(indice, consulta, 300)
           .map((a) => porCodigo.get(a.codigo))
           .filter((r): r is (typeof catalogoCompleto)[number] => !!r)
       : catalogoCompleto;
+
 
     const filtrado =
       filtro === "todos"
