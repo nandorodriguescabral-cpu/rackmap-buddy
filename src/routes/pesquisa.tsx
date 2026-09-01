@@ -131,7 +131,7 @@ function Pesquisa() {
 
   const catalogoCompleto = useMemo(() => {
     const conhecidos = new Set(catalogo.map((r) => r.codigo));
-    const somentePP = [...ppPorSku.keys()]
+    const extras = [...new Set([...ppPorSku.keys(), ...internosPorSku.keys()])]
       .filter((sku) => !conhecidos.has(sku))
       .map((sku) => ({
         codigo: sku,
@@ -140,8 +140,8 @@ function Pesquisa() {
         posicao: posicoes.find((p) => p.codigo === sku) ?? null,
         naBaseGeral: false,
       }));
-    return [...catalogo, ...somentePP];
-  }, [catalogo, ppPorSku, posicoes]);
+    return [...catalogo, ...extras];
+  }, [catalogo, ppPorSku, internosPorSku, posicoes]);
 
   const indice = useMemo(
     () =>
@@ -152,10 +152,11 @@ function Pesquisa() {
           extra: [
             r.posicao ? enderecoCompleto(r.posicao) : "",
             ...(ppPorSku.get(r.codigo) ?? []).map((e) => rotuloEndereco(e.pos, e.pos.label)),
+            ...(internosPorSku.get(r.codigo) ?? []).map((e) => subendereco(e.layout, e.sub)),
           ].join(" "),
         })),
       ),
-    [catalogoCompleto, ppPorSku],
+    [catalogoCompleto, ppPorSku, internosPorSku],
   );
 
   const resultados = useMemo(() => {
