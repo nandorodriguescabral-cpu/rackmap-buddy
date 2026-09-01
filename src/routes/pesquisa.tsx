@@ -54,16 +54,28 @@ function Pesquisa() {
   const { q } = Route.useSearch();
   const navigate = useNavigate();
   const { pronto, carregar, produtos, posicoes, materiais, marcas, selos } = useApp();
+  const admin = useAuth((s) => s.admin);
+  const buscarImagens = useServerFn(descobrirImagens);
   const [termo, setTermo] = useState(q ?? "");
+  const [consulta, setConsulta] = useState(q ?? "");
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [marca, setMarca] = useState<string>("todas");
 
   const [pp, setPp] = useState<PosicaoPP[]>([]);
   const [layouts, setLayouts] = useState<LayoutInterno[]>([]);
+  const [imagens, setImagens] = useState<Record<string, ImagemProduto>>({});
+  const [sgi, setSgi] = useState<Map<string, AlocacaoSgi[]>>(new Map());
+  const [buscandoImg, setBuscandoImg] = useState(false);
 
   useEffect(() => {
     if (!pronto) void carregar();
   }, [pronto, carregar]);
+
+  // debounce: a pesquisa é local, mas evita reindexar a cada tecla
+  useEffect(() => {
+    const t = setTimeout(() => setConsulta(termo), 180);
+    return () => clearTimeout(t);
+  }, [termo]);
 
   // Porta-Palete sempre lido do banco/cache atual — nunca de dados de tela.
   useEffect(() => {
@@ -76,6 +88,13 @@ function Pesquisa() {
       .then(setLayouts)
       .catch(() => setLayouts([]));
   }, []);
+
+  // Cache de imagens e dados recebidos do SGI (ambos opcionais e tolerantes a falha).
+  useEffect(() => {
+    void carregarImagens().then(setImagens).catch(() => setImagens({}));
+    void alocacoesPorSku().then(setSgi).catch(() => setSgi(new Map()));
+  }, []);
+
 
   /** Subendereços internos por SKU: Rua → Rack → Linha → Coluna → interno. */
   const internosPorSku = useMemo(() => {
