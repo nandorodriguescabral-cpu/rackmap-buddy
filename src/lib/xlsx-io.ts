@@ -91,12 +91,14 @@ export function parseWorkbook(buffer: ArrayBuffer, fileName: string): BaseData {
       sheetRow: r + 1,
       codigo,
     });
-    if (codigo) {
+    // a célula pode trazer 2 SKUs separados por ";" — cada um vira um produto
+    for (const sku of skusDaPosicao(codigo)) {
       const descricao = iDesc >= 0 ? clean(row[iDesc]) : "";
-      const existente = produtosMap.get(codigo);
-      if (!existente) produtosMap.set(codigo, { codigo, descricao, posicaoId: id });
+      const existente = produtosMap.get(sku);
+      if (!existente) produtosMap.set(sku, { codigo: sku, descricao, posicaoId: id });
       else if (!existente.descricao && descricao) existente.descricao = descricao;
     }
+
   }
 
   return {
