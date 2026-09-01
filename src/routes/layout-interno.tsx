@@ -517,7 +517,11 @@ function Editor({
     );
   };
 
-  /** Bipagem: só processa quando a sequência para de crescer (280 ms). */
+  /**
+   * Bipagem — MESMAS REGRAS DA LINHA DE SEPARAÇÃO: extração dos 5 dígitos,
+   * validação na Base Geral, som, histórico e avanço automático.
+   * Não existe quantidade de caixas aqui (caixas = Porta-Palete).
+   */
   const gravar = (bruto: string) => {
     if (timer.current) clearTimeout(timer.current);
     if (!subAtiva) return;
@@ -525,16 +529,45 @@ function Editor({
     if (!sku) {
       somErro();
       setValor("");
-      toast.error("Código inválido");
+      toast.error("✕ Código inválido");
       return;
     }
+    if (!descPorSku.has(sku)) {
+      somErro();
+      setValor("");
+      toast.error(`✕ SKU ${sku} não encontrado na Base Geral`);
+      return;
+    }
+    const anterior = layout.subposicoes.find((s) => s.id === subAtiva);
+    const outro = layout.subposicoes.find((s) => s.id !== subAtiva && s.sku === sku);
     persistir(gravarSub(layout, subAtiva, sku));
+    registrarAuditoria({
+      tipo: "enderecamento",
+      acao: "ENDEREÇAMENTO INTERNO",
+      sku,
+      de: anterior ? `${subendereco(layout, subAtiva)} · ${anterior.sku}` : null,
+      para: subendereco(layout, subAtiva),
+    });
     somSucesso();
     setValor("");
+    if (outro) toast.warning(`⚠ SKU ${sku} também está em ${subendereco(layout, outro.id)}`);
+    else toast.success(`✓ SKU ${sku} em ${subendereco(layout, subAtiva)}`, { duration: 1200 });
     // avanço automático: próxima subposição livre da grade
     const i = rotulos.indexOf(subAtiva);
     const proxima = rotulos.slice(i + 1).find((r) => !layout.subposicoes.some((s) => s.id === r));
     setSubAtiva(proxima ?? null);
+  };
+
+  /** Limpa o subendereço (mesma regra de remoção da Linha de Separação). */
+  const limpar = (sub: string, sku: string) => {
+    persistir(limparSub(layout, sub));
+    registrarAuditoria({
+      tipo: "remocao",
+      acao: "SUBENDEREÇO LIMPO",
+      sku,
+      de: subendereco(layout, sub),
+    });
+    toast.success(`Subendereço ${sub} liberado`);
   };
 
   const digitar = (v: string) => {
