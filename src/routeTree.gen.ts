@@ -22,6 +22,7 @@ import { Route as MarcasRouteImport } from './routes/marcas'
 import { Route as PesquisaRouteImport } from './routes/pesquisa'
 import { Route as PortaPaleteRouteImport } from './routes/porta-palete'
 import { Route as UsuariosRouteImport } from './routes/usuarios'
+import { Route as ApiPublicSgiSyncRouteImport } from './routes/api/public/sgi-sync'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -88,6 +89,11 @@ const UsuariosRoute = UsuariosRouteImport.update({
   path: '/usuarios',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicSgiSyncRoute = ApiPublicSgiSyncRouteImport.update({
+  id: '/api/public/sgi-sync',
+  path: '/api/public/sgi-sync',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -103,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/pesquisa': typeof PesquisaRoute
   '/porta-palete': typeof PortaPaleteRoute
   '/usuarios': typeof UsuariosRoute
+  '/api/public/sgi-sync': typeof ApiPublicSgiSyncRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -118,6 +125,7 @@ export interface FileRoutesByTo {
   '/pesquisa': typeof PesquisaRoute
   '/porta-palete': typeof PortaPaleteRoute
   '/usuarios': typeof UsuariosRoute
+  '/api/public/sgi-sync': typeof ApiPublicSgiSyncRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -134,6 +142,7 @@ export interface FileRoutesById {
   '/pesquisa': typeof PesquisaRoute
   '/porta-palete': typeof PortaPaleteRoute
   '/usuarios': typeof UsuariosRoute
+  '/api/public/sgi-sync': typeof ApiPublicSgiSyncRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -151,6 +160,7 @@ export interface FileRouteTypes {
     | '/pesquisa'
     | '/porta-palete'
     | '/usuarios'
+    | '/api/public/sgi-sync'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/pesquisa'
     | '/porta-palete'
     | '/usuarios'
+    | '/api/public/sgi-sync'
   id:
     | '__root__'
     | '/'
@@ -181,6 +192,7 @@ export interface FileRouteTypes {
     | '/pesquisa'
     | '/porta-palete'
     | '/usuarios'
+    | '/api/public/sgi-sync'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -197,6 +209,7 @@ export interface RootRouteChildren {
   PesquisaRoute: typeof PesquisaRoute
   PortaPaleteRoute: typeof PortaPaleteRoute
   UsuariosRoute: typeof UsuariosRoute
+  ApiPublicSgiSyncRoute: typeof ApiPublicSgiSyncRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -292,6 +305,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UsuariosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/sgi-sync': {
+      id: '/api/public/sgi-sync'
+      path: '/api/public/sgi-sync'
+      fullPath: '/api/public/sgi-sync'
+      preLoaderRoute: typeof ApiPublicSgiSyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -309,6 +329,7 @@ const rootRouteChildren: RootRouteChildren = {
   PesquisaRoute: PesquisaRoute,
   PortaPaleteRoute: PortaPaleteRoute,
   UsuariosRoute: UsuariosRoute,
+  ApiPublicSgiSyncRoute: ApiPublicSgiSyncRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
