@@ -299,6 +299,19 @@ function Pesquisa() {
     }
   };
 
+  /** Envia uma foto da galeria/câmera: reduz, guarda no cache e reusa depois. */
+  const imagemDaGaleria = async (sku: string, arquivo: File) => {
+    try {
+      const dataUrl = await reduzirImagem(arquivo);
+      await definirImagemManual(sku, dataUrl);
+      setImagens(await carregarImagens());
+      toast.success("Imagem salva na galeria do produto");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não consegui usar essa imagem");
+    }
+  };
+
+
 
 
 
@@ -466,6 +479,20 @@ function Pesquisa() {
                   >
                     {img?.urlImagem ? "Trocar/remover imagem" : "Definir imagem"}
                   </button>
+                  <label className="cursor-pointer rounded-md border border-border px-2 py-0.5 font-semibold hover:bg-accent">
+                    Enviar da galeria
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(ev) => {
+                        const f = ev.target.files?.[0];
+                        ev.target.value = "";
+                        if (f) void imagemDaGaleria(r.codigo, f);
+                      }}
+                    />
+                  </label>
+
                   <button
                     disabled={buscandoImg}
                     onClick={() => void forcarBusca(r.codigo, r.descricao)}
@@ -588,28 +615,31 @@ function Pesquisa() {
                     Caixas Fechadas — validade
                   </p>
                   <ul className="mt-1 space-y-1">
-                    {espacosCaixas.map((e) => (
-                      <li key={e.sheetRow}>
+                    {agruparPorEndereco(espacosCaixas).map((g) => (
+                      <li key={g.endereco}>
                         <button
                           onClick={() =>
-                            navigate({ to: "/caixas-fechadas", search: { endereco: e.endereco } })
+                            navigate({ to: "/caixas-fechadas", search: { endereco: g.endereco } })
                           }
                           className="flex w-full items-center gap-1 rounded-md border border-border px-2 py-1.5 text-left text-[11px] font-medium hover:bg-accent"
                         >
                           <Boxes className="size-3 shrink-0" />
                           <span className="min-w-0 flex-1 truncate">
-                            {e.endereco} • espaço {e.slot}
+                            {g.endereco} — {g.espacos.length} cx
+                            <span className="ml-1 text-muted-foreground">
+                              (espaço{g.espacos.length > 1 ? "s" : ""}{" "}
+                              {g.espacos.map((e) => e.slot).join(", ")})
+                            </span>
                           </span>
                           <span
                             className={cn(
                               "shrink-0 font-semibold",
-                              estadoValidade(e.validade) === "vencido" ||
-                                estadoValidade(e.validade) === "critico"
+                              g.pior === "vencido" || g.pior === "critico"
                                 ? "text-destructive"
                                 : "text-primary",
                             )}
                           >
-                            {rotuloValidade(e.validade) || "sem validade"}
+                            {g.validades.join(" · ") || "sem validade"}
                           </span>
                         </button>
                       </li>
@@ -617,6 +647,7 @@ function Pesquisa() {
                   </ul>
                 </>
               )}
+
           </li>
           );
         })}
@@ -627,4 +658,54 @@ function Pesquisa() {
     </AppShell>
 
   );
+}
+
+/** Agrupa os espaços de Caixas Fechadas por endereço (RACK1-4A — 4 cxs). */
+function agruparPorEndereco(espacos: EspacoCaixa[]) {
+  const mapa = new Map<string, EspacoCaixa[]>();
+  for (const e of espacos) {
+    const arr = mapa.get(e.endereco) ?? [];
+    arr.push(e);
+    mapa.set(e.endereco, arr);
+  }
+  const peso = { vencido: 0, critico: 1, atencao: 2, ok: 3 } as const;
+  return [...mapa.entries()]
+    .map(([endereco, lista]) => {
+      const ordenada = [...lista].sort((a, b) => a.slot - b.slot);
+      const estados = ordenada
+        .map((e) => estadoValidade(e.validade))
+        .filter((s): s is NonNullable<ReturnType<typeof estadoValidade>> => !!s)
+        .sort((a, b) => peso[a] - peso[b]);
+      return {
+        endereco,
+        espacos: ordenada,
+        pior: estados[0] ?? null,
+        validades: [...new Set(ordenada.map((e) => rotuloValidade(e.validade)).filter(Boolean))],
+      };
+    })
+    .sort((a, b) => a.endereco.localeCompare(b.endereco, "pt-BR", { numeric: true }));
+}
+
+/** Reduz uma foto da galeria para um data URL leve, guardado no cache do SKU. */
+function reduzirImagem(arquivo: File, lado = 480): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const leitor = new FileReader();
+    leitor.onerror = () => reject(new Error("Não consegui ler o arquivo"));
+    leitor.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Arquivo de imagem inválido"));
+      img.onload = () => {
+        const escala = Math.min(1, lado / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * escala);
+        canvas.height = Math.round(img.height * escala);
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return reject(new Error("Navegador não suporta redimensionar imagens"));
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.72));
+      };
+      img.src = String(leitor.result);
+    };
+    leitor.readAsDataURL(arquivo);
+  });
 }

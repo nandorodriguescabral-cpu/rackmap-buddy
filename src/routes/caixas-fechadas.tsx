@@ -22,7 +22,6 @@ import { extrairSku } from "@/lib/sku";
 import { SeloMarca } from "@/components/SeloMarca";
 import { liberarAudio, somAtencao, somErro, somSucesso } from "@/lib/sons";
 import { useApp } from "@/lib/store";
-import { useAuth } from "@/lib/auth";
 import {
   agruparCaixas,
   carregarCaixas,
@@ -82,7 +81,6 @@ function corEspaco(e: EspacoCaixa) {
 function CaixasFechadas() {
   const { endereco: enderecoBuscado } = Route.useSearch();
   const { pronto, carregar, materiais, produtos, config } = useApp();
-  const perfil = useAuth((s) => s.perfil);
   const [espacos, setEspacos] = useState<EspacoCaixa[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [sincronizando, setSincronizando] = useState(false);
@@ -370,7 +368,7 @@ function CaixasFechadas() {
           edicao={edicao}
           descricoes={descricoes}
           skuExiste={skuExiste}
-          responsavel={perfil?.nome || perfil?.email || ""}
+          responsavel="FERNANDO"
           onAplicar={aplicar}
           onFechar={() => setSelecionada(null)}
           onProxima={() => avancar(posSel.endereco)}
