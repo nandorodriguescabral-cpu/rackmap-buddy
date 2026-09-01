@@ -370,7 +370,7 @@ function CaixasFechadas() {
           edicao={edicao}
           descricoes={descricoes}
           skuExiste={skuExiste}
-          responsavel={perfil?.nome || perfil?.email || ""}
+          responsavel="FERNANDO"
           onAplicar={aplicar}
           onFechar={() => setSelecionada(null)}
           onProxima={() => avancar(posSel.endereco)}
