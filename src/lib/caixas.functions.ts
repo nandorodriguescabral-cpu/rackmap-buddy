@@ -188,19 +188,30 @@ export const gravarEspacosCaixas = createServerFn({ method: "POST" })
     if (!alteracoes.length) return { gravados: 0 };
 
     // A coluna B (Descrição) é uma FÓRMULA protegida na planilha: nunca é escrita.
-    const dados = alteracoes.flatMap((a) => [
+    // Código/status/responsável vão como texto puro (RAW) para preservar zeros à
+    // esquerda; a validade vai como data real (USER_ENTERED) para a planilha
+    // interpretar 01/MM/AAAA em vez de gravar o número de série.
+    const dadosRaw = alteracoes.flatMap((a) => [
       { range: `${ABA}!A${a.sheetRow}`, values: [[a.sku]] },
-      { range: `${ABA}!C${a.sheetRow}`, values: [[isoParaSerial(a.validade)]] },
       {
         range: `${ABA}!E${a.sheetRow}:F${a.sheetRow}`,
         values: [[a.status, a.responsavel]],
       },
     ]);
+    const dadosData = alteracoes.map((a) => ({
+      range: `${ABA}!C${a.sheetRow}`,
+      values: [[a.validade ? `01/${a.validade.slice(5, 7)}/${a.validade.slice(0, 4)}` : ""]],
+    }));
 
     await chamar(`/spreadsheets/${PLANILHA_ID}/values:batchUpdate`, {
       method: "POST",
-      body: JSON.stringify({ valueInputOption: "RAW", data: dados }),
+      body: JSON.stringify({ valueInputOption: "RAW", data: dadosRaw }),
     });
+    await chamar(`/spreadsheets/${PLANILHA_ID}/values:batchUpdate`, {
+      method: "POST",
+      body: JSON.stringify({ valueInputOption: "USER_ENTERED", data: dadosData }),
+    });
+
 
     const agora = new Date().toISOString();
     for (const a of alteracoes) {
