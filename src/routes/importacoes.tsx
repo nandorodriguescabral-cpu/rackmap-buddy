@@ -1,3 +1,4 @@
+import { skusDaPosicao } from "@/lib/sku";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Database, FileSpreadsheet, Layers, Map as MapIcon, Trash2, Upload } from "lucide-react";
@@ -129,7 +130,7 @@ function Importacoes() {
 
   const lerBase = async (file: File) => {
     try {
-      const skus = new Set(posicoes.filter((p) => p.codigo).map((p) => p.codigo!));
+      const skus = new Set(posicoes.flatMap((p) => skusDaPosicao(p.codigo)));
       setPrevia(analisarBaseGeral(await file.arrayBuffer(), file.name, materiais, skus));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Não consegui ler a planilha");
