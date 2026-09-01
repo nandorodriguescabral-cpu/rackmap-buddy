@@ -5,7 +5,7 @@ import { nomeArquivoExportado, patchWorkbook } from "./xlsx-io";
 import { K, baixarOriginal, puxarDaNuvem } from "./cloud";
 import { aoMudarFila, enfileirar, enviarFila, iniciarSync } from "./sync";
 import { supabase } from "@/integrations/supabase/client";
-import { extrairSku } from "./sku";
+import { extrairSku, skusDaPosicao, codigoArmazenado, rotuloCodigos, MAX_SKUS_POSICAO } from "./sku";
 import { carregarMateriais, type Material } from "./materiais";
 import { registrarAuditoria } from "./auditoria";
 import { confirmarEstrutura, type PreviaEstrutura } from "./estrutura";
@@ -312,9 +312,16 @@ export const useApp = create<State>((set, get) => ({
     if (!existe && !s.config.permitirCodigosNovos)
       return { ok: false, msg: "Código não encontrado na base." };
 
-    const anterior = s.posicoes.find((p) => p.codigo === codigo && p.id !== posId) ?? null;
+    // Uma posição aceita até 2 SKUs ("12345;67890"). O ";" é só separador.
+    const anterior =
+      s.posicoes.find((p) => p.id !== posId && skusDaPosicao(p.codigo).includes(codigo)) ?? null;
     const destinoAtual = s.posicoes.find((p) => p.id === posId);
-    if (destinoAtual?.codigo === codigo) return { ok: true, sku: codigo };
+    const skusDestino = skusDaPosicao(destinoAtual?.codigo);
+    if (skusDestino.includes(codigo))
+      return { ok: false, sku: codigo, msg: "Este SKU já está nesta posição." };
+    if (skusDestino.length >= MAX_SKUS_POSICAO)
+      return { ok: false, sku: codigo, msg: "Posição já possui 2 códigos." };
+
 
     // DUPLICIDADE: o SKU já possui endereço. Nada é alterado até a confirmação.
     if (anterior && !opcoes?.confirmarRealocacao)
@@ -328,16 +335,20 @@ export const useApp = create<State>((set, get) => ({
       };
 
 
+    // o novo SKU é ACRESCENTADO à posição (nunca substitui o que já existe)
+    const novoValor = codigoArmazenado([...skusDestino, codigo]);
     const novasPos = s.posicoes.map((p) => {
-      if (p.id === posId) return { ...p, codigo };
-      if (anterior && p.id === anterior.id) return { ...p, codigo: null };
+      if (p.id === posId) return { ...p, codigo: novoValor };
+      if (anterior && p.id === anterior.id)
+        return {
+          ...p,
+          codigo: codigoArmazenado(skusDaPosicao(p.codigo).filter((x) => x !== codigo)),
+        };
       return p;
     });
     const novasAlt: Alteracao[] = [...s.alteracoes];
-    // se a posição de destino estava ocupada por outro código, ele fica sem endereço
-    if (destinoAtual?.codigo && destinoAtual.codigo !== codigo)
-      novasAlt.push({ id: uid(), codigo: destinoAtual.codigo, de: posId, para: null, dataHora: agora() });
     novasAlt.push({ id: uid(), codigo, de: anterior?.id ?? null, para: posId, dataHora: agora() });
+
 
     const produtos = existe
       ? s.produtos.map((p) => (p.codigo === codigo ? { ...p, posicaoId: posId } : p))
@@ -355,14 +366,8 @@ export const useApp = create<State>((set, get) => ({
       de: anterior ? enderecoCompleto(anterior) : null,
       para: destinoNovo ? enderecoCompleto(destinoNovo) : posId,
     });
-    if (destinoAtual?.codigo && destinoAtual.codigo !== codigo)
-      registrarAuditoria({
-        tipo: "remocao",
-        acao: "SKU deslocado da posição",
-        sku: destinoAtual.codigo,
-        de: enderecoCompleto(destinoAtual),
-        para: null,
-      });
+
+
     // duplicidade: o SKU já estava endereçado -> realocação (com aviso de atenção)
     if (anterior)
       return {
@@ -455,7 +460,9 @@ export const useApp = create<State>((set, get) => ({
 
     const changes = s.posicoes
       .filter((p) => p.sheetRow > 0)
-      .map((p) => ({ sheetRow: p.sheetRow, codigo: p.codigo }));
+      // na planilha os dois SKUs saem juntos: "12345;67890"
+      .map((p) => ({ sheetRow: p.sheetRow, codigo: rotuloCodigos(p.codigo) || null }));
+
     const blob = await patchWorkbook(buf, s.base.sheetName, s.base.codigoColLetter, changes);
     const nome = nomeArquivoExportado(s.base.nomeArquivoOriginal);
     const versao: Versao = {
@@ -575,7 +582,9 @@ export function pesquisar(
   posicoes: Position[],
   materiais: Material[] = [],
 ): ResultadoPesquisa[] {
-  const porCodigo = new Map(posicoes.filter((p) => p.codigo).map((p) => [p.codigo!, p]));
+  const porCodigo = new Map<string, Position>();
+  for (const p of posicoes) for (const sku of skusDaPosicao(p.codigo)) porCodigo.set(sku, p);
+
   const mapa = new Map<string, ResultadoPesquisa>();
 
   for (const m of materiais)

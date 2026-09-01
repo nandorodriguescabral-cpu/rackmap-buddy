@@ -6,6 +6,7 @@ import type { OpcoesBipagem, Rack, ResultadoBipagem } from "@/lib/store";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { somAtencao, somErro, somSucesso } from "@/lib/sons";
+import { skusDaPosicao, rotuloCodigos, MAX_SKUS_POSICAO } from "@/lib/sku";
 import { registrarAuditoria } from "@/lib/auditoria";
 
 import { Button } from "@/components/ui/button";
@@ -179,8 +180,11 @@ function FragmentRow({
             id={pos.id}
             label={pos.label}
             codigo={pos.codigo}
-            descricao={pos.codigo ? (descPorSku.get(pos.codigo) ?? "") : ""}
-            naBaseGeral={!pos.codigo || descPorSku.has(pos.codigo)}
+            descricao={skusDaPosicao(pos.codigo)
+              .map((sku) => descPorSku.get(sku) ?? "")
+              .filter(Boolean)
+              .join(" • ")}
+            naBaseGeral={skusDaPosicao(pos.codigo).every((sku) => descPorSku.has(sku))}
             edicao={edicao}
             selecionada={posSelecionada === pos.id}
             destacada={destaque === pos.id}
@@ -233,8 +237,12 @@ function Celula({
 }) {
   const [valor, setValor] = useState("");
   const [erro, setErro] = useState(false);
+  // Uma posição aceita até 2 SKUs. O ";" é apenas o separador técnico.
+  const skus = skusDaPosicao(codigo);
+  const rotulo = rotuloCodigos(codigo);
+  const cheia = skus.length >= MAX_SKUS_POSICAO;
   const [dup, setDup] = useState<{ sku: string; de: string; para: string } | null>(null);
-  const selo = useApp((st) => (codigo ? st.selos[codigo] : undefined));
+  const selo = useApp((st) => (skus[0] ? st.selos[skus[0]] : undefined));
   const ref = useRef<HTMLInputElement>(null);
   const editando = edicao && selecionada;
 
@@ -381,9 +389,16 @@ function Celula({
           inputMode="numeric"
           pattern="\d*"
           maxLength={20}
-          placeholder={codigo ?? "-----"}
+          placeholder={
+            cheia ? `${rotulo} (cheia)` : skus.length === 1 ? `${skus[0]};…` : "-----"
+          }
           className="w-full bg-transparent text-center font-mono text-base font-bold tracking-widest text-foreground outline-none placeholder:text-muted-foreground/60"
         />
+        {skus.length > 0 && (
+          <p className="px-0.5 font-mono text-[10px] leading-tight font-semibold text-primary">
+            {skus.length === 1 ? `${skus[0]}; ← 2º código` : rotulo}
+          </p>
+        )}
         <div className="flex items-center justify-between px-0.5">
           <span className="text-[9px] text-muted-foreground">{label}</span>
           {codigo && (
@@ -456,7 +471,7 @@ function Celula({
         <>
           <p className="flex items-center gap-1 font-mono text-sm leading-tight font-bold tracking-wider">
             <SeloMarca info={selo} className="size-4 text-[9px]" />
-            {codigo}
+            {rotulo}
           </p>
           <p className="line-clamp-2 text-[10px] leading-tight text-muted-foreground">
             {descricao || (naBaseGeral ? "Produto" : "—")}

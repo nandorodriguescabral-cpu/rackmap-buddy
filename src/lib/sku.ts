@@ -47,3 +47,38 @@ export function extrairSku(entrada: string): string | null {
 
 /** true quando o texto já tem tamanho suficiente para virar um SKU. */
 export const pareceCodigoCompleto = (v: string) => v.replace(/\D/g, "").length >= 6;
+
+/* ------------------------------------------------------------------ *
+ * Duas posições no mesmo endereço — separador ";"
+ *
+ * Uma posição pode guardar até 2 SKUs no formato "12345;67890". Quando há
+ * apenas um, ele é gravado como "12345;" — o ";" é só um separador técnico
+ * que deixa a posição pronta para receber o segundo código; ele NUNCA conta
+ * como um segundo produto.
+ * ------------------------------------------------------------------ */
+
+export const SEPARADOR_SKU = ";";
+export const MAX_SKUS_POSICAO = 2;
+
+/** Lê o valor armazenado e devolve apenas os SKUs válidos (0, 1 ou 2). */
+export function skusDaPosicao(codigo: string | null | undefined): string[] {
+  if (!codigo) return [];
+  const skus: string[] = [];
+  for (const parte of String(codigo).split(SEPARADOR_SKU)) {
+    const s = normalizarSku(parte);
+    if (s && !skus.includes(s)) skus.push(s);
+  }
+  return skus.slice(0, MAX_SKUS_POSICAO);
+}
+
+/** Formato de armazenamento: "12345;" com 1 SKU, "12345;67890" com 2. */
+export function codigoArmazenado(skus: string[]): string | null {
+  const lista = skus.filter(Boolean).slice(0, MAX_SKUS_POSICAO);
+  if (!lista.length) return null;
+  return lista.length === 1 ? `${lista[0]}${SEPARADOR_SKU}` : lista.join(SEPARADOR_SKU);
+}
+
+/** Texto exibido/exportado: sem o separador solto no fim. */
+export function rotuloCodigos(codigo: string | null | undefined): string {
+  return skusDaPosicao(codigo).join(SEPARADOR_SKU);
+}

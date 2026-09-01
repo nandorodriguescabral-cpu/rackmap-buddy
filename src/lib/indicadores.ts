@@ -1,3 +1,4 @@
+import { skusDaPosicao } from "./sku";
 /**
  * Indicadores oficiais do VD ROCCO.
  *
@@ -65,7 +66,7 @@ export function indicadoresProdutos(
   extras: Iterable<string> = [],
 ): IndicadoresProdutos {
   const estoques = mapaEstoque(materiais);
-  const enderecadosSet = new Set(posicoes.filter((p) => p.codigo).map((p) => p.codigo!));
+  const enderecadosSet = new Set(posicoes.flatMap((p) => skusDaPosicao(p.codigo)));
   for (const sku of extras) if (sku) enderecadosSet.add(sku);
 
   // cadastro = Base Geral; se ela ainda não foi importada, cai para a base de endereçamento
