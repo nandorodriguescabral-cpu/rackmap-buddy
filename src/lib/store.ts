@@ -460,7 +460,9 @@ export const useApp = create<State>((set, get) => ({
 
     const changes = s.posicoes
       .filter((p) => p.sheetRow > 0)
-      .map((p) => ({ sheetRow: p.sheetRow, codigo: p.codigo }));
+      // na planilha os dois SKUs saem juntos: "12345;67890"
+      .map((p) => ({ sheetRow: p.sheetRow, codigo: rotuloCodigos(p.codigo) || null }));
+
     const blob = await patchWorkbook(buf, s.base.sheetName, s.base.codigoColLetter, changes);
     const nome = nomeArquivoExportado(s.base.nomeArquivoOriginal);
     const versao: Versao = {
