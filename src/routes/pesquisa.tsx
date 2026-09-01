@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Boxes, MapPin, Search } from "lucide-react";
+import { Boxes, Grid3X3, MapPin, Search } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { enderecoCompleto, pesquisar, useApp } from "@/lib/store";
@@ -9,6 +9,7 @@ import { SeloMarca } from "@/components/SeloMarca";
 import { SELO_DESCONHECIDO } from "@/lib/marcas";
 import { carregarPortaPalete, rotuloEndereco, type PosicaoPP } from "@/lib/portapalete";
 import { buscar, criarIndice } from "@/lib/busca";
+import { listarLayouts, subendereco, type LayoutInterno } from "@/lib/layout-interno";
 
 
 
