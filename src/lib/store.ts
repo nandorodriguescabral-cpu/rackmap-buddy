@@ -335,16 +335,20 @@ export const useApp = create<State>((set, get) => ({
       };
 
 
+    // o novo SKU é ACRESCENTADO à posição (nunca substitui o que já existe)
+    const novoValor = codigoArmazenado([...skusDestino, codigo]);
     const novasPos = s.posicoes.map((p) => {
-      if (p.id === posId) return { ...p, codigo };
-      if (anterior && p.id === anterior.id) return { ...p, codigo: null };
+      if (p.id === posId) return { ...p, codigo: novoValor };
+      if (anterior && p.id === anterior.id)
+        return {
+          ...p,
+          codigo: codigoArmazenado(skusDaPosicao(p.codigo).filter((x) => x !== codigo)),
+        };
       return p;
     });
     const novasAlt: Alteracao[] = [...s.alteracoes];
-    // se a posição de destino estava ocupada por outro código, ele fica sem endereço
-    if (destinoAtual?.codigo && destinoAtual.codigo !== codigo)
-      novasAlt.push({ id: uid(), codigo: destinoAtual.codigo, de: posId, para: null, dataHora: agora() });
     novasAlt.push({ id: uid(), codigo, de: anterior?.id ?? null, para: posId, dataHora: agora() });
+
 
     const produtos = existe
       ? s.produtos.map((p) => (p.codigo === codigo ? { ...p, posicaoId: posId } : p))
