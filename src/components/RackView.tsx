@@ -253,6 +253,9 @@ function Celula({
    * gravamos, tocamos o som e avançamos — sem toque na tela.
    */
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Toque longo (550 ms) abre o layout interno / subendereçamento da posição. */
+  const longo = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const abriuLongo = useRef(false);
 
   const gravar = (bruto: string, confirmarRealocacao = false) => {
     if (timer.current) clearTimeout(timer.current);
