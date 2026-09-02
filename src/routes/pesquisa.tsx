@@ -621,7 +621,10 @@ function Pesquisa() {
                       <li key={g.endereco}>
                         <button
                           onClick={() =>
-                            navigate({ to: "/caixas-fechadas", search: { endereco: g.endereco } })
+                            navigate({
+                              to: "/caixas-fechadas",
+                              search: { endereco: g.endereco, edicao: true },
+                            })
                           }
                           className="flex w-full items-center gap-1 rounded-md border border-border px-2 py-1.5 text-left text-[11px] font-medium hover:bg-accent"
                         >
