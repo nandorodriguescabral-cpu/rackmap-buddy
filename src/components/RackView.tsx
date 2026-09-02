@@ -202,6 +202,13 @@ function FragmentRow({
   );
 }
 
+/**
+ * Sessão de bipagem: só fica ativa quando o usuário toca no campo de SKU.
+ * Enquanto ativa, o avanço automático mantém o foco (fluxo rápido de bipagem).
+ * Um toque simples numa posição encerra a sessão e apenas seleciona.
+ */
+let bipando = false;
+
 function Celula({
   id,
   label,
@@ -247,11 +254,13 @@ function Celula({
   const editando = edicao && selecionada;
 
   useEffect(() => {
+    // Selecionar uma posição apenas destaca: nada de foco automático,
+    // teclado do celular ou rolagem da tela. O campo só recebe foco quando
+    // o usuário toca nele para bipar/digitar.
     if (editando) {
       setValor("");
       setErro(false);
-      ref.current?.focus();
-      ref.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+      if (bipando) requestAnimationFrame(() => ref.current?.focus());
     }
   }, [editando]);
 
@@ -385,7 +394,13 @@ function Celula({
               gravar(valor);
             }
           }}
-          onBlur={() => onSelecionar(null)}
+          onFocus={() => {
+            bipando = true;
+          }}
+          onBlur={() => {
+            bipando = false;
+            onSelecionar(null);
+          }}
           inputMode="numeric"
           pattern="\d*"
           maxLength={20}
@@ -442,6 +457,7 @@ function Celula({
           abriuLongo.current = false;
           return;
         }
+        bipando = false;
         onSelecionar(edicao ? id : selecionada ? null : id);
       }}
       onPointerDown={iniciarLongo}

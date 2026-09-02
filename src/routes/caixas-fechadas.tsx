@@ -40,11 +40,13 @@ import {
   type PosicaoCaixa,
 } from "@/lib/caixas";
 
-type Busca = { endereco?: string };
+type Busca = { endereco?: string; edicao?: boolean };
 
 export const Route = createFileRoute("/caixas-fechadas")({
-  validateSearch: (search: Record<string, unknown>): Busca =>
-    typeof search["endereco"] === "string" ? { endereco: search["endereco"] } : {},
+  validateSearch: (search: Record<string, unknown>): Busca => ({
+    ...(typeof search["endereco"] === "string" ? { endereco: search["endereco"] } : {}),
+    ...(search["edicao"] === true || search["edicao"] === "true" ? { edicao: true } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Caixas Fechadas — VD ROCCO" },
@@ -79,7 +81,7 @@ function corEspaco(e: EspacoCaixa) {
 }
 
 function CaixasFechadas() {
-  const { endereco: enderecoBuscado } = Route.useSearch();
+  const { endereco: enderecoBuscado, edicao: edicaoBuscada } = Route.useSearch();
   const { pronto, carregar, materiais, produtos, config } = useApp();
   const [espacos, setEspacos] = useState<EspacoCaixa[]>([]);
   const [carregando, setCarregando] = useState(true);
@@ -134,8 +136,12 @@ function CaixasFechadas() {
     const alvo = blocos.find((b) => b.posicoes.some((p) => p.endereco === enderecoBuscado));
     if (!alvo) return;
     setRackAtual(alvo.rack);
+    if (edicaoBuscada) setEdicao(true);
     setSelecionada(enderecoBuscado);
-  }, [enderecoBuscado, blocos]);
+    requestAnimationFrame(() =>
+      document.getElementById(`cx-${enderecoBuscado}`)?.scrollIntoView({ block: "center" }),
+    );
+  }, [enderecoBuscado, edicaoBuscada, blocos]);
 
   const aplicar = useCallback(
     (espaco: EspacoCaixa, mudanca: Partial<EspacoCaixa>, acao: string) => {
