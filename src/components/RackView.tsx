@@ -260,6 +260,7 @@ function Celula({
     if (editando) {
       setValor("");
       setErro(false);
+      if (bipando) requestAnimationFrame(() => ref.current?.focus());
     }
   }, [editando]);
 
@@ -393,7 +394,13 @@ function Celula({
               gravar(valor);
             }
           }}
-          onBlur={() => onSelecionar(null)}
+          onFocus={() => {
+            bipando = true;
+          }}
+          onBlur={() => {
+            bipando = false;
+            onSelecionar(null);
+          }}
           inputMode="numeric"
           pattern="\d*"
           maxLength={20}
@@ -450,6 +457,7 @@ function Celula({
           abriuLongo.current = false;
           return;
         }
+        bipando = false;
         onSelecionar(edicao ? id : selecionada ? null : id);
       }}
       onPointerDown={iniciarLongo}
