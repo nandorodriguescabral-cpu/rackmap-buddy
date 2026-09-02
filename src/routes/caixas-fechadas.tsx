@@ -40,11 +40,13 @@ import {
   type PosicaoCaixa,
 } from "@/lib/caixas";
 
-type Busca = { endereco?: string };
+type Busca = { endereco?: string; edicao?: boolean };
 
 export const Route = createFileRoute("/caixas-fechadas")({
-  validateSearch: (search: Record<string, unknown>): Busca =>
-    typeof search["endereco"] === "string" ? { endereco: search["endereco"] } : {},
+  validateSearch: (search: Record<string, unknown>): Busca => ({
+    ...(typeof search["endereco"] === "string" ? { endereco: search["endereco"] } : {}),
+    ...(search["edicao"] === true || search["edicao"] === "true" ? { edicao: true } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Caixas Fechadas — VD ROCCO" },
