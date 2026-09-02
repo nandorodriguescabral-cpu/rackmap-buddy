@@ -136,8 +136,12 @@ function CaixasFechadas() {
     const alvo = blocos.find((b) => b.posicoes.some((p) => p.endereco === enderecoBuscado));
     if (!alvo) return;
     setRackAtual(alvo.rack);
+    if (edicaoBuscada) setEdicao(true);
     setSelecionada(enderecoBuscado);
-  }, [enderecoBuscado, blocos]);
+    requestAnimationFrame(() =>
+      document.getElementById(`cx-${enderecoBuscado}`)?.scrollIntoView({ block: "center" }),
+    );
+  }, [enderecoBuscado, edicaoBuscada, blocos]);
 
   const aplicar = useCallback(
     (espaco: EspacoCaixa, mudanca: Partial<EspacoCaixa>, acao: string) => {
