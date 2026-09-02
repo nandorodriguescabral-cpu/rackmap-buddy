@@ -202,6 +202,13 @@ function FragmentRow({
   );
 }
 
+/**
+ * Sessão de bipagem: só fica ativa quando o usuário toca no campo de SKU.
+ * Enquanto ativa, o avanço automático mantém o foco (fluxo rápido de bipagem).
+ * Um toque simples numa posição encerra a sessão e apenas seleciona.
+ */
+let bipando = false;
+
 function Celula({
   id,
   label,
