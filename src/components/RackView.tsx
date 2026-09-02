@@ -247,11 +247,12 @@ function Celula({
   const editando = edicao && selecionada;
 
   useEffect(() => {
+    // Selecionar uma posição apenas destaca: nada de foco automático,
+    // teclado do celular ou rolagem da tela. O campo só recebe foco quando
+    // o usuário toca nele para bipar/digitar.
     if (editando) {
       setValor("");
       setErro(false);
-      ref.current?.focus();
-      ref.current?.scrollIntoView({ block: "center", behavior: "smooth" });
     }
   }, [editando]);
 
