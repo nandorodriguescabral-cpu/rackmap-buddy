@@ -643,19 +643,23 @@ function PainelPosicaoCaixa({
   onProxima: () => void;
 }) {
   const selos = useApp((s) => s.selos);
-  const [ativo, setAtivo] = useState(1);
+  const [ativo, setAtivo] = useState<number | null>(null);
   const [valor, setValor] = useState("");
   const campo = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sessaoBipagem = useRef(false);
 
   const focar = useCallback(() => {
-    if (!edicao) return;
+    if (!edicao || !sessaoBipagem.current) return;
     requestAnimationFrame(() => campo.current?.focus({ preventScroll: true }));
   }, [edicao]);
 
   useEffect(() => {
-    const livre = pos.espacos.find((e) => !e.sku);
-    setAtivo(livre?.slot ?? 1);
+    // Abrir uma posição apenas revela seus seis espaços. A bipagem só começa
+    // depois de um toque explícito no espaço de SKU.
+    sessaoBipagem.current = false;
+    setAtivo(null);
+    setValor("");
   }, [pos.endereco]);
 
   useEffect(() => {
@@ -710,9 +714,16 @@ function PainelPosicaoCaixa({
   };
 
   const proximoEspaco = () => {
-    const prox = pos.espacos.find((e) => e.slot > ativo);
+    const prox = pos.espacos.find((e) => ativo === null || e.slot > ativo);
     if (prox) setAtivo(prox.slot);
     else onProxima();
+  };
+
+  const iniciarBipagem = (slot: number) => {
+    liberarAudio();
+    sessaoBipagem.current = true;
+    setAtivo(slot);
+    setValor("");
   };
 
   const ocupados = pos.espacos.filter((e) => e.sku).length;
@@ -748,7 +759,7 @@ function PainelPosicaoCaixa({
             >
               <button
                 type="button"
-                onClick={() => edicao && setAtivo(e.slot)}
+                onClick={() => edicao && iniciarBipagem(e.slot)}
                 className="w-4 shrink-0 text-center text-[10px] text-muted-foreground"
               >
                 {e.slot}
@@ -772,7 +783,6 @@ function PainelPosicaoCaixa({
                 ) : editandoEste ? (
                   <input
                     ref={campo}
-                    autoFocus
                     value={valor}
                     onChange={(ev) => digitar(ev.target.value)}
                     onKeyDown={(ev) => {
@@ -786,7 +796,14 @@ function PainelPosicaoCaixa({
                     className="h-8 w-full bg-transparent font-mono text-sm outline-none placeholder:text-muted-foreground/70"
                   />
                 ) : (
-                  <span className="text-[11px] text-muted-foreground">livre</span>
+                  <button
+                    type="button"
+                    disabled={!edicao}
+                    onClick={() => iniciarBipagem(e.slot)}
+                    className="w-full py-1 text-left text-[11px] text-muted-foreground disabled:cursor-default"
+                  >
+                    {edicao ? "livre — tocar para bipar" : "livre"}
+                  </button>
                 )}
               </div>
 
@@ -839,7 +856,7 @@ function PainelPosicaoCaixa({
                             },
                             "Liberação de espaço em Caixas Fechadas",
                           );
-                          setAtivo(e.slot);
+                          iniciarBipagem(e.slot);
                         }}
                       >
                         <X className="size-3.5" />
