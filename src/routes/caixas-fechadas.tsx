@@ -81,7 +81,7 @@ function corEspaco(e: EspacoCaixa) {
 }
 
 function CaixasFechadas() {
-  const { endereco: enderecoBuscado } = Route.useSearch();
+  const { endereco: enderecoBuscado, edicao: edicaoBuscada } = Route.useSearch();
   const { pronto, carregar, materiais, produtos, config } = useApp();
   const [espacos, setEspacos] = useState<EspacoCaixa[]>([]);
   const [carregando, setCarregando] = useState(true);
