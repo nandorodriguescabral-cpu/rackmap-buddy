@@ -200,7 +200,14 @@ export const gravarEspacosCaixas = createServerFn({ method: "POST" })
     ]);
     const dadosData = alteracoes.map((a) => ({
       range: `${ABA}!C${a.sheetRow}`,
-      values: [[a.validade ? `01/${a.validade.slice(5, 7)}/${a.validade.slice(0, 4)}` : ""]],
+      // dia real escolhido no calendário (DD/MM/AAAA)
+      values: [
+        [
+          a.validade
+            ? `${a.validade.slice(8, 10)}/${a.validade.slice(5, 7)}/${a.validade.slice(0, 4)}`
+            : "",
+        ],
+      ],
     }));
 
     await chamar(`/spreadsheets/${PLANILHA_ID}/values:batchUpdate`, {
