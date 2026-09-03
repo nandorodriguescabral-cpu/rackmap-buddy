@@ -67,7 +67,7 @@ function PaginaImagens() {
 
   /** SKUs da Base Geral ainda sem consulta (nunca reprocessa "não encontrada"). */
   const pendentes = useMemo(
-    () => materiais.filter((m) => /^\d{5}$/.test(m.sku) && !imagens[m.sku]),
+    () => materiais.filter((m) => /^\d{5}$/.test(m.sku) && (!imagens[m.sku] || imagens[m.sku]?.status === "erro")),
     [materiais, imagens],
   );
 
