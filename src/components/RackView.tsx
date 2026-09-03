@@ -62,12 +62,16 @@ export function RackView({
   return (
     <section className="rounded-xl border border-border bg-card">
       <header className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
-        <div>
-          <h2 className="text-sm font-semibold tracking-wide uppercase">
-            {/* A Rua sempre aparece antes do Rack */}
-            {rack.estacao ? `${rack.estacao} · ` : ""}Rack {rack.rack}
+        <div className="min-w-0">
+          {/* Hierarquia visual: RUA → RACK, sempre grande e legível */}
+          <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase">
+            {rotuloRua(rack.estacao)}
+          </p>
+          <h2 className="text-2xl leading-none font-black tracking-tight uppercase">
+            RACK {String(rack.rack).padStart(2, "0")}
           </h2>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="mt-0.5 font-mono text-[11px] font-semibold text-muted-foreground">
+            {enderecoCurtoPartes({ rua: rack.estacao, rack: rack.rack, linha: null, coluna: null })} ·{" "}
             {rack.posicoes.filter((p) => p.codigo).length}/{rack.posicoes.length} ocupadas
           </p>
         </div>
