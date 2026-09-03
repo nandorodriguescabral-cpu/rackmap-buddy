@@ -109,11 +109,14 @@ export function RackView({
       <div className="p-2">
         <div
           className="grid gap-1.5"
-          style={{ gridTemplateColumns: `1.4rem repeat(${rack.colunas.length}, minmax(0,1fr))` }}
+          style={{ gridTemplateColumns: `3rem repeat(${rack.colunas.length}, minmax(0,1fr))` }}
         >
           <span />
           {rack.colunas.map((c) => (
-            <span key={c} className="pb-1 text-center text-[11px] font-semibold text-muted-foreground">
+            <span
+              key={c}
+              className="rounded-md bg-secondary py-1 text-center text-lg leading-none font-black text-foreground/80 uppercase"
+            >
               {c}
             </span>
           ))}
