@@ -181,7 +181,7 @@ function Importacoes() {
   return (
     <AppShell title="Importação de Dados">
       <p className="text-sm text-muted-foreground">
-        As três planilhas do sistema ficam nesta única tela. A planilha marcada como <b>ATIVA</b> é a
+        As planilhas do sistema ficam nesta única tela. A planilha marcada como <b>ATIVA</b> é a
         única fonte de dados. Ao apagar, os dados saem da operação e só voltam com uma nova
         importação.
       </p>
