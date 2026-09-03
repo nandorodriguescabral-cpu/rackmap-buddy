@@ -84,6 +84,13 @@ type State = {
   limparPosicao: (posId: string) => void;
   limparRack: (rack: number) => void;
   desfazer: () => void;
+  /**
+   * Move um SKU de um endereço para outro (relocação / reversão de histórico).
+   * Devolve false quando o destino não aceita mais códigos.
+   */
+  moverSku: (sku: string, deId: string | null, paraId: string | null, acao?: string) => boolean;
+  /** Correção pontual: troca um SKU já gravado na posição por outro (edição de caracteres). */
+  substituirSku: (posId: string, antigo: string, novo: string) => ResultadoBipagem;
   exportar: () => Promise<{ nome: string; url: string } | null>;
   setConfig: (c: Partial<Config>) => void;
   /** puxa o estado do banco central e atualiza o cache local */
