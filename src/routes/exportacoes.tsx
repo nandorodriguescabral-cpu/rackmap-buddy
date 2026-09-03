@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/lib/store";
-import { exportarPortaPalete, carregarPortaPalete, type PosicaoPP } from "@/lib/portapalete";
 import { registrarAuditoria } from "@/lib/auditoria";
 
 export const Route = createFileRoute("/exportacoes")({
@@ -14,7 +13,7 @@ export const Route = createFileRoute("/exportacoes")({
       { title: "Exportações — VD ROCCO" },
       {
         name: "description",
-        content:
+          "Gere a planilha de endereçamento preservando estilos, fórmulas e abas do arquivo original.",
           "Gere a planilha de endereçamento e a do porta-palete preservando estilos, fórmulas e abas do arquivo original.",
       },
       { property: "og:title", content: "Exportações — VD ROCCO" },
@@ -27,18 +26,13 @@ export const Route = createFileRoute("/exportacoes")({
 });
 
 function Exportacoes() {
-  const { pronto, carregar, base, exportar, versoes } = useApp();
+  const [ocupado, setOcupado] = useState<"end" | null>(null);
   const [ocupado, setOcupado] = useState<"end" | "pp" | null>(null);
-  const [arquivo, setArquivo] = useState<{ nome: string; url: string } | null>(null);
   const [pp, setPp] = useState<PosicaoPP[]>([]);
 
   useEffect(() => {
     if (!pronto) void carregar();
   }, [pronto, carregar]);
-
-  useEffect(() => {
-    void carregarPortaPalete().then(setPp);
-  }, []);
 
   const baixar = (r: { nome: string; url: string }) => {
     const a = document.createElement("a");
@@ -65,20 +59,6 @@ function Exportacoes() {
       setOcupado(null);
     }
   };
-
-  const exportarPP = async () => {
-    setOcupado("pp");
-    try {
-      const r = await exportarPortaPalete(pp);
-      if (!r) {
-        toast.error("Nenhuma planilha de Porta-Palete na nuvem.");
-        return;
-      }
-      baixar(r);
-      toast.success("Planilha do Porta-Palete gerada.");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Falha ao exportar");
-    } finally {
       setOcupado(null);
     }
   };
@@ -106,18 +86,6 @@ function Exportacoes() {
             Exportar endereçamento
           </Button>
         </section>
-
-        <section className="rounded-xl border border-border bg-card p-4 shadow-sm">
-          <FileSpreadsheet className="size-5 text-primary" />
-          <h2 className="mt-2 text-sm font-semibold">Porta-Palete</h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {pp.length ? `${pp.length} posições` : "Nenhuma posição importada"} — SKUs no formato 12345;54321, sem
-            coluna de quantidade.
-          </p>
-          <Button className="mt-3" onClick={() => void exportarPP()} disabled={ocupado !== null || !pp.length}>
-            {ocupado === "pp" ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />} Exportar
-            porta-palete
-          </Button>
         </section>
       </div>
 
