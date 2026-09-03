@@ -26,7 +26,6 @@ import { useApp } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { historicoImportacoes, type RegistroImportacao } from "@/lib/materiais";
 import { indicadoresPorRua, indicadoresPosicoes, indicadoresProdutos } from "@/lib/indicadores";
-import { carregarPortaPalete } from "@/lib/portapalete";
 import { listarLayouts } from "@/lib/layout-interno";
 import { carregarCaixas, resumoCaixas } from "@/lib/caixas";
 
@@ -93,16 +92,14 @@ function Painel() {
     void historicoImportacoes().then(setImportacoes);
   }, []);
 
-  // Endereços do Porta-Palete e das subposições contam como endereçamento real.
+  // Subposições e caixas fechadas contam como endereçamento real.
   useEffect(() => {
     void Promise.all([
-      carregarPortaPalete().catch(() => []),
       listarLayouts().catch(() => []),
       carregarCaixas().catch(() => []),
-    ]).then(([pp, layouts, cx]) => {
+    ]).then(([layouts, cx]) => {
       setCaixas(resumoCaixas(cx));
       setOutrosEnderecados([
-        ...pp.flatMap((p) => p.itens.map((i) => i.sku)),
         ...layouts.flatMap((l) => l.subposicoes.map((s) => s.sku)),
         ...cx.map((e) => e.sku).filter(Boolean),
       ]);
