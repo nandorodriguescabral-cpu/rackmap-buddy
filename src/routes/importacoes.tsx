@@ -1,7 +1,7 @@
 import { skusDaPosicao } from "@/lib/sku";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Database, FileSpreadsheet, Layers, Map as MapIcon, Trash2, Upload } from "lucide-react";
+import { Database, FileSpreadsheet, Map as MapIcon, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { SgiSync } from "@/components/SgiSync";
@@ -26,13 +26,6 @@ import {
   type RegistroImportacao,
 } from "@/lib/materiais";
 import { analisarEstrutura, type PreviaEstrutura } from "@/lib/estrutura";
-import {
-  analisarPortaPalete,
-  carregarPortaPalete,
-  confirmarImportacaoPP,
-  type PosicaoPP,
-  type PreviaPP,
-} from "@/lib/portapalete";
 import { NOME_FONTE, type FonteId } from "@/lib/fontes";
 import { cn } from "@/lib/utils";
 
@@ -43,12 +36,12 @@ export const Route = createFileRoute("/importacoes")({
       {
         name: "description",
         content:
-          "Administre as três planilhas do VD ROCCO — Base Geral, Endereçamento e Porta-Palete — em uma única tela, com importar e apagar por fonte.",
+          "Administre as planilhas do VD ROCCO — Base Geral e Endereçamento — em uma única tela, com importar e apagar por fonte.",
       },
       { property: "og:title", content: "Importação de Dados — VD ROCCO" },
       {
         property: "og:description",
-        content: "Base Geral, Endereçamento e Porta-Palete em uma única aba de importação.",
+        content: "Base Geral e Endereçamento em uma única aba de importação.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -74,8 +67,6 @@ function Importacoes() {
 
   const [previa, setPrevia] = useState<PreviaImportacao | null>(null);
   const [estrutura, setEstrutura] = useState<PreviaEstrutura | null>(null);
-  const [previaPP, setPreviaPP] = useState<{ p: PreviaPP; buf: ArrayBuffer } | null>(null);
-  const [pp, setPp] = useState<PosicaoPP[]>([]);
   const [gravando, setGravando] = useState(false);
   const [progresso, setProgresso] = useState(0);
   const [passo, setPasso] = useState("");
@@ -85,7 +76,6 @@ function Importacoes() {
 
   const inputBase = useRef<HTMLInputElement>(null);
   const inputEstrutura = useRef<HTMLInputElement>(null);
-  const inputPP = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!pronto) void carregar();
@@ -94,7 +84,6 @@ function Importacoes() {
   useEffect(() => {
     void historicoImportacoes().then(setHistorico);
     void recarregarFontes();
-    void carregarPortaPalete().then(setPp);
   }, [recarregarFontes]);
 
   const cards = useMemo(
@@ -116,16 +105,8 @@ function Importacoes() {
           resumo: `${posicoes.length.toLocaleString("pt-BR")} posição(ões) ativas`,
           abrir: () => inputEstrutura.current?.click(),
         },
-        {
-          id: "porta_palete" as FonteId,
-          icone: Layers,
-          cor: "text-[oklch(0.68_0.13_75)]",
-          descricao: "Estrutura do Porta-Palete, múltiplos SKUs e caixas.",
-          resumo: `${pp.length.toLocaleString("pt-BR")} posição(ões) ativas`,
-          abrir: () => inputPP.current?.click(),
-        },
       ] as const,
-    [materiais.length, posicoes.length, pp.length],
+    [materiais.length, posicoes.length],
   );
 
   const lerBase = async (file: File) => {
@@ -142,15 +123,6 @@ function Importacoes() {
       setEstrutura(analisarEstrutura(await file.arrayBuffer(), file.name, posicoes));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Não consegui ler a planilha de endereçamento");
-    }
-  };
-
-  const lerPP = async (file: File) => {
-    try {
-      const buf = await file.arrayBuffer();
-      setPreviaPP({ p: analisarPortaPalete(buf, file.name, pp), buf });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Planilha do Porta-Palete inválida");
     }
   };
 
@@ -189,23 +161,6 @@ function Importacoes() {
     }
   };
 
-  const confirmarPP = async () => {
-    if (!previaPP) return;
-    setAplicando(true);
-    try {
-      await confirmarImportacaoPP(previaPP.p, previaPP.buf);
-      setPp(await carregarPortaPalete());
-      await recarregarFontes();
-      setHistorico(await historicoImportacoes());
-      setPreviaPP(null);
-      toast.success("Porta-Palete importado");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Falha ao importar o Porta-Palete");
-    } finally {
-      setAplicando(false);
-    }
-  };
-
   const apagar = async () => {
     const id = confirmarApagar;
     if (!id) return;
@@ -213,7 +168,6 @@ function Importacoes() {
     setAplicando(true);
     try {
       await apagarPlanilha(id);
-      if (id === "porta_palete") setPp([]);
       if (id === "base_geral") setPrevia(null);
       if (id === "enderecamento") setEstrutura(null);
       toast.success(`${NOME_FONTE[id]} apagado. Só volta com uma nova importação.`);
@@ -254,19 +208,7 @@ function Importacoes() {
           e.target.value = "";
         }}
       />
-      <input
-        ref={inputPP}
-        type="file"
-        accept=".xlsx"
-        hidden
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) void lerPP(f);
-          e.target.value = "";
-        }}
-      />
-
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
         {cards.map((c) => {
           const f = fontes[c.id];
           const Icon = c.icone;
@@ -437,35 +379,6 @@ function Importacoes() {
             </Button>
             <Button disabled={gravando || !previa.validos.length} onClick={confirmarBase}>
               Confirmar Base Geral
-            </Button>
-          </div>
-        </section>
-      )}
-
-      {previaPP && (
-        <section className="mt-5 rounded-2xl border border-primary/50 bg-card p-4 shadow-sm">
-          <h3 className="flex items-center gap-2 text-sm font-semibold">
-            <FileSpreadsheet className="size-4" /> Porta-Palete — {previaPP.p.nomeArquivo}
-          </h3>
-          <dl className="mt-3 grid grid-cols-2 gap-2 text-sm lg:grid-cols-4">
-            <Item rotulo="Posições" valor={previaPP.p.posicoes.length} />
-            <Item rotulo="Novas" valor={previaPP.p.novos} />
-            <Item rotulo="Alteradas" valor={previaPP.p.alterados} />
-            <Item rotulo="Removidas" valor={previaPP.p.removidos} />
-          </dl>
-          {previaPP.p.erros.length > 0 && (
-            <ul className="mt-3 max-h-40 space-y-0.5 overflow-auto text-[11px] text-muted-foreground">
-              {previaPP.p.erros.map((e, i) => (
-                <li key={i}>{e}</li>
-              ))}
-            </ul>
-          )}
-          <div className="mt-4 flex gap-2">
-            <Button variant="secondary" disabled={aplicando} onClick={() => setPreviaPP(null)}>
-              Cancelar
-            </Button>
-            <Button disabled={aplicando || !previaPP.p.posicoes.length} onClick={confirmarPP}>
-              Confirmar Porta-Palete
             </Button>
           </div>
         </section>
