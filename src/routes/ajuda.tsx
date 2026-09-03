@@ -8,12 +8,12 @@ export const Route = createFileRoute("/ajuda")({
       {
         name: "description",
         content:
-          "Manual completo do VD ROCCO: bipagem, endereçamento, porta-palete com 6 espaços, duplicidades, pesquisa, importação, exportação, sincronização e auditoria.",
+          "Manual completo do VD ROCCO: bipagem, endereçamento, caixas fechadas, duplicidades, pesquisa, importação, exportação, sincronização e auditoria.",
       },
       { property: "og:title", content: "Ajuda — Manual operacional VD ROCCO" },
       {
         property: "og:description",
-        content: "Guia completo de operação do estoque: linha de separação e porta-palete.",
+        content: "Guia completo de operação do estoque: linha de separação e caixas fechadas.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -30,9 +30,9 @@ const blocos: Bloco[] = [
     intro: "O VD ROCCO é a representação digital do mapa físico do estoque.",
     itens: [
       "Linha de Separação: racks de picking. Cada posição guarda UM único SKU.",
-      "Porta-Palete: armazenagem de caixas. Cada posição guarda ATÉ 6 SKUs.",
+      "Caixas Fechadas: armazenagem de caixas com controle de validade.",
       "Toda a estrutura (ruas, racks, linhas e colunas) nasce das planilhas importadas — nada é fixo no sistema.",
-      "Menu lateral: Painel, Mapa, Porta-Palete, Pesquisa, Produtos, Marcas, Importação, Exportações, Histórico, Usuários e Ajuda.",
+      "Menu lateral: Painel, Mapa, Pesquisa, Layout Interno, Caixas Fechadas, Importações, Histórico, Exportações, Usuários e Ajuda.",
       "O banco central é a fonte oficial; cada aparelho guarda um cache para funcionar sem internet.",
     ],
   },
@@ -74,39 +74,7 @@ const blocos: Bloco[] = [
     ],
   },
   {
-    titulo: "5. Porta-Palete — mapa dinâmico",
-    itens: [
-      "Os racks são criados a partir da planilha ativa e aparecem em ordem numérica crescente (1, 2, 3… 10, 11).",
-      "Cada rack é um único bloco visual, com suas linhas e colunas.",
-      "Endereço sempre na ordem: Rua / Porta-Palete → Rack → Linha → Coluna.",
-      "Se um rack sair da planilha, ele some do mapa. Se novos racks entrarem, eles aparecem.",
-      "Use as abas de Rua e os botões de Rack no topo, ou os botões Anterior/Próximo.",
-    ],
-  },
-  {
-    titulo: "6. Porta-Palete — seis espaços por posição",
-    itens: [
-      "Cada posição física comporta até 6 SKUs, numerados de 1 a 6.",
-      "Toque na posição: o painel de operação abre na parte inferior da tela.",
-      "Cada espaço aceita digitação manual e bipagem, com a mesma validação.",
-      "A quantidade de caixas é do sistema, nunca da planilha. Ao chegar a zero, o SKU libera o espaço.",
-      "Ao atingir 6 SKUs o sistema informa: “Esta posição atingiu a capacidade máxima de 6 SKUs.”",
-      "PULAR POSIÇÃO leva imediatamente à próxima posição do rack.",
-    ],
-  },
-  {
-    titulo: "7. Porta-Palete — duplicidade permitida",
-    destaque: "ok",
-    itens: [
-      "No Porta-Palete o MESMO SKU PODE existir em várias posições.",
-      "Exemplo: 12345 em Rack 1 • Linha 1 • Coluna A e 12345 em Rack 3 • Linha 2 • Coluna C.",
-      "As duas ocorrências são válidas e independentes — o primeiro endereço não é removido.",
-      "Isso acontece porque o mesmo produto pode ter caixas guardadas em locais diferentes.",
-      "Resumo: Linha de Separação ❌ duplicidade não permitida • Porta-Palete ✅ duplicidade permitida.",
-    ],
-  },
-  {
-    titulo: "8. Bipagem e extração do SKU",
+    titulo: "5. Bipagem e extração do SKU",
     itens: [
       "O leitor envia o código completo; o sistema registra somente os 5 dígitos imediatamente anteriores ao último dígito.",
       "7891234567 → 23456",
@@ -117,7 +85,7 @@ const blocos: Bloco[] = [
     ],
   },
   {
-    titulo: "9. Sons",
+    titulo: "6. Sons",
     itens: [
       "SUCESSO: bip curto — produto aceito e operação gravada.",
       "ERRO: som grave — código inválido ou operação recusada; nada foi gravado e o cursor permanece na posição.",
@@ -126,7 +94,7 @@ const blocos: Bloco[] = [
     ],
   },
   {
-    titulo: "10. Avanço automático e Pular posição",
+    titulo: "7. Avanço automático e Pular posição",
     itens: [
       "Após uma operação válida: SKU salvo → som de sucesso → próximo espaço/posição já selecionado.",
       "Não é necessário um novo clique.",
@@ -135,18 +103,16 @@ const blocos: Bloco[] = [
     ],
   },
   {
-    titulo: "11. Pesquisa",
+    titulo: "8. Pesquisa",
     itens: [
       "Pesquise por SKU, descrição, rua, rack, linha, coluna ou endereço completo.",
       "Toque no resultado para abrir a posição correspondente no mapa.",
-      "No Porta-Palete a busca também aceita endereço e leva direto à posição.",
       "Filtro ENDEREÇOS DUPLICADOS: mostra SKUs com mais de um endereço na Linha de Separação.",
       "O filtro exibe SKU, descrição, quantidade de endereços e a lista de endereços clicáveis.",
-      "Múltiplas posições do Porta-Palete NÃO são tratadas como erro e não aparecem nesse filtro.",
     ],
   },
   {
-    titulo: "12. Cadastro não é estoque",
+    titulo: "9. Cadastro não é estoque",
     itens: [
       "A quantidade em estoque vem somente da Base Geral de Produtos.",
       "SKU cadastrado com quantidade 0 é “sem estoque” e não conta como pendência de endereçamento.",
@@ -154,9 +120,9 @@ const blocos: Bloco[] = [
     ],
   },
   {
-    titulo: "13. Importação de dados",
+    titulo: "10. Importação de dados",
     itens: [
-      "São três planilhas: Base Geral, Endereçamento (Linha de Separação) e Porta-Palete.",
+      "São duas planilhas: Base Geral e Endereçamento (Linha de Separação).",
       "Na aba Importação de Dados cada planilha tem seu cartão com status, informações, importar e apagar.",
       "Ao escolher o arquivo o sistema mostra uma pré-visualização (novos, alterados, removidos e erros) antes de confirmar.",
       "A confirmação atualiza o mapa imediatamente e guarda o arquivo original como backup.",
@@ -164,16 +130,15 @@ const blocos: Bloco[] = [
     ],
   },
   {
-    titulo: "14. Exportação",
+    titulo: "11. Exportação",
     itens: [
       "A exportação devolve a planilha com a estrutura, formatação e fórmulas originais preservadas.",
       "Somente as células de código/SKU são atualizadas.",
-      "No Porta-Palete os vários SKUs de uma posição saem na mesma célula, separados por ponto e vírgula: 12345;54321.",
       "Cada exportação fica registrada na aba Exportações.",
     ],
   },
   {
-    titulo: "15. Sincronização e operação offline",
+    titulo: "12. Sincronização e operação offline",
     itens: [
       "Todos os dispositivos autorizados enxergam os mesmos dados após o login.",
       "Durante a bipagem o sistema nunca espera a internet: processa localmente, atualiza a tela, emite o som e avança.",
@@ -182,16 +147,16 @@ const blocos: Bloco[] = [
     ],
   },
   {
-    titulo: "16. Auditoria",
+    titulo: "13. Auditoria",
     itens: [
       "O sistema registra usuário, data, hora, SKU, setor, posição anterior, nova posição e ação.",
-      "Também registra duplicidade detectada, duplicidade bloqueada, duplicidade permitida no Porta-Palete, novo endereço, remoção e reversão.",
+      "Também registra duplicidade detectada, duplicidade bloqueada, novo endereço, remoção e reversão.",
       "Desfazer uma operação não apaga o histórico: a reversão também é registrada.",
       "Consulte tudo na aba Histórico.",
     ],
   },
   {
-    titulo: "17. Layout interno e subendereçamento",
+    titulo: "14. Layout interno e subendereçamento",
     intro:
       "Use quando UMA posição física da planilha guarda vários espaços menores. A posição oficial continua a mesma; o subendereço pertence ao VD ROCCO.",
     itens: [
