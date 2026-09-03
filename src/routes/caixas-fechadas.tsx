@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
+  Calendar as CalendarIcon,
   CalendarClock,
   ChevronLeft,
   ChevronRight,
