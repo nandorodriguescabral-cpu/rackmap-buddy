@@ -91,6 +91,8 @@ function CaixasFechadas() {
   const [termo, setTermo] = useState("");
   const [rackAtual, setRackAtual] = useState<string | null>(null);
   const [selecionada, setSelecionada] = useState<string | null>(null);
+  /** Dois toques: o 1º só seleciona, o 2º abre a bipagem/edição da posição. */
+  const [aberta, setAberta] = useState<string | null>(null);
   const [edicao, setEdicao] = useState(false);
   const [painelValidade, setPainelValidade] = useState(false);
   const gravacoes = useRef<Promise<unknown>>(Promise.resolve());
