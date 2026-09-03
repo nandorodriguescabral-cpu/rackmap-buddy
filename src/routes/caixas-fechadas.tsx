@@ -885,7 +885,7 @@ function PainelPosicaoCaixa({
   );
 }
 
-/** Campo de validade MM/AAAA: aceita apagar/digitar livremente. */
+/** Validade por calendário: dia, mês e ano são escolhidos, sem digitação. */
 function CampoValidade({
   id,
   valor,
@@ -895,42 +895,57 @@ function CampoValidade({
   valor: string | null;
   onSalvar: (iso: string | null) => void;
 }) {
-  const [texto, setTexto] = useState(rotuloValidade(valor));
-  useEffect(() => setTexto(rotuloValidade(valor)), [valor]);
-
-  const confirmar = () => {
-    const limpo = texto.replace(/\D/g, "");
-    if (!limpo) {
-      if (valor) onSalvar(null);
-      return;
-    }
-    const iso = validadeParaIso(texto);
-    if (!iso) {
-      toast.error("Validade inválida — use MM/AAAA");
-      setTexto(rotuloValidade(valor));
-      return;
-    }
-    if (iso !== valor) onSalvar(iso);
-  };
+  const [aberto, setAberto] = useState(false);
+  const data = valor ? new Date(`${valor}T12:00:00`) : undefined;
+  const iso = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
   return (
-    <input
-      id={id}
-      value={texto}
-      onChange={(e) => {
-        const d = e.target.value.replace(/\D/g, "").slice(0, 6);
-        setTexto(d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d);
-      }}
-      onBlur={confirmar}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          confirmar();
-        }
-      }}
-      inputMode="numeric"
-      placeholder="MM/AAAA"
-      className="h-7 w-20 rounded-md border border-border bg-background px-1.5 text-center font-mono text-[11px] outline-none focus:border-primary"
-    />
+    <Popover open={aberto} onOpenChange={setAberto}>
+      <PopoverTrigger asChild>
+        <button
+          id={id}
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          className={cn(
+            "flex h-7 w-24 items-center justify-center gap-1 rounded-md border border-border bg-background px-1 font-mono text-[11px] font-semibold",
+            !valor && "text-muted-foreground",
+          )}
+        >
+          <CalendarIcon className="size-3 shrink-0" />
+          {valor ? `${valor.slice(8, 10)}/${valor.slice(5, 7)}/${valor.slice(0, 4)}` : "validade"}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-auto p-0" align="end">
+        <Calendar
+          mode="single"
+          captionLayout="dropdown"
+          startMonth={new Date(new Date().getFullYear() - 3, 0)}
+          endMonth={new Date(new Date().getFullYear() + 10, 11)}
+          defaultMonth={data ?? new Date()}
+          {...(data ? { selected: data } : {})}
+          onSelect={(d?: Date) => {
+            if (!d) return;
+            setAberto(false);
+            onSalvar(iso(d));
+          }}
+        />
+        <div className="flex justify-between gap-2 border-t border-border p-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setAberto(false);
+              onSalvar(null);
+            }}
+          >
+            Limpar
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => setAberto(false)}>
+            Fechar
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
