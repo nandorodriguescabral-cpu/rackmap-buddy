@@ -443,14 +443,70 @@ function Celula({
           pattern="\d*"
           maxLength={20}
           placeholder={
-            cheia ? `${rotulo} (cheia)` : skus.length === 1 ? `${skus[0]};…` : "-----"
+            corrigindo !== null
+              ? "corrigindo…"
+              : cheia
+                ? `${rotulo} (cheia)`
+                : skus.length === 1
+                  ? `${skus[0]};…`
+                  : "-----"
           }
-          className="w-full bg-transparent text-center font-mono text-base font-bold tracking-widest text-foreground outline-none placeholder:text-muted-foreground/60"
+          className={cn(
+            "w-full bg-transparent text-center font-mono text-base font-bold tracking-widest text-foreground outline-none placeholder:text-muted-foreground/60",
+            corrigindo !== null && "text-warning",
+          )}
         />
-        {skus.length > 0 && (
-          <p className="px-0.5 font-mono text-[10px] leading-tight font-semibold text-primary">
-            {skus.length === 1 ? `${skus[0]}; ← 2º código` : rotulo}
-          </p>
+        {corrigindo !== null && (
+          <div className="flex items-center justify-between px-0.5">
+            <span className="text-[9px] font-bold text-warning uppercase">corrigir {corrigindo}</span>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={confirmarCorrecao}
+              className="text-[10px] font-bold text-primary uppercase"
+            >
+              ✓ salvar
+            </button>
+          </div>
+        )}
+        {/* Códigos já gravados: tocar edita caractere a caractere; ✕ remove só ele. */}
+        {corrigindo === null && skus.length > 0 && (
+          <ul className="space-y-0.5">
+            {skus.map((s) => (
+              <li key={s} className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    setCorrigindo(s);
+                    setValor(s);
+                    requestAnimationFrame(() => {
+                      ref.current?.focus();
+                      ref.current?.select();
+                    });
+                  }}
+                  className="min-w-0 flex-1 truncate text-left font-mono text-[11px] font-bold text-primary underline decoration-dotted"
+                >
+                  {s}
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Remover SKU ${s}`}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    moverSku(s, id, null, "remocao");
+                    setValor("");
+                  }}
+                  className="text-[10px] font-bold text-destructive"
+                >
+                  ✕
+                </button>
+              </li>
+            ))}
+            {skus.length === 1 && (
+              <li className="font-mono text-[9px] text-muted-foreground">bipe o 2º código</li>
+            )}
+          </ul>
         )}
         <div className="flex items-center justify-between px-0.5">
           <span className="text-[9px] text-muted-foreground">{label}</span>
