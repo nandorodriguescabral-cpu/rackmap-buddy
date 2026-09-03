@@ -6,6 +6,7 @@ import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { somAtencao, somErro, somSucesso } from "@/lib/sons";
 import { skusDaPosicao, rotuloCodigos, MAX_SKUS_POSICAO } from "@/lib/sku";
+import { enderecoCurtoPartes, rotuloRua } from "@/lib/endereco";
 import { registrarAuditoria } from "@/lib/auditoria";
 
 import { Button } from "@/components/ui/button";
@@ -62,12 +63,16 @@ export function RackView({
   return (
     <section className="rounded-xl border border-border bg-card">
       <header className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
-        <div>
-          <h2 className="text-sm font-semibold tracking-wide uppercase">
-            {/* A Rua sempre aparece antes do Rack */}
-            {rack.estacao ? `${rack.estacao} · ` : ""}Rack {rack.rack}
+        <div className="min-w-0">
+          {/* Hierarquia visual: RUA → RACK, sempre grande e legível */}
+          <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase">
+            {rotuloRua(rack.estacao)}
+          </p>
+          <h2 className="text-2xl leading-none font-black tracking-tight uppercase">
+            RACK {String(rack.rack).padStart(2, "0")}
           </h2>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="mt-0.5 font-mono text-[11px] font-semibold text-muted-foreground">
+            {enderecoCurtoPartes({ rua: rack.estacao, rack: rack.rack, linha: null, coluna: null })} ·{" "}
             {rack.posicoes.filter((p) => p.codigo).length}/{rack.posicoes.length} ocupadas
           </p>
         </div>
@@ -104,11 +109,14 @@ export function RackView({
       <div className="p-2">
         <div
           className="grid gap-1.5"
-          style={{ gridTemplateColumns: `1.4rem repeat(${rack.colunas.length}, minmax(0,1fr))` }}
+          style={{ gridTemplateColumns: `3rem repeat(${rack.colunas.length}, minmax(0,1fr))` }}
         >
           <span />
           {rack.colunas.map((c) => (
-            <span key={c} className="pb-1 text-center text-[11px] font-semibold text-muted-foreground">
+            <span
+              key={c}
+              className="rounded-md bg-secondary py-1 text-center text-lg leading-none font-black text-foreground/80 uppercase"
+            >
               {c}
             </span>
           ))}
@@ -167,8 +175,11 @@ function FragmentRow({
 }) {
   return (
     <>
-      <span className="flex items-center justify-center text-[11px] font-semibold text-muted-foreground">
-        {linha}
+      <span className="grid place-content-center rounded-md bg-secondary px-1 text-center leading-none">
+        <span className="block text-[8px] font-bold tracking-widest text-muted-foreground uppercase">
+          Linha
+        </span>
+        <span className="block text-xl font-black">{String(linha).padStart(2, "0")}</span>
       </span>
       {rack.colunas.map((c) => {
         const pos = rack.posicoes.find((p) => p.linha === linha && p.coluna === c);
@@ -243,6 +254,10 @@ function Celula({
 }) {
   const [valor, setValor] = useState("");
   const [erro, setErro] = useState(false);
+  /** SKU em correção: campo livre (apagar/adicionar caracteres), salva só no Enter/✓. */
+  const [corrigindo, setCorrigindo] = useState<string | null>(null);
+  const substituirSku = useApp((s) => s.substituirSku);
+  const moverSku = useApp((s) => s.moverSku);
   // Uma posição aceita até 2 SKUs. O ";" é apenas o separador técnico.
   const skus = skusDaPosicao(codigo);
   const rotulo = rotuloCodigos(codigo);
@@ -258,6 +273,7 @@ function Celula({
     if (editando) {
       setValor("");
       setErro(false);
+      setCorrigindo(null);
       if (bipando) requestAnimationFrame(() => ref.current?.focus());
     }
   }, [editando]);
@@ -321,7 +337,26 @@ function Celula({
     setValor(limpo);
     setErro(false);
     if (timer.current) clearTimeout(timer.current);
-    if (limpo.length >= 5) timer.current = setTimeout(() => gravar(limpo), 280);
+    // Em correção o texto é livre: nada é salvo sozinho (permite apagar 1 dígito).
+    if (corrigindo === null && limpo.length >= 5)
+      timer.current = setTimeout(() => gravar(limpo), 280);
+  };
+
+  /** Confirma a correção de um SKU já gravado na posição. */
+  const confirmarCorrecao = () => {
+    if (corrigindo === null) return;
+    if (timer.current) clearTimeout(timer.current);
+    const r = substituirSku(id, corrigindo, valor);
+    if (r.ok) {
+      somSucesso();
+      toast.success(`✓ Código corrigido — SKU ${r.sku ?? ""}`, { duration: 1200 });
+      setCorrigindo(null);
+      setValor("");
+    } else {
+      somErro();
+      setErro(true);
+      toast.error(`✕ ${r.msg ?? "Código inválido"}`);
+    }
   };
 
 
@@ -389,7 +424,12 @@ function Celula({
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
-              gravar(valor);
+              if (corrigindo !== null) confirmarCorrecao();
+              else gravar(valor);
+            }
+            if (e.key === "Escape" && corrigindo !== null) {
+              setCorrigindo(null);
+              setValor("");
             }
           }}
           onFocus={() => {
@@ -403,14 +443,70 @@ function Celula({
           pattern="\d*"
           maxLength={20}
           placeholder={
-            cheia ? `${rotulo} (cheia)` : skus.length === 1 ? `${skus[0]};…` : "-----"
+            corrigindo !== null
+              ? "corrigindo…"
+              : cheia
+                ? `${rotulo} (cheia)`
+                : skus.length === 1
+                  ? `${skus[0]};…`
+                  : "-----"
           }
-          className="w-full bg-transparent text-center font-mono text-base font-bold tracking-widest text-foreground outline-none placeholder:text-muted-foreground/60"
+          className={cn(
+            "w-full bg-transparent text-center font-mono text-base font-bold tracking-widest text-foreground outline-none placeholder:text-muted-foreground/60",
+            corrigindo !== null && "text-warning",
+          )}
         />
-        {skus.length > 0 && (
-          <p className="px-0.5 font-mono text-[10px] leading-tight font-semibold text-primary">
-            {skus.length === 1 ? `${skus[0]}; ← 2º código` : rotulo}
-          </p>
+        {corrigindo !== null && (
+          <div className="flex items-center justify-between px-0.5">
+            <span className="text-[9px] font-bold text-warning uppercase">corrigir {corrigindo}</span>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={confirmarCorrecao}
+              className="text-[10px] font-bold text-primary uppercase"
+            >
+              ✓ salvar
+            </button>
+          </div>
+        )}
+        {/* Códigos já gravados: tocar edita caractere a caractere; ✕ remove só ele. */}
+        {corrigindo === null && skus.length > 0 && (
+          <ul className="space-y-0.5">
+            {skus.map((s) => (
+              <li key={s} className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    setCorrigindo(s);
+                    setValor(s);
+                    requestAnimationFrame(() => {
+                      ref.current?.focus();
+                      ref.current?.select();
+                    });
+                  }}
+                  className="min-w-0 flex-1 truncate text-left font-mono text-[11px] font-bold text-primary underline decoration-dotted"
+                >
+                  {s}
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Remover SKU ${s}`}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    moverSku(s, id, null, "remocao");
+                    setValor("");
+                  }}
+                  className="text-[10px] font-bold text-destructive"
+                >
+                  ✕
+                </button>
+              </li>
+            ))}
+            {skus.length === 1 && (
+              <li className="font-mono text-[9px] text-muted-foreground">bipe o 2º código</li>
+            )}
+          </ul>
         )}
         <div className="flex items-center justify-between px-0.5">
           <span className="text-[9px] text-muted-foreground">{label}</span>

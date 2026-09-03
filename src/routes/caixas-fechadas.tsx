@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
+  Calendar as CalendarIcon,
   CalendarClock,
   ChevronLeft,
   ChevronRight,
@@ -17,6 +18,8 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { extrairSku } from "@/lib/sku";
 import { liberarAudio, somAtencao, somErro, somSucesso } from "@/lib/sons";
@@ -88,6 +91,8 @@ function CaixasFechadas() {
   const [termo, setTermo] = useState("");
   const [rackAtual, setRackAtual] = useState<string | null>(null);
   const [selecionada, setSelecionada] = useState<string | null>(null);
+  /** Dois toques: o 1º só seleciona, o 2º abre a bipagem/edição da posição. */
+  const [aberta, setAberta] = useState<string | null>(null);
   const [edicao, setEdicao] = useState(false);
   const [painelValidade, setPainelValidade] = useState(false);
   const gravacoes = useRef<Promise<unknown>>(Promise.resolve());
@@ -137,6 +142,7 @@ function CaixasFechadas() {
     setRackAtual(alvo.rack);
     if (edicaoBuscada) setEdicao(true);
     setSelecionada(enderecoBuscado);
+    setAberta(enderecoBuscado);
     requestAnimationFrame(() =>
       document.getElementById(`cx-${enderecoBuscado}`)?.scrollIntoView({ block: "center" }),
     );
@@ -198,9 +204,19 @@ function CaixasFechadas() {
     setTermo("");
     if (alvo) setRackAtual(alvo.rack);
     setSelecionada(endereco);
+    setAberta(endereco);
     requestAnimationFrame(() =>
       document.getElementById(`cx-${endereco}`)?.scrollIntoView({ block: "center" }),
     );
+  };
+
+  /** 1º toque seleciona; 2º toque na MESMA posição abre a bipagem/edição. */
+  const tocar = (endereco: string) => {
+    if (selecionada === endereco) setAberta(endereco);
+    else {
+      setSelecionada(endereco);
+      setAberta(null);
+    }
   };
 
   const avancar = (endereco: string) => {
@@ -208,13 +224,14 @@ function CaixasFechadas() {
     const i = lista.findIndex((p) => p.endereco === endereco);
     const prox = lista[i + 1]?.endereco ?? null;
     setSelecionada(prox);
+    setAberta(prox);
     if (prox)
       requestAnimationFrame(() =>
         document.getElementById(`cx-${prox}`)?.scrollIntoView({ block: "center" }),
       );
   };
 
-  const posSel = bloco?.posicoes.find((p) => p.endereco === selecionada) ?? null;
+  const posSel = bloco?.posicoes.find((p) => p.endereco === aberta) ?? null;
 
   return (
     <AppShell title="Caixas Fechadas">
@@ -235,6 +252,7 @@ function CaixasFechadas() {
               liberarAudio();
               setEdicao((v) => !v);
               setSelecionada(null);
+              setAberta(null);
             }}
           >
             {edicao ? <Pencil className="size-4" /> : <Eye className="size-4" />}
@@ -319,6 +337,7 @@ function CaixasFechadas() {
                   onClick={() => {
                     setRackAtual(b.rack);
                     setSelecionada(null);
+                    setAberta(null);
                   }}
                   className={cn(
                     "min-w-14 shrink-0 rounded-md border border-border px-2 py-1.5 font-mono text-xs font-bold",
@@ -336,7 +355,7 @@ function CaixasFechadas() {
               <RackCaixas
                 bloco={bloco}
                 selecionada={selecionada}
-                onSelecionar={setSelecionada}
+                onSelecionar={tocar}
                 descricoes={descricoes}
               />
               <div className="mt-3 flex justify-between gap-2">
@@ -346,6 +365,7 @@ function CaixasFechadas() {
                   onClick={() => {
                     setRackAtual(blocos[indice - 1]!.rack);
                     setSelecionada(null);
+                    setAberta(null);
                   }}
                 >
                   <ChevronLeft className="size-4" /> Anterior
@@ -356,6 +376,7 @@ function CaixasFechadas() {
                   onClick={() => {
                     setRackAtual(blocos[indice + 1]!.rack);
                     setSelecionada(null);
+                    setAberta(null);
                   }}
                 >
                   Próximo <ChevronRight className="size-4" />
@@ -375,7 +396,7 @@ function CaixasFechadas() {
           skuExiste={skuExiste}
           responsavel="FERNANDO"
           onAplicar={aplicar}
-          onFechar={() => setSelecionada(null)}
+          onFechar={() => setAberta(null)}
           onProxima={() => avancar(posSel.endereco)}
         />
       )}
@@ -578,7 +599,7 @@ function CelulaCaixa({
     <button
       id={`cx-${pos.endereco}`}
       type="button"
-      onPointerDown={() => onSelecionar(pos.endereco)}
+      onClick={() => onSelecionar(pos.endereco)}
       className={cn(
         "min-h-24 rounded-md border p-1.5 text-left",
         ocupados.length ? CORES[pior ?? "ok"] : "border-dashed border-border",
@@ -885,7 +906,7 @@ function PainelPosicaoCaixa({
   );
 }
 
-/** Campo de validade MM/AAAA: aceita apagar/digitar livremente. */
+/** Validade por calendário: dia, mês e ano são escolhidos, sem digitação. */
 function CampoValidade({
   id,
   valor,
@@ -895,42 +916,57 @@ function CampoValidade({
   valor: string | null;
   onSalvar: (iso: string | null) => void;
 }) {
-  const [texto, setTexto] = useState(rotuloValidade(valor));
-  useEffect(() => setTexto(rotuloValidade(valor)), [valor]);
-
-  const confirmar = () => {
-    const limpo = texto.replace(/\D/g, "");
-    if (!limpo) {
-      if (valor) onSalvar(null);
-      return;
-    }
-    const iso = validadeParaIso(texto);
-    if (!iso) {
-      toast.error("Validade inválida — use MM/AAAA");
-      setTexto(rotuloValidade(valor));
-      return;
-    }
-    if (iso !== valor) onSalvar(iso);
-  };
+  const [aberto, setAberto] = useState(false);
+  const data = valor ? new Date(`${valor}T12:00:00`) : undefined;
+  const iso = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
   return (
-    <input
-      id={id}
-      value={texto}
-      onChange={(e) => {
-        const d = e.target.value.replace(/\D/g, "").slice(0, 6);
-        setTexto(d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d);
-      }}
-      onBlur={confirmar}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          confirmar();
-        }
-      }}
-      inputMode="numeric"
-      placeholder="MM/AAAA"
-      className="h-7 w-20 rounded-md border border-border bg-background px-1.5 text-center font-mono text-[11px] outline-none focus:border-primary"
-    />
+    <Popover open={aberto} onOpenChange={setAberto}>
+      <PopoverTrigger asChild>
+        <button
+          id={id}
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          className={cn(
+            "flex h-7 w-24 items-center justify-center gap-1 rounded-md border border-border bg-background px-1 font-mono text-[11px] font-semibold",
+            !valor && "text-muted-foreground",
+          )}
+        >
+          <CalendarIcon className="size-3 shrink-0" />
+          {valor ? `${valor.slice(8, 10)}/${valor.slice(5, 7)}/${valor.slice(0, 4)}` : "validade"}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-auto p-0" align="end">
+        <Calendar
+          mode="single"
+          captionLayout="dropdown"
+          startMonth={new Date(new Date().getFullYear() - 3, 0)}
+          endMonth={new Date(new Date().getFullYear() + 10, 11)}
+          defaultMonth={data ?? new Date()}
+          {...(data ? { selected: data } : {})}
+          onSelect={(d?: Date) => {
+            if (!d) return;
+            setAberto(false);
+            onSalvar(iso(d));
+          }}
+        />
+        <div className="flex justify-between gap-2 border-t border-border p-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setAberto(false);
+              onSalvar(null);
+            }}
+          >
+            Limpar
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => setAberto(false)}>
+            Fechar
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
