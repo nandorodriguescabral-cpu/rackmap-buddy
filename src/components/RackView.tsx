@@ -424,7 +424,12 @@ function Celula({
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
-              gravar(valor);
+              if (corrigindo !== null) confirmarCorrecao();
+              else gravar(valor);
+            }
+            if (e.key === "Escape" && corrigindo !== null) {
+              setCorrigindo(null);
+              setValor("");
             }
           }}
           onFocus={() => {
