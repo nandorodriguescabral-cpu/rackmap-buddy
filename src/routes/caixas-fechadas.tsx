@@ -204,9 +204,19 @@ function CaixasFechadas() {
     setTermo("");
     if (alvo) setRackAtual(alvo.rack);
     setSelecionada(endereco);
+    setAberta(endereco);
     requestAnimationFrame(() =>
       document.getElementById(`cx-${endereco}`)?.scrollIntoView({ block: "center" }),
     );
+  };
+
+  /** 1º toque seleciona; 2º toque na MESMA posição abre a bipagem/edição. */
+  const tocar = (endereco: string) => {
+    if (selecionada === endereco) setAberta(endereco);
+    else {
+      setSelecionada(endereco);
+      setAberta(null);
+    }
   };
 
   const avancar = (endereco: string) => {
@@ -214,13 +224,14 @@ function CaixasFechadas() {
     const i = lista.findIndex((p) => p.endereco === endereco);
     const prox = lista[i + 1]?.endereco ?? null;
     setSelecionada(prox);
+    setAberta(prox);
     if (prox)
       requestAnimationFrame(() =>
         document.getElementById(`cx-${prox}`)?.scrollIntoView({ block: "center" }),
       );
   };
 
-  const posSel = bloco?.posicoes.find((p) => p.endereco === selecionada) ?? null;
+  const posSel = bloco?.posicoes.find((p) => p.endereco === aberta) ?? null;
 
   return (
     <AppShell title="Caixas Fechadas">
