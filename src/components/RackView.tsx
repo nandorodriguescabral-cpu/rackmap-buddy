@@ -337,7 +337,26 @@ function Celula({
     setValor(limpo);
     setErro(false);
     if (timer.current) clearTimeout(timer.current);
-    if (limpo.length >= 5) timer.current = setTimeout(() => gravar(limpo), 280);
+    // Em correção o texto é livre: nada é salvo sozinho (permite apagar 1 dígito).
+    if (corrigindo === null && limpo.length >= 5)
+      timer.current = setTimeout(() => gravar(limpo), 280);
+  };
+
+  /** Confirma a correção de um SKU já gravado na posição. */
+  const confirmarCorrecao = () => {
+    if (corrigindo === null) return;
+    if (timer.current) clearTimeout(timer.current);
+    const r = substituirSku(id, corrigindo, valor);
+    if (r.ok) {
+      somSucesso();
+      toast.success(`✓ Código corrigido — SKU ${r.sku ?? ""}`, { duration: 1200 });
+      setCorrigindo(null);
+      setValor("");
+    } else {
+      somErro();
+      setErro(true);
+      toast.error(`✕ ${r.msg ?? "Código inválido"}`);
+    }
   };
 
 
