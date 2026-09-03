@@ -273,6 +273,7 @@ function Celula({
     if (editando) {
       setValor("");
       setErro(false);
+      setCorrigindo(null);
       if (bipando) requestAnimationFrame(() => ref.current?.focus());
     }
   }, [editando]);
