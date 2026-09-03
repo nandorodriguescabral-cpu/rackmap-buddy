@@ -45,7 +45,14 @@ export const Route = createFileRoute("/pesquisa")({
   component: Pesquisa,
 });
 
-type Filtro = "todos" | "enderecados" | "sem" | "comestoque" | "semestoque" | "duplicados";
+type Filtro =
+  | "todos"
+  | "enderecados"
+  | "sem"
+  | "comestoque"
+  | "semestoque"
+  | "duplicados"
+  | "caixas";
 
 function Pesquisa() {
   const { q } = Route.useSearch();
