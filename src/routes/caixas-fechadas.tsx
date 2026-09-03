@@ -252,6 +252,7 @@ function CaixasFechadas() {
               liberarAudio();
               setEdicao((v) => !v);
               setSelecionada(null);
+              setAberta(null);
             }}
           >
             {edicao ? <Pencil className="size-4" /> : <Eye className="size-4" />}
@@ -336,6 +337,7 @@ function CaixasFechadas() {
                   onClick={() => {
                     setRackAtual(b.rack);
                     setSelecionada(null);
+                    setAberta(null);
                   }}
                   className={cn(
                     "min-w-14 shrink-0 rounded-md border border-border px-2 py-1.5 font-mono text-xs font-bold",
@@ -353,7 +355,7 @@ function CaixasFechadas() {
               <RackCaixas
                 bloco={bloco}
                 selecionada={selecionada}
-                onSelecionar={setSelecionada}
+                onSelecionar={tocar}
                 descricoes={descricoes}
               />
               <div className="mt-3 flex justify-between gap-2">
@@ -363,6 +365,7 @@ function CaixasFechadas() {
                   onClick={() => {
                     setRackAtual(blocos[indice - 1]!.rack);
                     setSelecionada(null);
+                    setAberta(null);
                   }}
                 >
                   <ChevronLeft className="size-4" /> Anterior
@@ -373,6 +376,7 @@ function CaixasFechadas() {
                   onClick={() => {
                     setRackAtual(blocos[indice + 1]!.rack);
                     setSelecionada(null);
+                    setAberta(null);
                   }}
                 >
                   Próximo <ChevronRight className="size-4" />
@@ -392,7 +396,7 @@ function CaixasFechadas() {
           skuExiste={skuExiste}
           responsavel="FERNANDO"
           onAplicar={aplicar}
-          onFechar={() => setSelecionada(null)}
+          onFechar={() => setAberta(null)}
           onProxima={() => avancar(posSel.endereco)}
         />
       )}
@@ -595,7 +599,7 @@ function CelulaCaixa({
     <button
       id={`cx-${pos.endereco}`}
       type="button"
-      onPointerDown={() => onSelecionar(pos.endereco)}
+      onClick={() => onSelecionar(pos.endereco)}
       className={cn(
         "min-h-24 rounded-md border p-1.5 text-left",
         ocupados.length ? CORES[pior ?? "ok"] : "border-dashed border-border",
