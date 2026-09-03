@@ -6,6 +6,7 @@ import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { somAtencao, somErro, somSucesso } from "@/lib/sons";
 import { skusDaPosicao, rotuloCodigos, MAX_SKUS_POSICAO } from "@/lib/sku";
+import { enderecoCurtoPartes, rotuloRua } from "@/lib/endereco";
 import { registrarAuditoria } from "@/lib/auditoria";
 
 import { Button } from "@/components/ui/button";
