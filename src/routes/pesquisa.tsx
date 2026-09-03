@@ -1,15 +1,12 @@
 import { skusDaPosicao } from "@/lib/sku";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Boxes, Grid3X3, ImageOff, MapPin, RefreshCw, Search } from "lucide-react";
+import { Boxes, Grid3X3, ImageOff, MapPin, Search } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { enderecoCompleto, pesquisar, useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { SeloMarca } from "@/components/SeloMarca";
-import { SELO_DESCONHECIDO } from "@/lib/marcas";
-import { carregarPortaPalete, rotuloEndereco, type PosicaoPP } from "@/lib/portapalete";
 import { buscar, criarIndice } from "@/lib/busca";
 import { listarLayouts, subendereco, type LayoutInterno } from "@/lib/layout-interno";
 import { carregarCaixas, rotuloValidade, estadoValidade, type EspacoCaixa } from "@/lib/caixas";
@@ -20,7 +17,6 @@ import {
   removerImagem,
   type ImagemProduto,
 } from "@/lib/imagens";
-import { descobrirNoNavegador } from "@/lib/imagens-descoberta";
 import { alocacoesPorSku, type AlocacaoSgi } from "@/lib/sgi";
 
 
@@ -54,19 +50,16 @@ type Filtro = "todos" | "enderecados" | "sem" | "comestoque" | "semestoque" | "d
 function Pesquisa() {
   const { q } = Route.useSearch();
   const navigate = useNavigate();
-  const { pronto, carregar, produtos, posicoes, materiais, marcas, selos } = useApp();
+  const { pronto, carregar, produtos, posicoes, materiais } = useApp();
   const admin = useAuth((s) => s.admin);
   const [termo, setTermo] = useState(q ?? "");
   const [consulta, setConsulta] = useState(q ?? "");
   const [filtro, setFiltro] = useState<Filtro>("todos");
-  const [marca, setMarca] = useState<string>("todas");
 
-  const [pp, setPp] = useState<PosicaoPP[]>([]);
   const [layouts, setLayouts] = useState<LayoutInterno[]>([]);
   const [caixas, setCaixas] = useState<EspacoCaixa[]>([]);
   const [imagens, setImagens] = useState<Record<string, ImagemProduto>>({});
   const [sgi, setSgi] = useState<Map<string, AlocacaoSgi[]>>(new Map());
-  const [buscandoImg, setBuscandoImg] = useState(false);
 
   useEffect(() => {
     if (!pronto) void carregar();
@@ -77,11 +70,6 @@ function Pesquisa() {
     const t = setTimeout(() => setConsulta(termo), 180);
     return () => clearTimeout(t);
   }, [termo]);
-
-  // Porta-Palete sempre lido do banco/cache atual — nunca de dados de tela.
-  useEffect(() => {
-    void carregarPortaPalete().then(setPp);
-  }, []);
 
   // Caixas Fechadas (planilha online) também entram na pesquisa.
   useEffect(() => {
@@ -115,19 +103,6 @@ function Pesquisa() {
       }
     return m;
   }, [layouts]);
-
-  /** Todos os endereços do Porta-Palete por SKU (a duplicidade é permitida). */
-  const ppPorSku = useMemo(() => {
-    const m = new Map<string, { pos: PosicaoPP; caixas: number }[]>();
-    for (const p of pp)
-      for (const i of p.itens) {
-        const arr = m.get(i.sku) ?? [];
-        arr.push({ pos: p, caixas: i.caixas });
-        m.set(i.sku, arr);
-      }
-    return m;
-  }, [pp]);
-
 
   /** Espaços de Caixas Fechadas por SKU (várias posições são legítimas). */
   const caixasPorSku = useMemo(() => {
@@ -183,7 +158,7 @@ function Pesquisa() {
 
   const catalogoCompleto = useMemo(() => {
     const conhecidos = new Set(catalogo.map((r) => r.codigo));
-    const extras = [...new Set([...ppPorSku.keys(), ...internosPorSku.keys(), ...caixasPorSku.keys()])]
+    const extras = [...new Set([...internosPorSku.keys(), ...caixasPorSku.keys()])]
       .filter((sku) => !conhecidos.has(sku))
       .map((sku) => ({
         codigo: sku,
@@ -193,7 +168,7 @@ function Pesquisa() {
         naBaseGeral: false,
       }));
     return [...catalogo, ...extras];
-  }, [catalogo, ppPorSku, internosPorSku, caixasPorSku, posicoes]);
+  }, [catalogo, internosPorSku, caixasPorSku, posicoes]);
 
   const indice = useMemo(
     () =>
@@ -202,9 +177,7 @@ function Pesquisa() {
           codigo: r.codigo,
           descricao: r.descricao,
           extra: [
-            selos[r.codigo]?.nome ?? "",
             r.posicao ? enderecoCompleto(r.posicao) : "",
-            ...(ppPorSku.get(r.codigo) ?? []).map((e) => rotuloEndereco(e.pos, e.pos.label)),
             ...(internosPorSku.get(r.codigo) ?? []).map((e) => subendereco(e.layout, e.sub)),
             ...(caixasPorSku.get(r.codigo) ?? []).map((e) => `${e.endereco} ${rotuloValidade(e.validade)}`),
             ...(sgi.get(r.codigo) ?? []).map((a) =>
@@ -213,7 +186,7 @@ function Pesquisa() {
           ].join(" "),
         })),
       ),
-    [catalogoCompleto, ppPorSku, internosPorSku, caixasPorSku, sgi, selos],
+    [catalogoCompleto, internosPorSku, caixasPorSku, sgi],
   );
 
   const resultados = useMemo(() => {
@@ -236,57 +209,8 @@ function Pesquisa() {
             : filtro === "comestoque"
               ? base.filter((r) => (r.estoque ?? 0) > 0)
               : base.filter((r) => (r.estoque ?? 0) <= 0);
-    const porMarca =
-      marca === "todas"
-        ? filtrado
-        : filtrado.filter((r) => (selos[r.codigo]?.selo ?? SELO_DESCONHECIDO) === marca);
-    return porMarca.slice(0, 300);
-  }, [consulta, indice, catalogoCompleto, filtro, marca, selos]);
-
-  /**
-   * Descoberta de imagens em SEGUNDO PLANO, só para os primeiros resultados
-   * visíveis e apenas quando o SKU ainda não tem registro no cache. Falha em
-   * silêncio: a pesquisa nunca depende de fonte externa.
-   */
-  useEffect(() => {
-    const alvos = resultados
-      .slice(0, 8)
-      .filter((r) => r.naBaseGeral && r.descricao && !imagens[r.codigo])
-      .map((r) => ({
-        codigo: r.codigo,
-        descricao: r.descricao,
-        marca: selos[r.codigo]?.nome ?? "",
-      }));
-    if (!alvos.length) return;
-    let cancelado = false;
-    const t = setTimeout(() => {
-      void descobrirNoNavegador(
-        alvos.map((a) => ({ sku: a.codigo, descricao: a.descricao, marca: a.marca })),
-      )
-        .then(async () => {
-          if (!cancelado) setImagens(await carregarImagens());
-        })
-        .catch(() => undefined);
-    }, 700);
-    return () => {
-      cancelado = true;
-      clearTimeout(t);
-    };
-  }, [resultados, imagens, selos]);
-
-  const forcarBusca = async (sku: string, descricao: string) => {
-    setBuscandoImg(true);
-    try {
-      const n = await descobrirNoNavegador([{ sku, descricao, marca: selos[sku]?.nome ?? "" }]);
-      setImagens(await carregarImagens());
-      if (n) toast.success("Imagem encontrada");
-      else toast.info("Nenhuma imagem confiável encontrada nas lojas oficiais");
-    } catch {
-      toast.error("Não consegui consultar a fonte externa agora");
-    } finally {
-      setBuscandoImg(false);
-    }
-  };
+    return filtrado.slice(0, 300);
+  }, [consulta, indice, catalogoCompleto, filtro]);
 
   const trocarImagem = async (sku: string) => {
     const url = window.prompt("URL da imagem do produto (deixe vazio para remover):", "");
@@ -356,39 +280,16 @@ function Pesquisa() {
         ))}
       </div>
 
-      <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
-        {[
-          { v: "todas", label: "Todas as marcas" },
-          ...marcas.filter((m) => m.ativa).map((m) => ({ v: m.selo, label: `${m.selo} · ${m.nome}` })),
-          { v: SELO_DESCONHECIDO, label: "Não identificada" },
-        ].map((o) => (
-          <button
-            key={o.v}
-            onClick={() => setMarca(o.v)}
-            className={cn(
-              "shrink-0 rounded-full border border-border px-3 py-1.5 text-xs font-semibold",
-              marca === o.v ? "border-accent bg-accent text-accent-foreground" : "bg-card",
-            )}
-          >
-            {o.label}
-          </button>
-        ))}
-      </div>
-
       {filtro === "duplicados" ? (
         <>
           <p className="mt-3 text-[11px] text-muted-foreground uppercase">
             {duplicados.length} SKU(s) com mais de um endereço na Linha de Separação
-          </p>
-          <p className="mt-1 text-[11px] text-muted-foreground">
-            No Porta-Palete o mesmo SKU pode ocupar várias posições — isso não é duplicidade.
           </p>
           <ul className="mt-2 space-y-2">
             {duplicados.map((d) => (
               <li key={d.codigo} className="rounded-xl border border-warning/50 bg-card p-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5">
-                    <SeloMarca info={selos[d.codigo]} />
                     <span className="font-mono text-base font-bold tracking-wider">{d.codigo}</span>
                   </span>
                   <span className="rounded-md bg-warning/20 px-2 py-0.5 text-[10px] font-bold text-warning uppercase">
@@ -426,7 +327,6 @@ function Pesquisa() {
       <ul className="mt-2 space-y-2">
 
         {resultados.map((r) => {
-          const enderecosPP = ppPorSku.get(r.codigo) ?? [];
           const internos = internosPorSku.get(r.codigo) ?? [];
           const espacosCaixas = caixasPorSku.get(r.codigo) ?? [];
           const img = imagens[r.codigo];
@@ -453,7 +353,6 @@ function Pesquisa() {
                 <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5">
-                  <SeloMarca info={selos[r.codigo]} />
                   <span className="font-mono text-base font-bold tracking-wider">{r.codigo}</span>
                 </span>
 
@@ -495,13 +394,6 @@ function Pesquisa() {
                     />
                   </label>
 
-                  <button
-                    disabled={buscandoImg}
-                    onClick={() => void forcarBusca(r.codigo, r.descricao)}
-                    className="flex items-center gap-1 rounded-md border border-border px-2 py-0.5 font-semibold hover:bg-accent disabled:opacity-50"
-                  >
-                    <RefreshCw className="size-3" /> Nova busca
-                  </button>
                   {img?.urlPagina && (
                     <a
                       href={img.urlPagina}
@@ -587,28 +479,6 @@ function Pesquisa() {
                     ))}
                   </ul>
                 </>
-              )}
-
-              <p className="mt-2 text-[10px] font-bold text-muted-foreground uppercase">
-                Endereçamento — Porta-Palete
-              </p>
-              {enderecosPP.length ? (
-                <ul className="mt-1 space-y-1">
-                  {enderecosPP.map(({ pos, caixas }) => (
-                    <li key={pos.id}>
-                      <button
-                        onClick={() => navigate({ to: "/porta-palete", search: { pos: pos.id } })}
-                        className="flex w-full items-center gap-1 rounded-md border border-border px-2 py-1.5 text-left text-[11px] font-medium hover:bg-accent"
-                      >
-                        <Boxes className="size-3 shrink-0" />
-                        <span className="min-w-0 flex-1 truncate">{rotuloEndereco(pos, pos.label)}</span>
-                        <span className="shrink-0 font-semibold text-primary">{caixas} cx</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-1 text-[11px] text-muted-foreground">sem endereço no Porta-Palete</p>
               )}
 
               {!!espacosCaixas.length && (
