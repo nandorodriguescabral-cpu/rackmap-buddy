@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
 import { enderecoCompleto, pesquisar, useApp } from "@/lib/store";
+import { enderecoCurto, enderecoLongo, rotuloRua } from "@/lib/endereco";
 import { cn } from "@/lib/utils";
 import { buscar, criarIndice } from "@/lib/busca";
 import { listarLayouts, subendereco, type LayoutInterno } from "@/lib/layout-interno";
@@ -45,7 +46,14 @@ export const Route = createFileRoute("/pesquisa")({
   component: Pesquisa,
 });
 
-type Filtro = "todos" | "enderecados" | "sem" | "comestoque" | "semestoque" | "duplicados";
+type Filtro =
+  | "todos"
+  | "enderecados"
+  | "sem"
+  | "comestoque"
+  | "semestoque"
+  | "duplicados"
+  | "caixas";
 
 function Pesquisa() {
   const { q } = Route.useSearch();
@@ -55,6 +63,8 @@ function Pesquisa() {
   const [termo, setTermo] = useState(q ?? "");
   const [consulta, setConsulta] = useState(q ?? "");
   const [filtro, setFiltro] = useState<Filtro>("todos");
+  /** Filtro rápido por Rua (combina com todos os outros). "" = todas. */
+  const [ruaFiltro, setRuaFiltro] = useState("");
 
   const [layouts, setLayouts] = useState<LayoutInterno[]>([]);
   const [caixas, setCaixas] = useState<EspacoCaixa[]>([]);
@@ -206,11 +216,42 @@ function Pesquisa() {
             base.filter((r) => (r.estoque ?? 0) > 0 && !r.posicao)
           : filtro === "enderecados"
             ? base.filter((r) => !!r.posicao)
-            : filtro === "comestoque"
-              ? base.filter((r) => (r.estoque ?? 0) > 0)
-              : base.filter((r) => (r.estoque ?? 0) <= 0);
-    return filtrado.slice(0, 300);
-  }, [consulta, indice, catalogoCompleto, filtro]);
+            : filtro === "caixas"
+              ? base.filter((r) => caixasPorSku.has(r.codigo))
+              : filtro === "comestoque"
+                ? base.filter((r) => (r.estoque ?? 0) > 0)
+                : base.filter((r) => (r.estoque ?? 0) <= 0);
+
+    // Filtro por Rua: apenas apresentação — nenhum dado é alterado.
+    const porRua = ruaFiltro
+      ? filtrado.filter((r) =>
+          posicoes.some(
+            (p) => p.estacao === ruaFiltro && skusDaPosicao(p.codigo).includes(r.codigo),
+          ),
+        )
+      : filtrado;
+    return porRua.slice(0, 300);
+  }, [consulta, indice, catalogoCompleto, filtro, caixasPorSku, ruaFiltro, posicoes]);
+
+  /** Todos os endereços do SKU na Linha de Separação (um SKU pode ter mais de um). */
+  const posicoesPorSku = useMemo(() => {
+    const m = new Map<string, typeof posicoes>();
+    for (const p of posicoes)
+      for (const sku of skusDaPosicao(p.codigo)) {
+        const arr = m.get(sku) ?? [];
+        arr.push(p);
+        m.set(sku, arr);
+      }
+    return m;
+  }, [posicoes]);
+
+  /** Ruas existentes, derivadas da planilha ativa. */
+  const ruas = useMemo(
+    () => [...new Set(posicoes.map((p) => p.estacao).filter(Boolean))].sort((a, b) =>
+      a.localeCompare(b, "pt-BR", { numeric: true }),
+    ),
+    [posicoes],
+  );
 
   const trocarImagem = async (sku: string) => {
     const url = window.prompt("URL da imagem do produto (deixe vazio para remover):", "");
@@ -264,7 +305,7 @@ function Pesquisa() {
             ["comestoque", "Com estoque"],
             ["semestoque", "Sem estoque"],
             ["duplicados", "Endereços duplicados"],
-
+            ["caixas", "Caixas Fechadas"],
           ] as const
         ).map(([v, label]) => (
           <button
@@ -279,6 +320,32 @@ function Pesquisa() {
           </button>
         ))}
       </div>
+
+      {ruas.length > 0 && (
+        <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+          <button
+            onClick={() => setRuaFiltro("")}
+            className={cn(
+              "shrink-0 rounded-full border border-border px-3 py-1.5 text-xs font-semibold",
+              !ruaFiltro ? "border-accent bg-accent text-accent-foreground" : "bg-card",
+            )}
+          >
+            Todas as ruas
+          </button>
+          {ruas.map((r) => (
+            <button
+              key={r}
+              onClick={() => setRuaFiltro(ruaFiltro === r ? "" : r)}
+              className={cn(
+                "shrink-0 rounded-full border border-border px-3 py-1.5 text-xs font-semibold uppercase",
+                ruaFiltro === r ? "border-accent bg-accent text-accent-foreground" : "bg-card",
+              )}
+            >
+              {rotuloRua(r)}
+            </button>
+          ))}
+        </div>
+      )}
 
       {filtro === "duplicados" ? (
         <>
@@ -331,6 +398,7 @@ function Pesquisa() {
           const espacosCaixas = caixasPorSku.get(r.codigo) ?? [];
           const img = imagens[r.codigo];
           const alocacoes = sgi.get(r.codigo) ?? [];
+          const enderecosDoSku = posicoesPorSku.get(r.codigo) ?? (r.posicao ? [r.posicao] : []);
           return (
           <li key={r.codigo} className="rounded-xl border border-border bg-card p-3">
               <div className="flex gap-3">
@@ -436,17 +504,34 @@ function Pesquisa() {
 
 
               <p className="mt-2 text-[10px] font-bold text-muted-foreground uppercase">
-                Endereçamento — Linha de Separação
+                📍 Endereço — Linha de Separação
               </p>
-              {r.posicao ? (
-                <button
-                  onClick={() =>
-                    navigate({ to: "/mapa", search: { modo: "visualizacao", pos: r.posicao!.id } })
-                  }
-                  className="mt-1 flex w-full items-center gap-1 rounded-md border border-border px-2 py-1.5 text-left text-[11px] font-medium hover:bg-accent"
-                >
-                  <MapPin className="size-3 shrink-0" /> {enderecoCompleto(r.posicao)}
-                </button>
+              {enderecosDoSku.length ? (
+                <ul className="mt-1 space-y-2">
+                  {enderecosDoSku.map((p) => (
+                    <li key={p.id} className="rounded-lg border-2 border-primary/40 bg-primary/5 p-2.5">
+                      <p className="text-xl leading-tight font-black tracking-tight uppercase">
+                        {rotuloRua(p.estacao)}
+                      </p>
+                      <p className="text-lg leading-tight font-black tracking-tight uppercase">
+                        RACK {String(p.rack).padStart(2, "0")}
+                      </p>
+                      <p className="text-base leading-tight font-bold uppercase">
+                        LINHA {p.linha} · COLUNA {String(p.coluna).toUpperCase()}
+                      </p>
+                      <p className="mt-1 font-mono text-sm font-bold text-primary">{enderecoCurto(p)}</p>
+                      <p className="text-[11px] text-muted-foreground">{enderecoLongo(p)}</p>
+                      <button
+                        onClick={() =>
+                          navigate({ to: "/mapa", search: { modo: "visualizacao", pos: p.id } })
+                        }
+                        className="mt-2 flex w-full items-center justify-center gap-1 rounded-md bg-primary px-2 py-2 text-xs font-bold text-primary-foreground uppercase"
+                      >
+                        <MapPin className="size-4 shrink-0" /> Abrir no mapa
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               ) : (
                 <p
                   className={cn(
