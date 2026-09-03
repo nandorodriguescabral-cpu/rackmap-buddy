@@ -17,8 +17,12 @@ export type ImagemProduto = {
   urlPagina: string;
   urlImagem: string;
   fonte: string;
+  urlThumb: string;
+  codigoMarca: string;
+  confianca: string;
+  erro: string;
   origem: "auto" | "manual";
-  status: "pendente" | "encontrada" | "nao_encontrada";
+  status: "pendente" | "encontrada" | "nao_encontrada" | "erro";
   verificadoEm: string | null;
 };
 
@@ -29,6 +33,10 @@ const mapear = (r: Record<string, unknown>): ImagemProduto => ({
   urlPagina: String(r["url_pagina"] ?? ""),
   urlImagem: String(r["url_imagem"] ?? ""),
   fonte: String(r["fonte"] ?? ""),
+  urlThumb: String(r["url_thumb"] ?? "") || String(r["url_imagem"] ?? ""),
+  codigoMarca: String(r["codigo_marca"] ?? ""),
+  confianca: String(r["confianca"] ?? "baixa"),
+  erro: String(r["erro"] ?? ""),
   origem: (r["origem"] as ImagemProduto["origem"]) ?? "auto",
   status: (r["status"] as ImagemProduto["status"]) ?? "pendente",
   verificadoEm: (r["verificado_em"] as string) ?? null,
@@ -77,4 +85,33 @@ export async function removerImagem(sku: string) {
   const { error } = await supabase.from("produto_imagens").delete().eq("sku", sku);
   if (error) throw new Error(error.message);
   registrarAuditoria({ tipo: "administracao", acao: "imagem apagada do cache", sku });
+}
+
+export type EstatisticasImagens = {
+  comImagem: number;
+  semImagem: number;
+  erros: number;
+  ultima: string | null;
+};
+
+/** Contagens do cache central para o painel administrativo. */
+export async function estatisticasImagens(): Promise<EstatisticasImagens> {
+  const conta = async (status: string) => {
+    const { count } = await supabase
+      .from("produto_imagens")
+      .select("sku", { count: "exact", head: true })
+      .eq("status", status);
+    return count ?? 0;
+  };
+  const [comImagem, semImagem, erros] = await Promise.all([
+    conta("encontrada"),
+    conta("nao_encontrada"),
+    conta("erro"),
+  ]);
+  const { data } = await supabase
+    .from("produto_imagens")
+    .select("verificado_em")
+    .order("verificado_em", { ascending: false })
+    .limit(1);
+  return { comImagem, semImagem, erros, ultima: data?.[0]?.verificado_em ?? null };
 }

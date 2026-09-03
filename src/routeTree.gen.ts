@@ -16,6 +16,7 @@ import { Route as CaixasFechadasRouteImport } from './routes/caixas-fechadas'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as ExportacoesRouteImport } from './routes/exportacoes'
 import { Route as HistoricoRouteImport } from './routes/historico'
+import { Route as ImagensRouteImport } from './routes/imagens'
 import { Route as ImportacoesRouteImport } from './routes/importacoes'
 import { Route as LayoutInternoRouteImport } from './routes/layout-interno'
 import { Route as MapaRouteImport } from './routes/mapa'
@@ -58,6 +59,11 @@ const ExportacoesRoute = ExportacoesRouteImport.update({
 const HistoricoRoute = HistoricoRouteImport.update({
   id: '/historico',
   path: '/historico',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImagensRoute = ImagensRouteImport.update({
+  id: '/imagens',
+  path: '/imagens',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ImportacoesRoute = ImportacoesRouteImport.update({
@@ -109,6 +115,7 @@ export interface FileRoutesByFullPath {
   '/configuracoes': typeof ConfiguracoesRoute
   '/exportacoes': typeof ExportacoesRoute
   '/historico': typeof HistoricoRoute
+  '/imagens': typeof ImagensRoute
   '/importacoes': typeof ImportacoesRoute
   '/layout-interno': typeof LayoutInternoRoute
   '/mapa': typeof MapaRoute
@@ -126,6 +133,7 @@ export interface FileRoutesByTo {
   '/configuracoes': typeof ConfiguracoesRoute
   '/exportacoes': typeof ExportacoesRoute
   '/historico': typeof HistoricoRoute
+  '/imagens': typeof ImagensRoute
   '/importacoes': typeof ImportacoesRoute
   '/layout-interno': typeof LayoutInternoRoute
   '/mapa': typeof MapaRoute
@@ -144,6 +152,7 @@ export interface FileRoutesById {
   '/configuracoes': typeof ConfiguracoesRoute
   '/exportacoes': typeof ExportacoesRoute
   '/historico': typeof HistoricoRoute
+  '/imagens': typeof ImagensRoute
   '/importacoes': typeof ImportacoesRoute
   '/layout-interno': typeof LayoutInternoRoute
   '/mapa': typeof MapaRoute
@@ -163,6 +172,7 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/exportacoes'
     | '/historico'
+    | '/imagens'
     | '/importacoes'
     | '/layout-interno'
     | '/mapa'
@@ -180,6 +190,7 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/exportacoes'
     | '/historico'
+    | '/imagens'
     | '/importacoes'
     | '/layout-interno'
     | '/mapa'
@@ -197,6 +208,7 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/exportacoes'
     | '/historico'
+    | '/imagens'
     | '/importacoes'
     | '/layout-interno'
     | '/mapa'
@@ -215,6 +227,7 @@ export interface RootRouteChildren {
   ConfiguracoesRoute: typeof ConfiguracoesRoute
   ExportacoesRoute: typeof ExportacoesRoute
   HistoricoRoute: typeof HistoricoRoute
+  ImagensRoute: typeof ImagensRoute
   ImportacoesRoute: typeof ImportacoesRoute
   LayoutInternoRoute: typeof LayoutInternoRoute
   MapaRoute: typeof MapaRoute
@@ -274,6 +287,13 @@ declare module '@tanstack/react-router' {
       path: '/historico'
       fullPath: '/historico'
       preLoaderRoute: typeof HistoricoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/imagens': {
+      id: '/imagens'
+      path: '/imagens'
+      fullPath: '/imagens'
+      preLoaderRoute: typeof ImagensRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/importacoes': {
@@ -343,6 +363,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConfiguracoesRoute: ConfiguracoesRoute,
   ExportacoesRoute: ExportacoesRoute,
   HistoricoRoute: HistoricoRoute,
+  ImagensRoute: ImagensRoute,
   ImportacoesRoute: ImportacoesRoute,
   LayoutInternoRoute: LayoutInternoRoute,
   MapaRoute: MapaRoute,

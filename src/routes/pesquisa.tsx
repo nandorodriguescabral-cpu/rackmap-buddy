@@ -437,7 +437,7 @@ function Pesquisa() {
                 <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
                   {img?.urlImagem ? (
                     <img
-                      src={img.urlImagem}
+                      src={img.urlThumb || img.urlImagem}
                       alt={`Foto do produto ${r.codigo}`}
                       loading="lazy"
                       decoding="async"
