@@ -62,6 +62,8 @@ function Pesquisa() {
   const [termo, setTermo] = useState(q ?? "");
   const [consulta, setConsulta] = useState(q ?? "");
   const [filtro, setFiltro] = useState<Filtro>("todos");
+  /** Filtro rápido por Rua (combina com todos os outros). "" = todas. */
+  const [ruaFiltro, setRuaFiltro] = useState("");
 
   const [layouts, setLayouts] = useState<LayoutInterno[]>([]);
   const [caixas, setCaixas] = useState<EspacoCaixa[]>([]);
