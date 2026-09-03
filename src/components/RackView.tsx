@@ -254,6 +254,10 @@ function Celula({
 }) {
   const [valor, setValor] = useState("");
   const [erro, setErro] = useState(false);
+  /** SKU em correção: campo livre (apagar/adicionar caracteres), salva só no Enter/✓. */
+  const [corrigindo, setCorrigindo] = useState<string | null>(null);
+  const substituirSku = useApp((s) => s.substituirSku);
+  const moverSku = useApp((s) => s.moverSku);
   // Uma posição aceita até 2 SKUs. O ";" é apenas o separador técnico.
   const skus = skusDaPosicao(codigo);
   const rotulo = rotuloCodigos(codigo);
