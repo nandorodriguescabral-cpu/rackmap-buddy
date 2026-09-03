@@ -59,9 +59,6 @@ function Exportacoes() {
       setOcupado(null);
     }
   };
-      setOcupado(null);
-    }
-  };
 
   const compartilhar = async () => {
     if (!arquivo) return;
@@ -85,7 +82,6 @@ function Exportacoes() {
             {ocupado === "end" ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}{" "}
             Exportar endereçamento
           </Button>
-        </section>
         </section>
       </div>
 
