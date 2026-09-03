@@ -142,6 +142,7 @@ function CaixasFechadas() {
     setRackAtual(alvo.rack);
     if (edicaoBuscada) setEdicao(true);
     setSelecionada(enderecoBuscado);
+    setAberta(enderecoBuscado);
     requestAnimationFrame(() =>
       document.getElementById(`cx-${enderecoBuscado}`)?.scrollIntoView({ block: "center" }),
     );
