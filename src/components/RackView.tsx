@@ -175,8 +175,11 @@ function FragmentRow({
 }) {
   return (
     <>
-      <span className="flex items-center justify-center text-[11px] font-semibold text-muted-foreground">
-        {linha}
+      <span className="grid place-content-center rounded-md bg-secondary px-1 text-center leading-none">
+        <span className="block text-[8px] font-bold tracking-widest text-muted-foreground uppercase">
+          Linha
+        </span>
+        <span className="block text-xl font-black">{String(linha).padStart(2, "0")}</span>
       </span>
       {rack.colunas.map((c) => {
         const pos = rack.posicoes.find((p) => p.linha === linha && p.coluna === c);
