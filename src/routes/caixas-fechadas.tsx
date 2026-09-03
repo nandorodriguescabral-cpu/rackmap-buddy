@@ -19,7 +19,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { extrairSku } from "@/lib/sku";
-import { SeloMarca } from "@/components/SeloMarca";
 import { liberarAudio, somAtencao, somErro, somSucesso } from "@/lib/sons";
 import { useApp } from "@/lib/store";
 import {
@@ -568,7 +567,6 @@ function CelulaCaixa({
   onSelecionar: (endereco: string) => void;
   descricoes: Map<string, string>;
 }) {
-  const selos = useApp((s) => s.selos);
   const ocupados = pos.espacos.filter((e) => e.sku);
   const pior = ocupados.reduce<string | null>((acc, e) => {
     const s = estadoValidade(e.validade);
@@ -599,7 +597,6 @@ function CelulaCaixa({
         <ul className="mt-1 space-y-0.5">
           {ocupados.slice(0, 4).map((e) => (
             <li key={e.sheetRow} className="flex items-center gap-1">
-              <SeloMarca info={selos[e.sku]} className="size-3.5 text-[8px]" />
               <span className="font-mono text-[11px] leading-tight font-bold">{e.sku}</span>
               <span className="ml-auto text-[9px] text-muted-foreground">
                 {rotuloValidade(e.validade)}
@@ -642,7 +639,6 @@ function PainelPosicaoCaixa({
   onFechar: () => void;
   onProxima: () => void;
 }) {
-  const selos = useApp((s) => s.selos);
   const [ativo, setAtivo] = useState<number | null>(null);
   const [valor, setValor] = useState("");
   const campo = useRef<HTMLInputElement>(null);
@@ -768,7 +764,6 @@ function PainelPosicaoCaixa({
                 {e.sku ? (
                   <>
                     <p className="flex items-center gap-1.5 font-mono text-sm font-semibold">
-                      <SeloMarca info={selos[e.sku]} />
                       {e.sku}
                       {e.status.toLowerCase().startsWith("retir") && (
                         <span className="rounded bg-muted px-1 text-[9px] font-semibold uppercase">

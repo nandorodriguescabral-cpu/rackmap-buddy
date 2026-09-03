@@ -10,14 +10,6 @@ import { carregarMateriais, type Material } from "./materiais";
 import { registrarAuditoria } from "./auditoria";
 import { confirmarEstrutura, type PreviaEstrutura } from "./estrutura";
 import { apagarFonte, carregarFontes, fontesEmMemoria, type FonteId, type Fontes } from "./fontes";
-import {
-  carregarClassificacoes,
-  carregarMarcas,
-  classificarComIA,
-  classificarPendentes,
-  type Classificacao,
-  type Marca,
-} from "./marcas";
 
 const K_BASE = K.BASE;
 const K_ALT = K.ALT;
@@ -83,10 +75,6 @@ type State = {
   ultimaSync: string | null;
   /** Base Geral de Materiais (SKU, descrição, estoque) */
   materiais: Material[];
-  /** marcas configuráveis e classificação por SKU (camada adicional) */
-  marcas: Marca[];
-  selos: Record<string, Classificacao>;
-  classificando: boolean;
   recarregarMateriais: () => Promise<void>;
   carregar: () => Promise<void>;
   /** aplica uma nova estrutura já pré-visualizada e confirmada pelo usuário */
@@ -105,8 +93,6 @@ type State = {
   recarregarFontes: () => Promise<void>;
   /** apaga os dados de uma planilha — eles não voltam sozinhos */
   apagarPlanilha: (id: FonteId) => Promise<void>;
-  /** classificação de marcas em segundo plano (nunca bloqueia a operação) */
-  sincronizarMarcas: (opcoes?: { usarIA?: boolean }) => Promise<void>;
 };
 
 const persistir = async (s: Pick<State, "base" | "posicoes" | "produtos" | "alteracoes" | "versoes" | "config">) => {
@@ -159,9 +145,6 @@ export const useApp = create<State>((set, get) => ({
   ultimaSync: null,
   materiais: [],
   fontes: fontesEmMemoria(),
-  marcas: [],
-  selos: {},
-  classificando: false,
 
   recarregarMateriais: async () => {
     const materiais = await carregarMateriais();
@@ -195,7 +178,7 @@ export const useApp = create<State>((set, get) => ({
       set({ ...state, posSelecionada: null });
       await persistir(state);
     }
-    if (id === "base_geral") set({ materiais: [], produtos: [], selos: {} });
+    if (id === "base_geral") set({ materiais: [], produtos: [] });
     set({ fontes: fontesEmMemoria() });
   },
 
@@ -222,7 +205,7 @@ export const useApp = create<State>((set, get) => ({
     // 2. fila offline + banco central (fonte oficial da estrutura)
     iniciarSync();
     aoMudarFila((n) => set({ pendentes: n }));
-    void get().recarregarMateriais().then(() => get().sincronizarMarcas());
+    void get().recarregarMateriais();
     // O banco central é sempre consultado: qualquer dispositivo autorizado
     // recebe a mesma estrutura, mesmo sem nunca ter importado nada localmente.
     await enviarFila();
@@ -273,31 +256,6 @@ export const useApp = create<State>((set, get) => ({
     await get().recarregarMateriais();
   },
 
-  sincronizarMarcas: async (opcoes) => {
-    if (get().classificando) return;
-    set({ classificando: true });
-    try {
-      const marcas = await carregarMarcas();
-      const atuais = await carregarClassificacoes();
-      set({ marcas, selos: Object.fromEntries(atuais.map((c) => [c.sku, c])) });
-      const { atualizadas, semMarca } = await classificarPendentes(get().materiais, marcas, atuais);
-      const aplicar = (lista: Classificacao[]) =>
-        set((st) => ({ selos: { ...st.selos, ...Object.fromEntries(lista.map((c) => [c.sku, c])) } }));
-      if (atualizadas.length) aplicar(atualizadas);
-      // IA é opcional e sempre em segundo plano
-      if (opcoes?.usarIA && semMarca.length) {
-        try {
-          aplicar(await classificarComIA(semMarca, marcas));
-        } catch {
-          // sem internet/IA: os produtos continuam com [?] na fila de classificação
-        }
-      }
-    } catch {
-      // classificação nunca interrompe a operação
-    } finally {
-      set({ classificando: false });
-    }
-  },
 
   setSelecionada: (id) => set({ posSelecionada: id }),
 

@@ -1,4 +1,3 @@
-import { SeloMarca } from "@/components/SeloMarca";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Trash2, Check, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
@@ -249,7 +248,6 @@ function Celula({
   const rotulo = rotuloCodigos(codigo);
   const cheia = skus.length >= MAX_SKUS_POSICAO;
   const [dup, setDup] = useState<{ sku: string; de: string; para: string } | null>(null);
-  const selo = useApp((st) => (skus[0] ? st.selos[skus[0]] : undefined));
   const ref = useRef<HTMLInputElement>(null);
   const editando = edicao && selecionada;
 
@@ -486,7 +484,6 @@ function Celula({
       {codigo ? (
         <>
           <p className="flex items-center gap-1 font-mono text-sm leading-tight font-bold tracking-wider">
-            <SeloMarca info={selo} className="size-4 text-[9px]" />
             {rotulo}
           </p>
           <p className="line-clamp-2 text-[10px] leading-tight text-muted-foreground">

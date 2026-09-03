@@ -16,13 +16,10 @@ import { Route as CaixasFechadasRouteImport } from './routes/caixas-fechadas'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as ExportacoesRouteImport } from './routes/exportacoes'
 import { Route as HistoricoRouteImport } from './routes/historico'
-import { Route as ImagensRouteImport } from './routes/imagens'
 import { Route as ImportacoesRouteImport } from './routes/importacoes'
 import { Route as LayoutInternoRouteImport } from './routes/layout-interno'
 import { Route as MapaRouteImport } from './routes/mapa'
-import { Route as MarcasRouteImport } from './routes/marcas'
 import { Route as PesquisaRouteImport } from './routes/pesquisa'
-import { Route as PortaPaleteRouteImport } from './routes/porta-palete'
 import { Route as UsuariosRouteImport } from './routes/usuarios'
 import { Route as ApiPublicSgiSyncRouteImport } from './routes/api/public/sgi-sync'
 
@@ -61,11 +58,6 @@ const HistoricoRoute = HistoricoRouteImport.update({
   path: '/historico',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ImagensRoute = ImagensRouteImport.update({
-  id: '/imagens',
-  path: '/imagens',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ImportacoesRoute = ImportacoesRouteImport.update({
   id: '/importacoes',
   path: '/importacoes',
@@ -81,19 +73,9 @@ const MapaRoute = MapaRouteImport.update({
   path: '/mapa',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MarcasRoute = MarcasRouteImport.update({
-  id: '/marcas',
-  path: '/marcas',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PesquisaRoute = PesquisaRouteImport.update({
   id: '/pesquisa',
   path: '/pesquisa',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PortaPaleteRoute = PortaPaleteRouteImport.update({
-  id: '/porta-palete',
-  path: '/porta-palete',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UsuariosRoute = UsuariosRouteImport.update({
@@ -115,13 +97,10 @@ export interface FileRoutesByFullPath {
   '/configuracoes': typeof ConfiguracoesRoute
   '/exportacoes': typeof ExportacoesRoute
   '/historico': typeof HistoricoRoute
-  '/imagens': typeof ImagensRoute
   '/importacoes': typeof ImportacoesRoute
   '/layout-interno': typeof LayoutInternoRoute
   '/mapa': typeof MapaRoute
-  '/marcas': typeof MarcasRoute
   '/pesquisa': typeof PesquisaRoute
-  '/porta-palete': typeof PortaPaleteRoute
   '/usuarios': typeof UsuariosRoute
   '/api/public/sgi-sync': typeof ApiPublicSgiSyncRoute
 }
@@ -133,13 +112,10 @@ export interface FileRoutesByTo {
   '/configuracoes': typeof ConfiguracoesRoute
   '/exportacoes': typeof ExportacoesRoute
   '/historico': typeof HistoricoRoute
-  '/imagens': typeof ImagensRoute
   '/importacoes': typeof ImportacoesRoute
   '/layout-interno': typeof LayoutInternoRoute
   '/mapa': typeof MapaRoute
-  '/marcas': typeof MarcasRoute
   '/pesquisa': typeof PesquisaRoute
-  '/porta-palete': typeof PortaPaleteRoute
   '/usuarios': typeof UsuariosRoute
   '/api/public/sgi-sync': typeof ApiPublicSgiSyncRoute
 }
@@ -152,13 +128,10 @@ export interface FileRoutesById {
   '/configuracoes': typeof ConfiguracoesRoute
   '/exportacoes': typeof ExportacoesRoute
   '/historico': typeof HistoricoRoute
-  '/imagens': typeof ImagensRoute
   '/importacoes': typeof ImportacoesRoute
   '/layout-interno': typeof LayoutInternoRoute
   '/mapa': typeof MapaRoute
-  '/marcas': typeof MarcasRoute
   '/pesquisa': typeof PesquisaRoute
-  '/porta-palete': typeof PortaPaleteRoute
   '/usuarios': typeof UsuariosRoute
   '/api/public/sgi-sync': typeof ApiPublicSgiSyncRoute
 }
@@ -172,13 +145,10 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/exportacoes'
     | '/historico'
-    | '/imagens'
     | '/importacoes'
     | '/layout-interno'
     | '/mapa'
-    | '/marcas'
     | '/pesquisa'
-    | '/porta-palete'
     | '/usuarios'
     | '/api/public/sgi-sync'
   fileRoutesByTo: FileRoutesByTo
@@ -190,13 +160,10 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/exportacoes'
     | '/historico'
-    | '/imagens'
     | '/importacoes'
     | '/layout-interno'
     | '/mapa'
-    | '/marcas'
     | '/pesquisa'
-    | '/porta-palete'
     | '/usuarios'
     | '/api/public/sgi-sync'
   id:
@@ -208,13 +175,10 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/exportacoes'
     | '/historico'
-    | '/imagens'
     | '/importacoes'
     | '/layout-interno'
     | '/mapa'
-    | '/marcas'
     | '/pesquisa'
-    | '/porta-palete'
     | '/usuarios'
     | '/api/public/sgi-sync'
   fileRoutesById: FileRoutesById
@@ -227,13 +191,10 @@ export interface RootRouteChildren {
   ConfiguracoesRoute: typeof ConfiguracoesRoute
   ExportacoesRoute: typeof ExportacoesRoute
   HistoricoRoute: typeof HistoricoRoute
-  ImagensRoute: typeof ImagensRoute
   ImportacoesRoute: typeof ImportacoesRoute
   LayoutInternoRoute: typeof LayoutInternoRoute
   MapaRoute: typeof MapaRoute
-  MarcasRoute: typeof MarcasRoute
   PesquisaRoute: typeof PesquisaRoute
-  PortaPaleteRoute: typeof PortaPaleteRoute
   UsuariosRoute: typeof UsuariosRoute
   ApiPublicSgiSyncRoute: typeof ApiPublicSgiSyncRoute
 }
@@ -289,13 +250,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HistoricoRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/imagens': {
-      id: '/imagens'
-      path: '/imagens'
-      fullPath: '/imagens'
-      preLoaderRoute: typeof ImagensRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/importacoes': {
       id: '/importacoes'
       path: '/importacoes'
@@ -317,25 +271,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MapaRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/marcas': {
-      id: '/marcas'
-      path: '/marcas'
-      fullPath: '/marcas'
-      preLoaderRoute: typeof MarcasRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/pesquisa': {
       id: '/pesquisa'
       path: '/pesquisa'
       fullPath: '/pesquisa'
       preLoaderRoute: typeof PesquisaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/porta-palete': {
-      id: '/porta-palete'
-      path: '/porta-palete'
-      fullPath: '/porta-palete'
-      preLoaderRoute: typeof PortaPaleteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/usuarios': {
@@ -363,13 +303,10 @@ const rootRouteChildren: RootRouteChildren = {
   ConfiguracoesRoute: ConfiguracoesRoute,
   ExportacoesRoute: ExportacoesRoute,
   HistoricoRoute: HistoricoRoute,
-  ImagensRoute: ImagensRoute,
   ImportacoesRoute: ImportacoesRoute,
   LayoutInternoRoute: LayoutInternoRoute,
   MapaRoute: MapaRoute,
-  MarcasRoute: MarcasRoute,
   PesquisaRoute: PesquisaRoute,
-  PortaPaleteRoute: PortaPaleteRoute,
   UsuariosRoute: UsuariosRoute,
   ApiPublicSgiSyncRoute: ApiPublicSgiSyncRoute,
 }
