@@ -415,6 +415,79 @@ export const useApp = create<State>((set, get) => ({
     });
   },
 
+  /**
+   * Relocação / reversão: tira o SKU do endereço antigo e coloca no novo.
+   * Gera SEMPRE um novo registro de auditoria — nada é apagado.
+   */
+  moverSku: (sku, deId, paraId, acao) => {
+    const s = get();
+    const destino = paraId ? s.posicoes.find((p) => p.id === paraId) : null;
+    if (paraId && !destino) return false;
+    if (destino) {
+      const atuais = skusDaPosicao(destino.codigo);
+      if (!atuais.includes(sku) && atuais.length >= MAX_SKUS_POSICAO) return false;
+    }
+    const posicoes = s.posicoes.map((p) => {
+      if (deId && p.id === deId)
+        return { ...p, codigo: codigoArmazenado(skusDaPosicao(p.codigo).filter((x) => x !== sku)) };
+      if (paraId && p.id === paraId)
+        return { ...p, codigo: codigoArmazenado([...skusDaPosicao(p.codigo), sku]) };
+      return p;
+    });
+    const alteracoes = [
+      ...s.alteracoes,
+      { id: uid(), codigo: sku, de: deId, para: paraId, dataHora: agora() },
+    ];
+    const produtos = s.produtos.map((p) => (p.codigo === sku ? { ...p, posicaoId: paraId } : p));
+    set({ posicoes, alteracoes, produtos });
+    void persistir({ ...s, posicoes, alteracoes, produtos });
+    enfileirarMudancas(s.posicoes, posicoes);
+    const de = s.posicoes.find((p) => p.id === deId) ?? null;
+    const para = posicoes.find((p) => p.id === paraId) ?? null;
+    registrarAuditoria({
+      tipo: acao === "reversao" ? "reversao" : "enderecamento",
+      acao: acao === "reversao" ? "REVERSÃO DE ENDEREÇAMENTO" : "RELOCAÇÃO",
+      sku,
+      de: de ? enderecoCompleto(de) : null,
+      para: para ? enderecoCompleto(para) : null,
+    });
+    return true;
+  },
+
+  /** Correção pontual do código já gravado (permite editar caractere a caractere). */
+  substituirSku: (posId, antigo, novo) => {
+    const s = get();
+    const sku = extrairSku(novo);
+    if (!sku) return { ok: false, msg: "Código inválido." };
+    const existe = s.produtos.some((p) => p.codigo === sku) || s.materiais.some((m) => m.sku === sku);
+    if (!existe && !s.config.permitirCodigosNovos)
+      return { ok: false, sku, msg: "Código não encontrado na base." };
+    const pos = s.posicoes.find((p) => p.id === posId);
+    if (!pos) return { ok: false, msg: "Posição inexistente." };
+    const atuais = skusDaPosicao(pos.codigo);
+    if (sku !== antigo && atuais.includes(sku))
+      return { ok: false, sku, msg: "Este SKU já está nesta posição." };
+    const posicoes = s.posicoes.map((p) =>
+      p.id === posId
+        ? { ...p, codigo: codigoArmazenado(atuais.map((x) => (x === antigo ? sku : x))) }
+        : p,
+    );
+    const alteracoes = [
+      ...s.alteracoes,
+      { id: uid(), codigo: sku, de: posId, para: posId, dataHora: agora() },
+    ];
+    set({ posicoes, alteracoes });
+    void persistir({ ...s, posicoes, alteracoes });
+    enfileirarMudancas(s.posicoes, posicoes);
+    registrarAuditoria({
+      tipo: "enderecamento",
+      acao: "CORREÇÃO DE CÓDIGO",
+      sku,
+      de: antigo,
+      para: enderecoCompleto(pos),
+    });
+    return { ok: true, sku };
+  },
 
   exportar: async () => {
     const s = get();
