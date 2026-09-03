@@ -19,6 +19,7 @@ import {
   Grid3X3,
   Tags,
   PackageCheck,
+  Images,
 
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -36,6 +37,7 @@ const nav = [
   { to: "/importacoes", label: "Importações", icon: Upload, cor: "text-warning", admin: false },
   { to: "/historico", label: "Histórico", icon: History, cor: "text-success", admin: false },
   { to: "/exportacoes", label: "Exportações", icon: Download, cor: "text-primary", admin: false },
+  { to: "/imagens", label: "Imagens", icon: Images, cor: "text-warning", admin: false },
   { to: "/marcas", label: "Marcas / Linhas", icon: Tags, cor: "text-primary", admin: false },
   { to: "/ajuda", label: "Ajuda", icon: HelpCircle, cor: "text-success", admin: false },
   { to: "/usuarios", label: "Usuários", icon: Users, cor: "text-warning", admin: true },
