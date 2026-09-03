@@ -281,6 +281,42 @@ export type Database = {
         }
         Relationships: []
       }
+      marca_regras: {
+        Row: {
+          ativa: boolean
+          criado_em: string
+          dominios: string[]
+          formato_busca: string
+          id: string
+          marca: string
+          pistas: string[]
+          prefixo: string
+          prioridade: number
+        }
+        Insert: {
+          ativa?: boolean
+          criado_em?: string
+          dominios?: string[]
+          formato_busca?: string
+          id?: string
+          marca: string
+          pistas?: string[]
+          prefixo?: string
+          prioridade?: number
+        }
+        Update: {
+          ativa?: boolean
+          criado_em?: string
+          dominios?: string[]
+          formato_busca?: string
+          id?: string
+          marca?: string
+          pistas?: string[]
+          prefixo?: string
+          prioridade?: number
+        }
+        Relationships: []
+      }
       marcas: {
         Row: {
           ativa: boolean
@@ -426,7 +462,10 @@ export type Database = {
       }
       produto_imagens: {
         Row: {
+          codigo_marca: string
+          confianca: string
           descoberto_em: string | null
+          erro: string
           fonte: string
           marca: string
           nome: string
@@ -436,10 +475,14 @@ export type Database = {
           tentativas: number
           url_imagem: string
           url_pagina: string
+          url_thumb: string
           verificado_em: string
         }
         Insert: {
+          codigo_marca?: string
+          confianca?: string
           descoberto_em?: string | null
+          erro?: string
           fonte?: string
           marca?: string
           nome?: string
@@ -449,10 +492,14 @@ export type Database = {
           tentativas?: number
           url_imagem?: string
           url_pagina?: string
+          url_thumb?: string
           verificado_em?: string
         }
         Update: {
+          codigo_marca?: string
+          confianca?: string
           descoberto_em?: string | null
+          erro?: string
           fonte?: string
           marca?: string
           nome?: string
@@ -462,6 +509,7 @@ export type Database = {
           tentativas?: number
           url_imagem?: string
           url_pagina?: string
+          url_thumb?: string
           verificado_em?: string
         }
         Relationships: []
