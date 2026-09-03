@@ -13,8 +13,8 @@ export const Route = createFileRoute("/exportacoes")({
       { title: "Exportações — VD ROCCO" },
       {
         name: "description",
+        content:
           "Gere a planilha de endereçamento preservando estilos, fórmulas e abas do arquivo original.",
-          "Gere a planilha de endereçamento e a do porta-palete preservando estilos, fórmulas e abas do arquivo original.",
       },
       { property: "og:title", content: "Exportações — VD ROCCO" },
       { property: "og:description", content: "Exportação fiel ao arquivo original, em qualquer dispositivo." },
@@ -26,9 +26,9 @@ export const Route = createFileRoute("/exportacoes")({
 });
 
 function Exportacoes() {
+  const { pronto, carregar, base, exportar, versoes } = useApp();
   const [ocupado, setOcupado] = useState<"end" | null>(null);
-  const [ocupado, setOcupado] = useState<"end" | "pp" | null>(null);
-  const [pp, setPp] = useState<PosicaoPP[]>([]);
+  const [arquivo, setArquivo] = useState<{ nome: string; url: string } | null>(null);
 
   useEffect(() => {
     if (!pronto) void carregar();
