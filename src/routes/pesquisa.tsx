@@ -75,41 +75,42 @@ function Pesquisa() {
   const [filtro, setFiltro] = useState<Filtro>("todos");
   /** Filtro rápido por Rua (combina com todos os outros). "" = todas. */
   const [ruaFiltro, setRuaFiltro] = useState("");
-
-  const [layouts, setLayouts] = useState<LayoutInterno[]>([]);
-  const [caixas, setCaixas] = useState<EspacoCaixa[]>([]);
-  const [imagens, setImagens] = useState<Record<string, ImagemProduto>>({});
-  const [sgi, setSgi] = useState<Map<string, AlocacaoSgi[]>>(new Map());
+  /** Renderização incremental: evita montar centenas de cards de uma vez. */
+  const [limite, setLimite] = useState(30);
+  /** Troca de filtro pesado (rua/status) mostra skeleton imediatamente. */
+  const [filtrando, iniciarFiltro] = useTransition();
 
   useEffect(() => {
     if (!pronto) void carregar();
   }, [pronto, carregar]);
 
-  // debounce: a pesquisa é local, mas evita reindexar a cada tecla
+  // debounce: uma única passada de busca depois da pausa na digitação
   useEffect(() => {
-    const t = setTimeout(() => setConsulta(termo), 180);
+    const t = setTimeout(() => setConsulta(termo), 300);
     return () => clearTimeout(t);
   }, [termo]);
 
-  // Caixas Fechadas (planilha online) também entram na pesquisa.
-  useEffect(() => {
-    void carregarCaixas()
-      .then(setCaixas)
-      .catch(() => setCaixas([]));
-  }, []);
+  const digitando = termo.trim() !== consulta.trim();
 
-  // Layouts internos (subdivisões da Linha de Separação) entram na pesquisa.
-  useEffect(() => {
-    void listarLayouts()
-      .then(setLayouts)
-      .catch(() => setLayouts([]));
-  }, []);
+  // Dados secundários com cache + dedupe + revalidação em segundo plano.
+  const { dados: caixas, estado: estadoCaixas } = useDados<EspacoCaixa[]>(
+    "caixas",
+    () => carregarCaixas(),
+    [],
+  );
+  const { dados: layouts } = useDados<LayoutInterno[]>("layouts", () => listarLayouts(), []);
+  const { dados: imagens } = useDados<Record<string, ImagemProduto>>(
+    "imagens",
+    () => carregarImagens(),
+    {},
+  );
+  const { dados: sgi } = useDados<Map<string, AlocacaoSgi[]>>(
+    "sgi",
+    () => alocacoesPorSku(),
+    new Map(),
+  );
+  const setImagens = (_atualizar: unknown) => invalidarCache("imagens");
 
-  // Cache de imagens e dados recebidos do SGI (ambos opcionais e tolerantes a falha).
-  useEffect(() => {
-    void carregarImagens().then(setImagens).catch(() => setImagens({}));
-    void alocacoesPorSku().then(setSgi).catch(() => setSgi(new Map()));
-  }, []);
 
 
   /** Subendereços internos por SKU: Rua → Rack → Linha → Coluna → interno. */
