@@ -255,6 +255,15 @@ function Pesquisa() {
 
   const visiveis = useMemo(() => resultados.slice(0, limite), [resultados, limite]);
 
+  /** Estados visuais: nunca deixar a área vazia sem explicação. */
+  const carregandoLista =
+    !pronto ||
+    filtrando ||
+    digitando ||
+    (filtro === "caixas" && estadoCaixas === "carregando");
+  const atualizando = estadoCaixas === "atualizando";
+
+
 
   /** Todos os endereços do SKU na Linha de Separação (um SKU pode ter mais de um). */
   const posicoesPorSku = useMemo(() => {
