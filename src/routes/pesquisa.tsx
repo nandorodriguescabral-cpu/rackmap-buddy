@@ -336,7 +336,7 @@ function Pesquisa() {
         ).map(([v, label]) => (
           <button
             key={v}
-            onClick={() => setFiltro(v)}
+            onClick={() => iniciarFiltro(() => setFiltro(v))}
             className={cn(
               "shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors",
               filtro === v
