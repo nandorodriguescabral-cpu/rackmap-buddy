@@ -99,7 +99,7 @@ function Pesquisa() {
     [],
   );
   const { dados: layouts } = useDados<LayoutInterno[]>("layouts", () => listarLayouts(), []);
-  const { dados: imagens } = useDados<Record<string, ImagemProduto>>(
+  const { dados: imagens, recarregar: recarregarImagens } = useDados<Record<string, ImagemProduto>>(
     "imagens",
     () => carregarImagens(),
     {},
@@ -109,7 +109,7 @@ function Pesquisa() {
     () => alocacoesPorSku(),
     new Map(),
   );
-  const setImagens = (_atualizar: unknown) => invalidarCache("imagens");
+
 
 
 
