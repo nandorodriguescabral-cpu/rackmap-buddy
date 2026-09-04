@@ -1,7 +1,14 @@
 import { skusDaPosicao } from "@/lib/sku";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Boxes, Grid3X3, ImageOff, MapPin, Search } from "lucide-react";
+import { Boxes, Grid3X3, ImageOff, Map as MapaIcone, MapPin, MoreVertical, Search } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Input } from "@/components/ui/input";
@@ -486,7 +493,7 @@ function Pesquisa() {
                                 {img?.urlImagem ? "Trocar/remover imagem" : "Definir imagem"}
                               </DropdownMenuItem>
                               <DropdownMenuItem
-                                onSelect={(e) => {
+                                onSelect={(e: Event) => {
                                   e.preventDefault();
                                   document.getElementById(`galeria-${r.codigo}`)?.click();
                                 }}
@@ -565,7 +572,7 @@ function Pesquisa() {
                               }
                               className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-3 py-2.5 text-xs font-bold text-primary-foreground uppercase"
                             >
-                              <Map className="size-4" /> Abrir no mapa
+                              <MapaIcone className="size-4" /> Abrir no mapa
                             </button>
                           </li>
                         ))}
