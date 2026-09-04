@@ -291,7 +291,7 @@ function Pesquisa() {
     try {
       if (url.trim()) await definirImagemManual(sku, url.trim());
       else await removerImagem(sku);
-      setImagens(await carregarImagens());
+      recarregarImagens();
       toast.success("Imagem atualizada");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Falha ao atualizar a imagem");
@@ -303,7 +303,7 @@ function Pesquisa() {
     try {
       const dataUrl = await reduzirImagem(arquivo);
       await definirImagemManual(sku, dataUrl);
-      setImagens(await carregarImagens());
+      recarregarImagens();
       toast.success("Imagem salva na galeria do produto");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Não consegui usar essa imagem");
