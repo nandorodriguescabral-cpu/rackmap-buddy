@@ -23,7 +23,7 @@ export const FONTES: FonteId[] = ["base_geral", "enderecamento", "porta_palete"]
 export const NOME_FONTE: Record<FonteId, string> = {
   base_geral: "Base Geral",
   enderecamento: "Endereçamento",
-  porta_palete: "Porta-Palete",
+  porta_palete: "Caixas Fechadas",
 };
 
 export type Fonte = {
