@@ -10,6 +10,7 @@ import {
   Boxes,
   Menu,
   LogOut,
+  ChevronDown,
   Loader2,
   Clock,
   Download,
@@ -23,9 +24,16 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const nav = [
-  { to: "/", label: "Painel", icon: LayoutDashboard, cor: "text-primary", admin: false },
+  { to: "/", label: "Dashboard", icon: LayoutDashboard, cor: "text-primary", admin: false },
   { to: "/mapa", label: "Mapa", icon: Map, cor: "text-success", admin: false },
   { to: "/pesquisa", label: "Pesquisa", icon: Search, cor: "text-warning", admin: false },
   { to: "/layout-interno", label: "Layout Interno", icon: Grid3X3, cor: "text-success", admin: false },
@@ -71,17 +79,88 @@ function Navegacao({ aoNavegar }: { aoNavegar?: () => void }) {
   );
 }
 
-function Marca() {
+function Marca({ compacto = false }: { compacto?: boolean }) {
   return (
-    <div className="flex items-center gap-3 px-3 py-5">
-      <span className="flex size-11 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
-        <Boxes className="size-6" />
+    <div className={cn("flex items-center gap-3", compacto ? "" : "px-3 py-5")}>
+      <span
+        className={cn(
+          "flex items-center justify-center rounded-2xl bg-primary text-primary-foreground",
+          compacto ? "size-9" : "size-11",
+        )}
+      >
+        <Boxes className={compacto ? "size-5" : "size-6"} />
       </span>
-      <div className="leading-tight">
-        <p className="text-lg font-extrabold tracking-tight">VD ROCCO</p>
-        <p className="text-xs text-muted-foreground">Endereçamento físico</p>
+      <div className="text-center leading-none">
+        <p
+          className={cn(
+            "font-extrabold tracking-tight underline decoration-2 underline-offset-4",
+            compacto ? "text-base" : "text-lg",
+          )}
+        >
+          VD ROCCO
+        </p>
+        <p
+          className={cn(
+            "mt-1 font-semibold tracking-[0.35em] text-muted-foreground",
+            compacto ? "text-[9px]" : "text-[10px]",
+          )}
+        >
+          LITORAL
+        </p>
       </div>
     </div>
+  );
+}
+
+/** Iniciais do usuário logado (nunca fixas). */
+function iniciais(nome: string) {
+  const partes = nome.trim().split(/\s+/).filter(Boolean);
+  if (!partes.length) return "?";
+  const a = partes[0]?.[0] ?? "";
+  const b = partes.length > 1 ? (partes[partes.length - 1]?.[0] ?? "") : "";
+  return (a + b).toUpperCase();
+}
+
+function MenuUsuario() {
+  const { perfil, admin, sair } = useAuth();
+  const nome = perfil?.nome || perfil?.email || "Usuário";
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          aria-label="Menu do usuário"
+          className="flex items-center gap-1.5 rounded-full py-1 pr-2 pl-1 hover:bg-muted"
+        >
+          <span className="flex size-9 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary">
+            {iniciais(nome)}
+          </span>
+          <ChevronDown className="size-4 text-muted-foreground" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64">
+        <div className="flex items-center gap-3 px-2 py-2">
+          <span className="flex size-10 items-center justify-center rounded-full bg-primary/15 text-sm font-bold text-primary">
+            {iniciais(nome)}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold">{nome}</p>
+            <p className="truncate text-xs text-muted-foreground">{perfil?.email}</p>
+            <p className="text-[10px] font-bold text-primary uppercase">
+              {admin ? "Administrador" : "Usuário"}
+            </p>
+          </div>
+        </div>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link to="/configuracoes">Meu perfil</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/configuracoes">Configurações</Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => void sair()}>Sair</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -171,17 +250,19 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
                 </button>
               </SheetContent>
             </Sheet>
-            <span className="flex items-center gap-2 lg:hidden">
-              <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <Boxes className="size-4" />
-              </span>
-              <span className="text-base font-extrabold tracking-tight">VD ROCCO</span>
+            <span className="lg:hidden">
+              <Marca compacto />
             </span>
-            <span className="hidden text-xl font-extrabold tracking-tight lg:inline">VD ROCCO</span>
-            <span className="hidden h-6 w-px bg-border lg:inline-block" />
+            <span className="hidden lg:inline">
+              <Marca compacto />
+            </span>
+            <span className="hidden h-8 w-px bg-border sm:inline-block" />
             <h1 className="truncate text-base font-semibold tracking-tight text-muted-foreground">
               {title}
             </h1>
+            <div className="ml-auto flex items-center gap-1">
+              <MenuUsuario />
+            </div>
           </div>
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5">{children}</main>
