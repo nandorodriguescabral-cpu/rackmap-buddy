@@ -1,7 +1,7 @@
 import { skusDaPosicao } from "@/lib/sku";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
-import { Boxes, Grid3X3, ImageOff, Map as MapaIcone, MapPin, MoreVertical, Search } from "lucide-react";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { Boxes, Grid3X3, ImageOff, Loader2, Map as MapaIcone, MapPin, MoreVertical, Search } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,11 +11,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
+import { SkeletonCards } from "@/components/SkeletonLista";
 import { Input } from "@/components/ui/input";
 import { enderecoCompleto, pesquisar, useApp } from "@/lib/store";
-import { enderecoCurto, enderecoLongo, rotuloRua } from "@/lib/endereco";
+import { enderecoCurto, rotuloRua } from "@/lib/endereco";
 import { cn } from "@/lib/utils";
 import { buscar, criarIndice } from "@/lib/busca";
+import { useDados } from "@/lib/dados-cache";
 import { listarLayouts, subendereco, type LayoutInterno } from "@/lib/layout-interno";
 import { carregarCaixas, rotuloValidade, estadoValidade, type EspacoCaixa } from "@/lib/caixas";
 import { useAuth } from "@/lib/auth";
@@ -26,6 +28,7 @@ import {
   type ImagemProduto,
 } from "@/lib/imagens";
 import { alocacoesPorSku, type AlocacaoSgi } from "@/lib/sgi";
+
 
 
 
@@ -65,48 +68,49 @@ type Filtro =
 function Pesquisa() {
   const { q } = Route.useSearch();
   const navigate = useNavigate();
-  const { pronto, carregar, produtos, posicoes, materiais } = useApp();
+  const { pronto, carregar, produtos, posicoes, materiais, carregandoMateriais } = useApp();
   const admin = useAuth((s) => s.admin);
   const [termo, setTermo] = useState(q ?? "");
   const [consulta, setConsulta] = useState(q ?? "");
   const [filtro, setFiltro] = useState<Filtro>("todos");
   /** Filtro rápido por Rua (combina com todos os outros). "" = todas. */
   const [ruaFiltro, setRuaFiltro] = useState("");
-
-  const [layouts, setLayouts] = useState<LayoutInterno[]>([]);
-  const [caixas, setCaixas] = useState<EspacoCaixa[]>([]);
-  const [imagens, setImagens] = useState<Record<string, ImagemProduto>>({});
-  const [sgi, setSgi] = useState<Map<string, AlocacaoSgi[]>>(new Map());
+  /** Renderização incremental: evita montar centenas de cards de uma vez. */
+  const [limite, setLimite] = useState(30);
+  /** Troca de filtro pesado (rua/status) mostra skeleton imediatamente. */
+  const [filtrando, iniciarFiltro] = useTransition();
 
   useEffect(() => {
     if (!pronto) void carregar();
   }, [pronto, carregar]);
 
-  // debounce: a pesquisa é local, mas evita reindexar a cada tecla
+  // debounce: uma única passada de busca depois da pausa na digitação
   useEffect(() => {
-    const t = setTimeout(() => setConsulta(termo), 180);
+    const t = setTimeout(() => setConsulta(termo), 300);
     return () => clearTimeout(t);
   }, [termo]);
 
-  // Caixas Fechadas (planilha online) também entram na pesquisa.
-  useEffect(() => {
-    void carregarCaixas()
-      .then(setCaixas)
-      .catch(() => setCaixas([]));
-  }, []);
+  const digitando = termo.trim() !== consulta.trim();
 
-  // Layouts internos (subdivisões da Linha de Separação) entram na pesquisa.
-  useEffect(() => {
-    void listarLayouts()
-      .then(setLayouts)
-      .catch(() => setLayouts([]));
-  }, []);
+  // Dados secundários com cache + dedupe + revalidação em segundo plano.
+  const { dados: caixas, estado: estadoCaixas } = useDados<EspacoCaixa[]>(
+    "caixas",
+    () => carregarCaixas(),
+    [],
+  );
+  const { dados: layouts } = useDados<LayoutInterno[]>("layouts", () => listarLayouts(), []);
+  const { dados: imagens, recarregar: recarregarImagens } = useDados<Record<string, ImagemProduto>>(
+    "imagens",
+    () => carregarImagens(),
+    {},
+  );
+  const { dados: sgi } = useDados<Map<string, AlocacaoSgi[]>>(
+    "sgi",
+    () => alocacoesPorSku(),
+    new Map(),
+  );
 
-  // Cache de imagens e dados recebidos do SGI (ambos opcionais e tolerantes a falha).
-  useEffect(() => {
-    void carregarImagens().then(setImagens).catch(() => setImagens({}));
-    void alocacoesPorSku().then(setSgi).catch(() => setSgi(new Map()));
-  }, []);
+
 
 
   /** Subendereços internos por SKU: Rua → Rack → Linha → Coluna → interno. */
@@ -208,12 +212,16 @@ function Pesquisa() {
 
   const resultados = useMemo(() => {
     const porCodigo = new Map(catalogoCompleto.map((r) => [r.codigo, r]));
-    const base = consulta.trim()
-      ? buscar(indice, consulta, 300)
+    const buscaExplicita = consulta.trim().length > 0;
+    const base = buscaExplicita
+      ? // Na busca explícita o produto sem estoque APARECE (marcado como "Sem estoque").
+        buscar(indice, consulta, 300)
           .map((a) => porCodigo.get(a.codigo))
           .filter((r): r is (typeof catalogoCompleto)[number] => !!r)
-      : catalogoCompleto;
-
+      : // Listagem padrão: só produtos com estoque (os demais continuam na base).
+        filtro === "todos"
+        ? catalogoCompleto.filter((r) => (r.estoque ?? 0) > 0)
+        : catalogoCompleto;
 
     const filtrado =
       filtro === "todos"
@@ -237,8 +245,26 @@ function Pesquisa() {
           ),
         )
       : filtrado;
-    return porRua.slice(0, 300);
+    return porRua;
   }, [consulta, indice, catalogoCompleto, filtro, caixasPorSku, ruaFiltro, posicoes]);
+
+  // ao mudar consulta/filtros, volta ao primeiro bloco da lista
+  useEffect(() => {
+    setLimite(30);
+  }, [consulta, filtro, ruaFiltro]);
+
+  const visiveis = useMemo(() => resultados.slice(0, limite), [resultados, limite]);
+
+  /** Estados visuais: nunca deixar a área vazia sem explicação. */
+  const carregandoLista =
+    !pronto ||
+    carregandoMateriais ||
+    filtrando ||
+    digitando ||
+    (filtro === "caixas" && estadoCaixas === "carregando");
+  const atualizando = estadoCaixas === "atualizando";
+
+
 
   /** Todos os endereços do SKU na Linha de Separação (um SKU pode ter mais de um). */
   const posicoesPorSku = useMemo(() => {
@@ -266,7 +292,7 @@ function Pesquisa() {
     try {
       if (url.trim()) await definirImagemManual(sku, url.trim());
       else await removerImagem(sku);
-      setImagens(await carregarImagens());
+      recarregarImagens();
       toast.success("Imagem atualizada");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Falha ao atualizar a imagem");
@@ -278,7 +304,7 @@ function Pesquisa() {
     try {
       const dataUrl = await reduzirImagem(arquivo);
       await definirImagemManual(sku, dataUrl);
-      setImagens(await carregarImagens());
+      recarregarImagens();
       toast.success("Imagem salva na galeria do produto");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Não consegui usar essa imagem");
@@ -320,7 +346,7 @@ function Pesquisa() {
         ).map(([v, label]) => (
           <button
             key={v}
-            onClick={() => setFiltro(v)}
+            onClick={() => iniciarFiltro(() => setFiltro(v))}
             className={cn(
               "shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors",
               filtro === v
@@ -340,7 +366,7 @@ function Pesquisa() {
           </p>
           <div className="mt-1 flex gap-2 overflow-x-auto pb-1">
             <button
-              onClick={() => setRuaFiltro("")}
+              onClick={() => iniciarFiltro(() => setRuaFiltro(""))}
               className={cn(
                 "shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors",
                 !ruaFiltro
@@ -353,7 +379,7 @@ function Pesquisa() {
             {ruas.map((r) => (
               <button
                 key={r}
-                onClick={() => setRuaFiltro(ruaFiltro === r ? "" : r)}
+                onClick={() => iniciarFiltro(() => setRuaFiltro(ruaFiltro === r ? "" : r))}
                 className={cn(
                   "shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold uppercase transition-colors",
                   ruaFiltro === r
@@ -410,14 +436,31 @@ function Pesquisa() {
         </>
       ) : (
         <>
-          <p className="mt-4 mb-2 text-sm font-semibold text-muted-foreground">
-            {resultados.length === 1
-              ? "1 produto encontrado"
-              : `${resultados.length} produtos encontrados`}
+          <p className="mt-4 mb-2 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+            {carregandoLista ? (
+              <>
+                <Loader2 className="size-3.5 animate-spin" />
+                {filtrando && ruaFiltro
+                  ? `Carregando ${rotuloRua(ruaFiltro)}...`
+                  : digitando
+                    ? "Pesquisando..."
+                    : "Carregando produtos..."}
+              </>
+            ) : (
+              <>
+                {resultados.length === 1
+                  ? "1 produto encontrado"
+                  : `${resultados.length} produtos encontrados`}
+                {atualizando && <Loader2 className="size-3 animate-spin opacity-60" />}
+              </>
+            )}
           </p>
 
+          {carregandoLista ? (
+            <SkeletonCards />
+          ) : (
           <ul className="space-y-3">
-            {resultados.map((r) => {
+            {visiveis.map((r) => {
               const internos = internosPorSku.get(r.codigo) ?? [];
               const espacosCaixas = caixasPorSku.get(r.codigo) ?? [];
               const img = imagens[r.codigo];
@@ -690,8 +733,20 @@ function Pesquisa() {
                 Nenhum produto encontrado.
               </li>
             )}
+            {resultados.length > visiveis.length && (
+              <li>
+                <button
+                  onClick={() => setLimite((n) => n + 30)}
+                  className="w-full rounded-2xl border border-dashed border-border py-3 text-xs font-semibold text-muted-foreground hover:bg-muted"
+                >
+                  Carregar mais ({resultados.length - visiveis.length} restantes)
+                </button>
+              </li>
+            )}
           </ul>
+          )}
         </>
+
       )}
     </AppShell>
   );

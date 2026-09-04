@@ -1,8 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Eye, Pencil, SkipForward, Undo2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eye, Loader2, Pencil, SkipForward, Undo2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { RackView } from "@/components/RackView";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { acharRackPorQr, agruparRacks, ordemNavegacao, primeiraPosicaoLivre, useApp } from "@/lib/store";
 import { QrCode } from "lucide-react";
@@ -207,7 +208,18 @@ function Mapa() {
         </p>
       )}
 
-      {rack ? (
+      {!pronto ? (
+        <div className="space-y-2">
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" /> Carregando mapa...
+          </p>
+          <div className="grid grid-cols-5 gap-2">
+            {Array.from({ length: 25 }).map((_, i) => (
+              <Skeleton key={i} className="h-12 rounded-md" />
+            ))}
+          </div>
+        </div>
+      ) : rack ? (
         <>
           <RackView
             rack={rack}
