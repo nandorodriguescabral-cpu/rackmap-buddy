@@ -723,8 +723,20 @@ function Pesquisa() {
                 Nenhum produto encontrado.
               </li>
             )}
+            {resultados.length > visiveis.length && (
+              <li>
+                <button
+                  onClick={() => setLimite((n) => n + 30)}
+                  className="w-full rounded-2xl border border-dashed border-border py-3 text-xs font-semibold text-muted-foreground hover:bg-muted"
+                >
+                  Carregar mais ({resultados.length - visiveis.length} restantes)
+                </button>
+              </li>
+            )}
           </ul>
+          )}
         </>
+
       )}
     </AppShell>
   );
