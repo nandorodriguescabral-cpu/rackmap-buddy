@@ -17,7 +17,7 @@ import { enderecoCompleto, pesquisar, useApp } from "@/lib/store";
 import { enderecoCurto, rotuloRua } from "@/lib/endereco";
 import { cn } from "@/lib/utils";
 import { buscar, criarIndice } from "@/lib/busca";
-import { useDados, invalidarCache } from "@/lib/dados-cache";
+import { useDados } from "@/lib/dados-cache";
 import { listarLayouts, subendereco, type LayoutInterno } from "@/lib/layout-interno";
 import { carregarCaixas, rotuloValidade, estadoValidade, type EspacoCaixa } from "@/lib/caixas";
 import { useAuth } from "@/lib/auth";
