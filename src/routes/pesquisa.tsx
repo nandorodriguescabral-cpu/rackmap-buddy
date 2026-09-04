@@ -1,7 +1,7 @@
 import { skusDaPosicao } from "@/lib/sku";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
-import { Boxes, Grid3X3, ImageOff, Map as MapaIcone, MapPin, MoreVertical, Search } from "lucide-react";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { Boxes, Grid3X3, ImageOff, Loader2, Map as MapaIcone, MapPin, MoreVertical, Search } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,11 +11,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
+import { SkeletonCards } from "@/components/SkeletonLista";
 import { Input } from "@/components/ui/input";
 import { enderecoCompleto, pesquisar, useApp } from "@/lib/store";
-import { enderecoCurto, enderecoLongo, rotuloRua } from "@/lib/endereco";
+import { enderecoCurto, rotuloRua } from "@/lib/endereco";
 import { cn } from "@/lib/utils";
 import { buscar, criarIndice } from "@/lib/busca";
+import { useDados, invalidarCache } from "@/lib/dados-cache";
 import { listarLayouts, subendereco, type LayoutInterno } from "@/lib/layout-interno";
 import { carregarCaixas, rotuloValidade, estadoValidade, type EspacoCaixa } from "@/lib/caixas";
 import { useAuth } from "@/lib/auth";
@@ -26,6 +28,7 @@ import {
   type ImagemProduto,
 } from "@/lib/imagens";
 import { alocacoesPorSku, type AlocacaoSgi } from "@/lib/sgi";
+
 
 
 
