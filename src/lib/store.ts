@@ -75,6 +75,8 @@ type State = {
   ultimaSync: string | null;
   /** Base Geral de Materiais (SKU, descrição, estoque) */
   materiais: Material[];
+  /** true enquanto a Base Geral está sendo carregada (para skeletons) */
+  carregandoMateriais: boolean;
   recarregarMateriais: () => Promise<void>;
   carregar: () => Promise<void>;
   /** aplica uma nova estrutura já pré-visualizada e confirmada pelo usuário */
