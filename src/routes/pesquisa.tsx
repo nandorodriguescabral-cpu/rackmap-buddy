@@ -212,12 +212,16 @@ function Pesquisa() {
 
   const resultados = useMemo(() => {
     const porCodigo = new Map(catalogoCompleto.map((r) => [r.codigo, r]));
-    const base = consulta.trim()
-      ? buscar(indice, consulta, 300)
+    const buscaExplicita = consulta.trim().length > 0;
+    const base = buscaExplicita
+      ? // Na busca explícita o produto sem estoque APARECE (marcado como "Sem estoque").
+        buscar(indice, consulta, 300)
           .map((a) => porCodigo.get(a.codigo))
           .filter((r): r is (typeof catalogoCompleto)[number] => !!r)
-      : catalogoCompleto;
-
+      : // Listagem padrão: só produtos com estoque (os demais continuam na base).
+        filtro === "todos"
+        ? catalogoCompleto.filter((r) => (r.estoque ?? 0) > 0)
+        : catalogoCompleto;
 
     const filtrado =
       filtro === "todos"
@@ -241,8 +245,16 @@ function Pesquisa() {
           ),
         )
       : filtrado;
-    return porRua.slice(0, 300);
+    return porRua;
   }, [consulta, indice, catalogoCompleto, filtro, caixasPorSku, ruaFiltro, posicoes]);
+
+  // ao mudar consulta/filtros, volta ao primeiro bloco da lista
+  useEffect(() => {
+    setLimite(30);
+  }, [consulta, filtro, ruaFiltro]);
+
+  const visiveis = useMemo(() => resultados.slice(0, limite), [resultados, limite]);
+
 
   /** Todos os endereços do SKU na Linha de Separação (um SKU pode ter mais de um). */
   const posicoesPorSku = useMemo(() => {
