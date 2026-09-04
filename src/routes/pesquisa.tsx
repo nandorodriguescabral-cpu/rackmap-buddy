@@ -39,12 +39,12 @@ export const Route = createFileRoute("/pesquisa")({
 
   head: () => ({
     meta: [
-      { title: "Pesquisa de produtos — Endereçamento" },
+      { title: "Pesquisa de produtos — VD ROCCO LITORAL" },
       {
         name: "description",
         content: "Pesquise por código, descrição ou rack e vá direto até a posição do produto no mapa.",
       },
-      { property: "og:title", content: "Pesquisa de produtos — Endereçamento" },
+      { property: "og:title", content: "Pesquisa de produtos — VD ROCCO LITORAL" },
       { property: "og:description", content: "Encontre qualquer produto e sua posição física." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -135,8 +135,8 @@ function Pesquisa() {
 
   /**
    * DUPLICIDADE INDEVIDA — apenas da Linha de Separação: o mesmo SKU ocupando
-   * mais de um endereço. Múltiplas posições do Porta-Palete são legítimas e
-   * NÃO entram aqui (o Porta-Palete tem base própria).
+   * mais de um endereço. Múltiplas posições de Caixas Fechadas são legítimas e
+   * NÃO entram aqui (Caixas Fechadas tem base própria).
    */
   const duplicados = useMemo(() => {
     const m = new Map<string, typeof posicoes>();

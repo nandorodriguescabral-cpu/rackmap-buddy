@@ -79,19 +79,19 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Endereçamento — Mapa visual de racks" },
+      { title: "VD ROCCO LITORAL — Endereçamento" },
       { name: "description", content: "Aplicativo offline de endereçamento físico por mapa visual de racks." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Endereçamento — Mapa visual de racks" },
+      { property: "og:title", content: "VD ROCCO LITORAL — Endereçamento" },
       { property: "og:description", content: "Endereçe produtos direto no mapa e exporte a planilha atualizada." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
-      { name: "theme-color", content: "#141414" },
+      { name: "theme-color", content: "#1f6fd6" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
-      { name: "apple-mobile-web-app-title", content: "Racks" },
+      { name: "apple-mobile-web-app-title", content: "VD ROCCO" },
     ],
     links: [
       {
