@@ -356,7 +356,7 @@ function Pesquisa() {
           </p>
           <div className="mt-1 flex gap-2 overflow-x-auto pb-1">
             <button
-              onClick={() => setRuaFiltro("")}
+              onClick={() => iniciarFiltro(() => setRuaFiltro(""))}
               className={cn(
                 "shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors",
                 !ruaFiltro
