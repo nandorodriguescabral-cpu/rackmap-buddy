@@ -426,14 +426,31 @@ function Pesquisa() {
         </>
       ) : (
         <>
-          <p className="mt-4 mb-2 text-sm font-semibold text-muted-foreground">
-            {resultados.length === 1
-              ? "1 produto encontrado"
-              : `${resultados.length} produtos encontrados`}
+          <p className="mt-4 mb-2 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+            {carregandoLista ? (
+              <>
+                <Loader2 className="size-3.5 animate-spin" />
+                {filtrando && ruaFiltro
+                  ? `Carregando ${rotuloRua(ruaFiltro)}...`
+                  : digitando
+                    ? "Pesquisando..."
+                    : "Carregando produtos..."}
+              </>
+            ) : (
+              <>
+                {resultados.length === 1
+                  ? "1 produto encontrado"
+                  : `${resultados.length} produtos encontrados`}
+                {atualizando && <Loader2 className="size-3 animate-spin opacity-60" />}
+              </>
+            )}
           </p>
 
+          {carregandoLista ? (
+            <SkeletonCards />
+          ) : (
           <ul className="space-y-3">
-            {resultados.map((r) => {
+            {visiveis.map((r) => {
               const internos = internosPorSku.get(r.codigo) ?? [];
               const espacosCaixas = caixasPorSku.get(r.codigo) ?? [];
               const img = imagens[r.codigo];
