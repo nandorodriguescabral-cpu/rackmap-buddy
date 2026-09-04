@@ -258,6 +258,7 @@ function Pesquisa() {
   /** Estados visuais: nunca deixar a área vazia sem explicação. */
   const carregandoLista =
     !pronto ||
+    carregandoMateriais ||
     filtrando ||
     digitando ||
     (filtro === "caixas" && estadoCaixas === "carregando");
