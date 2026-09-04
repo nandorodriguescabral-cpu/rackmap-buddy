@@ -207,7 +207,18 @@ function Mapa() {
         </p>
       )}
 
-      {rack ? (
+      {!pronto ? (
+        <div className="space-y-2">
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" /> Carregando mapa...
+          </p>
+          <div className="grid grid-cols-5 gap-2">
+            {Array.from({ length: 25 }).map((_, i) => (
+              <Skeleton key={i} className="h-12 rounded-md" />
+            ))}
+          </div>
+        </div>
+      ) : rack ? (
         <>
           <RackView
             rack={rack}
