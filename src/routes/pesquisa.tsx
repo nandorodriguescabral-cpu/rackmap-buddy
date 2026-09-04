@@ -68,7 +68,7 @@ type Filtro =
 function Pesquisa() {
   const { q } = Route.useSearch();
   const navigate = useNavigate();
-  const { pronto, carregar, produtos, posicoes, materiais } = useApp();
+  const { pronto, carregar, produtos, posicoes, materiais, carregandoMateriais } = useApp();
   const admin = useAuth((s) => s.admin);
   const [termo, setTermo] = useState(q ?? "");
   const [consulta, setConsulta] = useState(q ?? "");
