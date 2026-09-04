@@ -153,20 +153,27 @@ export const useApp = create<State>((set, get) => ({
   pendentes: 0,
   ultimaSync: null,
   materiais: [],
+  carregandoMateriais: true,
   fontes: fontesEmMemoria(),
 
   recarregarMateriais: async () => {
-    const materiais = await carregarMateriais();
-    // A Base Geral de Produtos é a origem dos SKUs/descrições — não repetimos
-    // o download da tabela de produtos na sincronização do mapa.
-    const porSku = new Map(get().posicoes.filter((p) => p.codigo).map((p) => [p.codigo!, p.id]));
-    const produtos: Produto[] = materiais.map((m) => ({
-      codigo: m.sku,
-      descricao: m.descricao,
-      posicaoId: porSku.get(m.sku) ?? null,
-    }));
-    set(produtos.length ? { materiais, produtos } : { materiais });
+    set({ carregandoMateriais: true });
+    try {
+      const materiais = await carregarMateriais();
+      // A Base Geral de Produtos é a origem dos SKUs/descrições — não repetimos
+      // o download da tabela de produtos na sincronização do mapa.
+      const porSku = new Map(get().posicoes.filter((p) => p.codigo).map((p) => [p.codigo!, p.id]));
+      const produtos: Produto[] = materiais.map((m) => ({
+        codigo: m.sku,
+        descricao: m.descricao,
+        posicaoId: porSku.get(m.sku) ?? null,
+      }));
+      set(produtos.length ? { materiais, produtos } : { materiais });
+    } finally {
+      set({ carregandoMateriais: false });
+    }
   },
+
 
   recarregarFontes: async () => {
     set({ fontes: await carregarFontes() });
