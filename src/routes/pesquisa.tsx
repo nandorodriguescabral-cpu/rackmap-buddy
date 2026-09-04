@@ -369,7 +369,7 @@ function Pesquisa() {
             {ruas.map((r) => (
               <button
                 key={r}
-                onClick={() => setRuaFiltro(ruaFiltro === r ? "" : r)}
+                onClick={() => iniciarFiltro(() => setRuaFiltro(ruaFiltro === r ? "" : r))}
                 className={cn(
                   "shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold uppercase transition-colors",
                   ruaFiltro === r
