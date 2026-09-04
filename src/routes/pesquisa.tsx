@@ -425,277 +425,264 @@ function Pesquisa() {
               const enderecosDoSku = posicoesPorSku.get(r.codigo) ?? (r.posicao ? [r.posicao] : []);
               const grupos = agruparPorEndereco(espacosCaixas);
               return (
-<li key={r.codigo} className="rounded-2xl bg-card p-4 shadow-sm">
-                  {/* Cabeçalho horizontal: imagem + SKU/desc/status + menu */}
-                  <div className="flex items-start gap-3">
-                    <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted">
+<li
+                    key={r.codigo}
+                    className="grid min-h-[148px] grid-cols-[110px_1fr] overflow-hidden rounded-2xl bg-card shadow-sm sm:grid-cols-[140px_1fr] md:grid-cols-[160px_1fr]"
+                  >
+                    {/* LADO ESQUERDO — IMAGEM (coluna lateral, altura total do card) */}
+                    <div className="flex h-full items-center justify-center bg-muted/60 p-2">
                       {img?.urlImagem ? (
                         <img
                           src={img.urlThumb || img.urlImagem}
                           alt={`Foto do produto ${r.codigo}`}
                           loading="lazy"
                           decoding="async"
-                          className="size-full object-contain"
+                          className="h-full w-full object-contain"
                           onError={(e) => {
                             e.currentTarget.style.display = "none";
                           }}
                         />
                       ) : (
-                        <ImageOff className="size-4 text-muted-foreground/60" aria-hidden />
+                        <ImageOff className="size-8 text-muted-foreground/40" aria-hidden />
                       )}
                     </div>
 
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-col flex-wrap gap-0.5 sm:flex-row sm:items-baseline sm:gap-x-3">
-                        <p className="font-mono text-xl leading-tight font-bold tracking-wider">
-                          {r.codigo}
-                        </p>
-                        <p className="text-sm leading-snug text-muted-foreground">
-                          {r.naBaseGeral
-                            ? r.descricao || "Produto sem descrição"
-                            : "SKU não encontrado na Base Geral"}
-                        </p>
-                        {r.estoque != null && (
-                          <span
-                            className={cn(
-                              "text-xs font-semibold",
-                              r.estoque > 0 ? "text-success" : "text-muted-foreground",
-                            )}
-                          >
-                            ● {r.estoque > 0 ? "Em estoque" : "Sem estoque"}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {admin && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <button
-                            aria-label="Ações do produto"
-                            className="shrink-0 rounded-lg p-1.5 text-muted-foreground hover:bg-muted"
-                          >
-                            <MoreVertical className="size-4" />
-                          </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-56">
-                          {enderecosDoSku[0] && (
-                            <DropdownMenuItem
-                              onSelect={() =>
-                                navigate({
-                                  to: "/mapa",
-                                  search: {
-                                    modo: "visualizacao",
-                                    pos: enderecosDoSku[0]!.id,
-                                  },
-                                })
-                              }
-                            >
-                              Abrir no mapa
-                            </DropdownMenuItem>
-                          )}
-                          <DropdownMenuItem
-                            onSelect={() => navigate({ to: "/mapa", search: { modo: "edicao" } })}
-                          >
-                            Editar endereço / bipar
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem onSelect={() => void trocarImagem(r.codigo)}>
-                            {img?.urlImagem ? "Trocar/remover imagem" : "Definir imagem"}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onSelect={(e: Event) => {
-                              e.preventDefault();
-                              document.getElementById(`galeria-${r.codigo}`)?.click();
-                            }}
-                          >
-                            Enviar da galeria
-                          </DropdownMenuItem>
-                          {img?.urlPagina && (
-                            <DropdownMenuItem asChild>
-                              <a href={img.urlPagina} target="_blank" rel="noreferrer">
-                                Ver fonte {img.fonte ? `(${img.fonte})` : ""}
-                              </a>
-                            </DropdownMenuItem>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    )}
-                  </div>
-
-                  {admin && (
-                    <input
-                      id={`galeria-${r.codigo}`}
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        e.target.value = "";
-                        if (f) void imagemDaGaleria(r.codigo, f);
-                      }}
-                    />
-                  )}
-
-                  {/* LOCALIZAÇÃO — elemento principal do card */}
-                  <div className="mt-3 rounded-xl bg-primary/5 p-3">
-                    <p className="flex items-center gap-1 text-[10px] font-bold tracking-wider text-primary uppercase">
-                      <MapPin className="size-3.5" />
-                      {enderecosDoSku.length > 1
-                        ? `${enderecosDoSku.length} localizações encontradas`
-                        : enderecosDoSku.length
-                          ? "Localização"
-                          : "Sem endereço"}
-                    </p>
-
-                    {enderecosDoSku.length ? (
-                      <ul className="mt-2 space-y-2">
-                        {enderecosDoSku.map((p) => (
-                          <li key={p.id}>
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                              <span className="font-bold text-foreground">
-                                {rotuloRua(p.estacao).toUpperCase()}
-                              </span>
-                              <span className="text-muted-foreground">›</span>
-                              <span className="font-bold text-foreground">
-                                RACK {String(p.rack).padStart(2, "0")}
-                              </span>
-                              <span className="text-muted-foreground">›</span>
-                              <span className="font-bold text-foreground">LINHA {p.linha}</span>
-                              <span className="text-muted-foreground">›</span>
-                              <span className="font-bold text-foreground">
-                                COLUNA {String(p.coluna).toUpperCase()}
-                              </span>
-                            </div>
-                            <p className="mt-1 font-mono text-xs font-bold text-primary">
-                              {enderecoCurto(p)}
-                            </p>
-                            <button
-                              onClick={() =>
-                                navigate({ to: "/mapa", search: { modo: "visualizacao", pos: p.id } })
-                              }
-                              className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-3 py-2.5 text-xs font-bold text-primary-foreground uppercase"
-                            >
-                              <MapaIcone className="size-4" /> Abrir no mapa
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <>
-                        <p className="mt-1 text-sm text-muted-foreground">Produto não endereçado.</p>
-                        <button
-                          onClick={() => navigate({ to: "/mapa", search: { modo: "edicao" } })}
-                          className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-primary/40 px-3 py-2.5 text-xs font-bold text-primary uppercase"
-                        >
-                          <MapPin className="size-4" /> Endereçar produto
-                        </button>
-                      </>
-                    )}
-                  </div>
-
-                  {!!internos.length && (
-                    <div className="mt-2">
-                      <p className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                        Linha de Separação — endereçamento interno
-                      </p>
-                      <ul className="mt-1 space-y-1">
-                        {internos.map(({ layout, sub }) => (
-                          <li key={`${layout.id}-${sub}`}>
-                            <button
-                              onClick={() =>
-                                navigate({ to: "/layout-interno", search: { pos: layout.posicaoId } })
-                              }
-                              className="flex w-full items-center gap-2 rounded-xl bg-muted/60 px-3 py-2.5 text-left text-xs font-medium hover:bg-muted"
-                            >
-                              <Grid3X3 className="size-3.5 shrink-0 text-primary" />
-                              <span className="min-w-0 flex-1 truncate">
-                                {subendereco(layout, sub)}
-                              </span>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {!!grupos.length && (
-                    <div className="mt-2">
-                      <p className="text-[10px] font-bold tracking-wider text-warning uppercase">
-                        Caixa fechada
-                      </p>
-                      <ul className="mt-1 space-y-1">
-                        {grupos.map((g) => (
-                          <li key={g.endereco}>
-                            <button
-                              onClick={() =>
-                                navigate({
-                                  to: "/caixas-fechadas",
-                                  search: { endereco: g.endereco, edicao: true },
-                                })
-                              }
-                              className="flex w-full items-center gap-2 rounded-xl bg-warning/10 px-3 py-2.5 text-left text-xs font-semibold hover:bg-warning/15"
-                            >
-                              <Boxes className="size-3.5 shrink-0 text-warning" />
-                              <span className="min-w-0 flex-1 truncate">
-                                {g.endereco} · {g.espacos.length} cx
-                                <span className="ml-1 font-normal text-muted-foreground">
-                                  (espaço{g.espacos.length > 1 ? "s" : ""}{" "}
-                                  {g.espacos.map((e) => e.slot).join(", ")})
-                                </span>
-                              </span>
+                    {/* LADO DIREITO — TODAS AS INFORMAÇÕES */}
+                    <div className="flex min-w-0 flex-col justify-between p-3 sm:p-4">
+                      {/* Cabeçalho direito: SKU/desc + menu */}
+                      <div className="flex min-w-0 items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                            <p className="font-mono text-lg font-bold tracking-wider">{r.codigo}</p>
+                            {r.estoque != null && (
                               <span
                                 className={cn(
-                                  "shrink-0",
-                                  g.pior === "vencido" || g.pior === "critico"
-                                    ? "text-destructive"
-                                    : "text-muted-foreground",
+                                  "text-[10px] font-bold uppercase",
+                                  r.estoque > 0 ? "text-success" : "text-muted-foreground",
                                 )}
                               >
-                                {g.validades.join(" · ") || "sem validade"}
+                                {r.estoque > 0 ? "✓ Em estoque" : "× Sem estoque"}
                               </span>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {!!alocacoes.length && (
-                    <div className="mt-2">
-                      <p className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                        SGI / VD+ (somente leitura)
-                      </p>
-                      <ul className="mt-1 space-y-1">
-                        {alocacoes.map((a) => (
-                          <li
-                            key={`${a.sku}-${a.endereco}`}
-                            className="flex items-center gap-2 rounded-xl bg-muted/50 px-3 py-2 text-xs"
-                          >
-                            <MapPin className="size-3.5 shrink-0 text-muted-foreground" />
-                            <span className="min-w-0 flex-1 truncate">
-                              {a.endereco ||
-                                [a.rua, a.rack, a.nivel, a.posicao].filter(Boolean).join("-")}
-                              {a.situacao ? ` · ${a.situacao}` : ""}
-                            </span>
-                            {a.quantidade != null && (
-                              <span className="shrink-0 font-semibold">{a.quantidade}</span>
                             )}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
+                          </div>
+                          <p className="truncate text-xs leading-snug text-muted-foreground">
+                            {r.naBaseGeral
+                              ? r.descricao || "Produto sem descrição"
+                              : "SKU não encontrado na Base Geral"}
+                          </p>
+                        </div>
 
-                  <p
-                    className={cn(
-                      "mt-3 text-right text-[10px] font-bold uppercase",
-                      enderecosDoSku.length ? "text-success" : "text-destructive",
-                    )}
-                  >
-                    {enderecosDoSku.length ? "✓ Endereçado" : "Sem endereço"}
-                  </p>
-                </li>
+                        {admin && (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <button
+                                aria-label="Ações do produto"
+                                className="shrink-0 rounded-lg p-1.5 text-muted-foreground hover:bg-muted"
+                              >
+                                <MoreVertical className="size-4" />
+                              </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-56">
+                              {enderecosDoSku[0] && (
+                                <DropdownMenuItem
+                                  onSelect={() =>
+                                    navigate({
+                                      to: "/mapa",
+                                      search: {
+                                        modo: "visualizacao",
+                                        pos: enderecosDoSku[0]!.id,
+                                      },
+                                    })
+                                  }
+                                >
+                                  Abrir no mapa
+                                </DropdownMenuItem>
+                              )}
+                              <DropdownMenuItem
+                                onSelect={() =>
+                                  navigate({ to: "/mapa", search: { modo: "edicao" } })
+                                }
+                              >
+                                Editar endereço / bipar
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem onSelect={() => void trocarImagem(r.codigo)}>
+                                {img?.urlImagem ? "Trocar/remover imagem" : "Definir imagem"}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onSelect={(e: Event) => {
+                                  e.preventDefault();
+                                  document.getElementById(`galeria-${r.codigo}`)?.click();
+                                }}
+                              >
+                                Enviar da galeria
+                              </DropdownMenuItem>
+                              {img?.urlPagina && (
+                                <DropdownMenuItem asChild>
+                                  <a href={img.urlPagina} target="_blank" rel="noreferrer">
+                                    Ver fonte {img.fonte ? `(${img.fonte})` : ""}
+                                  </a>
+                                </DropdownMenuItem>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        )}
+                      </div>
+
+                      {admin && (
+                        <input
+                          id={`galeria-${r.codigo}`}
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            e.target.value = "";
+                            if (f) void imagemDaGaleria(r.codigo, f);
+                          }}
+                        />
+                      )}
+
+                      {/* LOCALIZAÇÃO — linhas compactas */}
+                      {enderecosDoSku.length ? (
+                        <div className="mt-2 min-w-0">
+                          {enderecosDoSku.map((p) => (
+                            <div key={p.id} className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px]">
+                                <span className="font-bold text-foreground">
+                                  {rotuloRua(p.estacao).toUpperCase()}
+                                </span>
+                                <span className="text-muted-foreground">›</span>
+                                <span className="font-bold text-foreground">
+                                  RACK {String(p.rack).padStart(2, "0")}
+                                </span>
+                                <span className="text-muted-foreground">›</span>
+                                <span className="font-bold text-foreground">LINHA {p.linha}</span>
+                                <span className="text-muted-foreground">›</span>
+                                <span className="font-bold text-foreground">
+                                  COLUNA {String(p.coluna).toUpperCase()}
+                                </span>
+                              </div>
+                              <p className="mt-0.5 font-mono text-[11px] font-bold text-primary">
+                                {enderecoCurto(p)}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="mt-2 text-xs text-muted-foreground">Produto não endereçado.</p>
+                      )}
+
+                      {/* AÇÕES + STATUS + CAIXA FECHADA + SGI + LAYOUT INTERNO */}
+                      <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+                        {enderecosDoSku[0] ? (
+                          <button
+                            onClick={() =>
+                              navigate({
+                                to: "/mapa",
+                                search: {
+                                  modo: "visualizacao",
+                                  pos: enderecosDoSku[0]!.id,
+                                },
+                              })
+                            }
+                            className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-primary hover:bg-primary/5"
+                          >
+                            <MapaIcone className="size-3.5" /> Abrir no mapa
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() =>
+                              navigate({ to: "/mapa", search: { modo: "edicao" } })
+                            }
+                            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-primary/40 px-2 py-1 text-[11px] font-bold text-primary hover:bg-primary/5"
+                          >
+                            <MapPin className="size-3.5" /> Endereçar
+                          </button>
+                        )}
+
+                        {!!grupos.length && (
+                          <div className="flex min-w-0 flex-wrap items-center gap-1">
+                            <span className="text-[10px] font-bold uppercase text-warning">
+                              Caixa fechada
+                            </span>
+                            {grupos.map((g) => (
+                              <button
+                                key={g.endereco}
+                                onClick={() =>
+                                  navigate({
+                                    to: "/caixas-fechadas",
+                                    search: { endereco: g.endereco, edicao: true },
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 rounded-md bg-warning/10 px-1.5 py-0.5 text-[10px] font-semibold text-warning hover:bg-warning/15"
+                              >
+                                <Boxes className="size-3 shrink-0" />
+                                <span className="truncate">
+                                  {g.endereco} · {g.espacos.length}CX
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                        {!!internos.length && (
+                          <div className="flex min-w-0 flex-wrap items-center gap-1">
+                            <span className="text-[10px] font-bold uppercase text-muted-foreground">
+                              Separação
+                            </span>
+                            {internos.map(({ layout, sub }) => (
+                              <button
+                                key={`${layout.id}-${sub}`}
+                                onClick={() =>
+                                  navigate({
+                                    to: "/layout-interno",
+                                    search: { pos: layout.posicaoId },
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium hover:bg-muted"
+                              >
+                                <Grid3X3 className="size-3 shrink-0 text-primary" />
+                                <span className="truncate">{subendereco(layout, sub)}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                        {!!alocacoes.length && (
+                          <div className="flex min-w-0 flex-wrap items-center gap-1">
+                            <span className="text-[10px] font-bold uppercase text-muted-foreground">
+                              SGI
+                            </span>
+                            {alocacoes.slice(0, 1).map((a) => (
+                              <span
+                                key={`${a.sku}-${a.endereco}`}
+                                className="truncate text-[10px] text-muted-foreground"
+                              >
+                                {a.endereco ||
+                                  [a.rua, a.rack, a.nivel, a.posicao].filter(Boolean).join("-")}
+                                {a.situacao ? ` · ${a.situacao}` : ""}
+                              </span>
+                            ))}
+                            {alocacoes.length > 1 && (
+                              <span className="text-[10px] text-muted-foreground">
+                                +{alocacoes.length - 1}
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        <span
+                          className={cn(
+                            "ml-auto text-[10px] font-bold uppercase",
+                            enderecosDoSku.length ? "text-success" : "text-destructive",
+                          )}
+                        >
+                          {enderecosDoSku.length ? "✓ Endereçado" : "Sem endereço"}
+                        </span>
+                      </div>
+                    </div>
+                  </li>
               );
             })}
             {!resultados.length && (
