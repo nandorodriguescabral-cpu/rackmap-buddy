@@ -425,7 +425,8 @@ function Pesquisa() {
               const enderecosDoSku = posicoesPorSku.get(r.codigo) ?? (r.posicao ? [r.posicao] : []);
               const grupos = agruparPorEndereco(espacosCaixas);
               return (
-                <li key={r.codigo} className="rounded-2xl bg-card p-4 shadow-sm">
+<li key={r.codigo} className="rounded-2xl bg-card p-4 shadow-sm">
+                  {/* Cabeçalho horizontal: imagem + SKU/desc/status + menu */}
                   <div className="flex items-start gap-3">
                     <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted">
                       {img?.urlImagem ? (
@@ -445,99 +446,96 @@ function Pesquisa() {
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="font-mono text-xl leading-tight font-bold tracking-wider">
-                            {r.codigo}
-                          </p>
-                          <p className="mt-0.5 text-sm leading-snug text-muted-foreground">
-                            {r.naBaseGeral
-                              ? r.descricao || "Produto sem descrição"
-                              : "SKU não encontrado na Base Geral"}
-                          </p>
-                        </div>
-
-                        {admin && (
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <button
-                                aria-label="Ações do produto"
-                                className="shrink-0 rounded-lg p-1.5 text-muted-foreground hover:bg-muted"
-                              >
-                                <MoreVertical className="size-4" />
-                              </button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-56">
-                              {enderecosDoSku[0] && (
-                                <DropdownMenuItem
-                                  onSelect={() =>
-                                    navigate({
-                                      to: "/mapa",
-                                      search: {
-                                        modo: "visualizacao",
-                                        pos: enderecosDoSku[0]!.id,
-                                      },
-                                    })
-                                  }
-                                >
-                                  Abrir no mapa
-                                </DropdownMenuItem>
-                              )}
-                              <DropdownMenuItem
-                                onSelect={() => navigate({ to: "/mapa", search: { modo: "edicao" } })}
-                              >
-                                Editar endereço / bipar
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem onSelect={() => void trocarImagem(r.codigo)}>
-                                {img?.urlImagem ? "Trocar/remover imagem" : "Definir imagem"}
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onSelect={(e: Event) => {
-                                  e.preventDefault();
-                                  document.getElementById(`galeria-${r.codigo}`)?.click();
-                                }}
-                              >
-                                Enviar da galeria
-                              </DropdownMenuItem>
-                              {img?.urlPagina && (
-                                <DropdownMenuItem asChild>
-                                  <a href={img.urlPagina} target="_blank" rel="noreferrer">
-                                    Ver fonte {img.fonte ? `(${img.fonte})` : ""}
-                                  </a>
-                                </DropdownMenuItem>
-                              )}
-                            </DropdownMenuContent>
-                          </DropdownMenu>
+                      <div className="flex flex-col flex-wrap gap-0.5 sm:flex-row sm:items-baseline sm:gap-x-3">
+                        <p className="font-mono text-xl leading-tight font-bold tracking-wider">
+                          {r.codigo}
+                        </p>
+                        <p className="text-sm leading-snug text-muted-foreground">
+                          {r.naBaseGeral
+                            ? r.descricao || "Produto sem descrição"
+                            : "SKU não encontrado na Base Geral"}
+                        </p>
+                        {r.estoque != null && (
+                          <span
+                            className={cn(
+                              "text-xs font-semibold",
+                              r.estoque > 0 ? "text-success" : "text-muted-foreground",
+                            )}
+                          >
+                            ● {r.estoque > 0 ? "Em estoque" : "Sem estoque"}
+                          </span>
                         )}
                       </div>
-
-                      {admin && (
-                        <input
-                          id={`galeria-${r.codigo}`}
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) => {
-                            const f = e.target.files?.[0];
-                            e.target.value = "";
-                            if (f) void imagemDaGaleria(r.codigo, f);
-                          }}
-                        />
-                      )}
-
-                      {r.estoque != null && (
-                        <p
-                          className={cn(
-                            "mt-1.5 text-xs font-semibold",
-                            r.estoque > 0 ? "text-success" : "text-muted-foreground",
-                          )}
-                        >
-                          ● {r.estoque > 0 ? `Em estoque · ${r.estoque} un.` : "Sem estoque"}
-                        </p>
-                      )}
                     </div>
+
+                    {admin && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <button
+                            aria-label="Ações do produto"
+                            className="shrink-0 rounded-lg p-1.5 text-muted-foreground hover:bg-muted"
+                          >
+                            <MoreVertical className="size-4" />
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-56">
+                          {enderecosDoSku[0] && (
+                            <DropdownMenuItem
+                              onSelect={() =>
+                                navigate({
+                                  to: "/mapa",
+                                  search: {
+                                    modo: "visualizacao",
+                                    pos: enderecosDoSku[0]!.id,
+                                  },
+                                })
+                              }
+                            >
+                              Abrir no mapa
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem
+                            onSelect={() => navigate({ to: "/mapa", search: { modo: "edicao" } })}
+                          >
+                            Editar endereço / bipar
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onSelect={() => void trocarImagem(r.codigo)}>
+                            {img?.urlImagem ? "Trocar/remover imagem" : "Definir imagem"}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onSelect={(e: Event) => {
+                              e.preventDefault();
+                              document.getElementById(`galeria-${r.codigo}`)?.click();
+                            }}
+                          >
+                            Enviar da galeria
+                          </DropdownMenuItem>
+                          {img?.urlPagina && (
+                            <DropdownMenuItem asChild>
+                              <a href={img.urlPagina} target="_blank" rel="noreferrer">
+                                Ver fonte {img.fonte ? `(${img.fonte})` : ""}
+                              </a>
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
                   </div>
+
+                  {admin && (
+                    <input
+                      id={`galeria-${r.codigo}`}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        e.target.value = "";
+                        if (f) void imagemDaGaleria(r.codigo, f);
+                      }}
+                    />
+                  )}
 
                   {/* LOCALIZAÇÃO — elemento principal do card */}
                   <div className="mt-3 rounded-xl bg-primary/5 p-3">
@@ -554,14 +552,20 @@ function Pesquisa() {
                       <ul className="mt-2 space-y-2">
                         {enderecosDoSku.map((p) => (
                           <li key={p.id}>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <Etiqueta>{rotuloRua(p.estacao).toUpperCase()}</Etiqueta>
-                              <Seta />
-                              <Etiqueta>RACK {String(p.rack).padStart(2, "0")}</Etiqueta>
-                              <Seta />
-                              <Etiqueta>LINHA {p.linha}</Etiqueta>
-                              <Seta />
-                              <Etiqueta>COLUNA {String(p.coluna).toUpperCase()}</Etiqueta>
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                              <span className="font-bold text-foreground">
+                                {rotuloRua(p.estacao).toUpperCase()}
+                              </span>
+                              <span className="text-muted-foreground">›</span>
+                              <span className="font-bold text-foreground">
+                                RACK {String(p.rack).padStart(2, "0")}
+                              </span>
+                              <span className="text-muted-foreground">›</span>
+                              <span className="font-bold text-foreground">LINHA {p.linha}</span>
+                              <span className="text-muted-foreground">›</span>
+                              <span className="font-bold text-foreground">
+                                COLUNA {String(p.coluna).toUpperCase()}
+                              </span>
                             </div>
                             <p className="mt-1 font-mono text-xs font-bold text-primary">
                               {enderecoCurto(p)}
@@ -579,9 +583,7 @@ function Pesquisa() {
                       </ul>
                     ) : (
                       <>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                          Produto não endereçado.
-                        </p>
+                        <p className="mt-1 text-sm text-muted-foreground">Produto não endereçado.</p>
                         <button
                           onClick={() => navigate({ to: "/mapa", search: { modo: "edicao" } })}
                           className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-primary/40 px-3 py-2.5 text-xs font-bold text-primary uppercase"
