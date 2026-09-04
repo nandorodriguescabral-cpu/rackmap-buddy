@@ -79,12 +79,13 @@ function Navegacao({ aoNavegar }: { aoNavegar?: () => void }) {
   );
 }
 
-function Marca({ compacto = false }: { compacto?: boolean }) {
+function Marca({ compacto = false, emAzul = false }: { compacto?: boolean; emAzul?: boolean }) {
   return (
     <div className={cn("flex items-center gap-3", compacto ? "" : "px-3 py-5")}>
       <span
         className={cn(
-          "flex items-center justify-center rounded-2xl bg-primary text-primary-foreground",
+          "flex items-center justify-center rounded-2xl",
+          emAzul ? "bg-primary-foreground/15 text-primary-foreground" : "bg-primary text-primary-foreground",
           compacto ? "size-9" : "size-11",
         )}
       >
@@ -101,7 +102,8 @@ function Marca({ compacto = false }: { compacto?: boolean }) {
         </p>
         <p
           className={cn(
-            "mt-1 font-semibold tracking-[0.35em] text-muted-foreground",
+            "mt-1 font-semibold tracking-[0.35em]",
+            emAzul ? "text-primary-foreground/70" : "text-muted-foreground",
             compacto ? "text-[9px]" : "text-[10px]",
           )}
         >
@@ -129,12 +131,12 @@ function MenuUsuario() {
       <DropdownMenuTrigger asChild>
         <button
           aria-label="Menu do usuário"
-          className="flex items-center gap-1.5 rounded-full py-1 pr-2 pl-1 hover:bg-muted"
+          className="flex items-center gap-1.5 rounded-full py-1 pr-2 pl-1 hover:bg-primary-foreground/15"
         >
-          <span className="flex size-9 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary">
+          <span className="flex size-9 items-center justify-center rounded-full bg-primary-foreground/20 text-xs font-bold text-primary-foreground">
             {iniciais(nome)}
           </span>
-          <ChevronDown className="size-4 text-muted-foreground" />
+          <ChevronDown className="size-4 text-primary-foreground/80" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
@@ -230,11 +232,16 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
+        <header className="sticky top-0 z-30 bg-primary text-primary-foreground shadow-sm">
           <div className="flex h-16 items-center gap-3 px-4">
             <Sheet open={aberto} onOpenChange={setAberto}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Abrir menu">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground lg:hidden"
+                  aria-label="Abrir menu"
+                >
                   <Menu className="size-5" />
                 </Button>
               </SheetTrigger>
@@ -250,14 +257,9 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
                 </button>
               </SheetContent>
             </Sheet>
-            <span className="lg:hidden">
-              <Marca compacto />
-            </span>
-            <span className="hidden lg:inline">
-              <Marca compacto />
-            </span>
-            <span className="hidden h-8 w-px bg-border sm:inline-block" />
-            <h1 className="truncate text-base font-semibold tracking-tight text-muted-foreground">
+            <Marca compacto emAzul />
+            <span className="hidden h-8 w-px bg-primary-foreground/30 sm:inline-block" />
+            <h1 className="truncate text-base font-semibold tracking-tight text-primary-foreground/90">
               {title}
             </h1>
             <div className="ml-auto flex items-center gap-1">
