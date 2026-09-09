@@ -105,11 +105,16 @@ function EnderecamentoDinamico() {
     setDialogo("editar");
   };
 
-  const aplicarFormulario = async (ignorarPerda = false) => {
+  const aplicarFormulario = async (ignorarPerda = false): Promise<void> => {
     const nome = formulario.nome.trim();
-    if (!nome) return toast.error("Informe o nome do rack.");
-    if (formulario.linhas < 1 || formulario.linhas > 100 || formulario.colunas < 1 || formulario.colunas > 52)
-      return toast.error("Use de 1 a 100 linhas e de 1 a 52 colunas.");
+    if (!nome) {
+      toast.error("Informe o nome do rack.");
+      return;
+    }
+    if (formulario.linhas < 1 || formulario.linhas > 100 || formulario.colunas < 1 || formulario.colunas > 52) {
+      toast.error("Use de 1 a 100 linhas e de 1 a 52 colunas.");
+      return;
+    }
 
     if (!editando) {
       const novo = novoRackDinamico({ ...formulario, nome });
