@@ -1,0 +1,448 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowDown, ArrowRight, Box, Pencil, Plus, Save, Trash2, X } from "lucide-react";
+import { toast } from "sonner";
+import { AppShell } from "@/components/AppShell";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  listarRacksDinamicos,
+  novoRackDinamico,
+  redimensionarRack,
+  rotuloColuna,
+  salvarRacksDinamicos,
+  sequenciaPosicoes,
+  type ConfiguracaoRackDinamico,
+  type RackDinamico,
+} from "@/lib/enderecamento-dinamico";
+import { extrairSku } from "@/lib/sku";
+import { liberarAudio, somErro, somSucesso } from "@/lib/sons";
+import { useApp } from "@/lib/store";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/enderecamento-dinamico")({
+  head: () => ({
+    meta: [
+      { title: "Endereçamento Dinâmico — VD ROCCO LITORAL" },
+      { name: "description", content: "Crie racks-guia configuráveis com endereçamento horizontal ou vertical, sem alterar os dados oficiais." },
+      { property: "og:title", content: "Endereçamento Dinâmico — VD ROCCO LITORAL" },
+      { property: "og:description", content: "Área local e independente para criar e operar racks-guia configuráveis." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: EnderecamentoDinamico,
+});
+
+const configuracaoInicial: ConfiguracaoRackDinamico = {
+  nome: "",
+  linhas: 6,
+  colunas: 3,
+  direcao: "horizontal",
+};
+
+function EnderecamentoDinamico() {
+  const { pronto, carregar, produtos, materiais } = useApp();
+  const [racks, setRacks] = useState<RackDinamico[]>([]);
+  const [selecionado, setSelecionado] = useState<string | null>(null);
+  const [carregando, setCarregando] = useState(true);
+  const [formulario, setFormulario] = useState<ConfiguracaoRackDinamico>(configuracaoInicial);
+  const [editando, setEditando] = useState<RackDinamico | null>(null);
+  const [dialogo, setDialogo] = useState<"criar" | "editar" | null>(null);
+  const [excluir, setExcluir] = useState<RackDinamico | null>(null);
+  const [confirmarReducao, setConfirmarReducao] = useState<{ rack: RackDinamico; removidas: number } | null>(null);
+
+  useEffect(() => {
+    if (!pronto) void carregar();
+  }, [pronto, carregar]);
+
+  useEffect(() => {
+    let ativo = true;
+    void listarRacksDinamicos().then((dados) => {
+      if (!ativo) return;
+      setRacks(dados);
+      setSelecionado(dados[0]?.id ?? null);
+      setCarregando(false);
+    });
+    return () => { ativo = false; };
+  }, []);
+
+  const rack = racks.find((item) => item.id === selecionado) ?? null;
+  const descPorSku = useMemo(() => {
+    const mapa = new Map<string, string>();
+    for (const produto of produtos) mapa.set(produto.codigo, produto.descricao);
+    for (const material of materiais) mapa.set(material.sku, material.descricao);
+    return mapa;
+  }, [produtos, materiais]);
+
+  const persistir = async (proximos: RackDinamico[]) => {
+    setRacks(proximos);
+    await salvarRacksDinamicos(proximos);
+  };
+
+  const abrirCriacao = () => {
+    setFormulario(configuracaoInicial);
+    setEditando(null);
+    setDialogo("criar");
+  };
+
+  const abrirEdicao = (alvo: RackDinamico) => {
+    setFormulario({ nome: alvo.nome, linhas: alvo.linhas, colunas: alvo.colunas, direcao: alvo.direcao });
+    setEditando(alvo);
+    setDialogo("editar");
+  };
+
+  const aplicarFormulario = async (ignorarPerda = false) => {
+    const nome = formulario.nome.trim();
+    if (!nome) return toast.error("Informe o nome do rack.");
+    if (formulario.linhas < 1 || formulario.linhas > 100 || formulario.colunas < 1 || formulario.colunas > 52)
+      return toast.error("Use de 1 a 100 linhas e de 1 a 52 colunas.");
+
+    if (!editando) {
+      const novo = novoRackDinamico({ ...formulario, nome });
+      await persistir([...racks, novo]);
+      setSelecionado(novo.id);
+      setDialogo(null);
+      toast.success(`${novo.nome} criado`);
+      return;
+    }
+
+    const alteracao = redimensionarRack(editando, { ...formulario, nome });
+    if (alteracao.removidasPreenchidas.length && !ignorarPerda) {
+      setConfirmarReducao({ rack: alteracao.rack, removidas: alteracao.removidasPreenchidas.length });
+      setDialogo(null);
+      return;
+    }
+    await persistir(racks.map((item) => item.id === editando.id ? alteracao.rack : item));
+    setDialogo(null);
+    setConfirmarReducao(null);
+    toast.success("Rack atualizado");
+  };
+
+  return (
+    <AppShell title="Endereçamento Dinâmico">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:flex sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-primary uppercase">Modo guia</p>
+          <h2 className="truncate text-xl font-bold sm:text-2xl">Endereçamento Dinâmico</h2>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+            Racks locais e independentes. Nada nesta área altera o mapa, o estoque ou as planilhas oficiais.
+          </p>
+        </div>
+        <Button onClick={abrirCriacao} className="shrink-0">
+          <Plus className="size-4" /> Criar rack
+        </Button>
+      </div>
+
+      {carregando ? (
+        <p className="mt-8 text-sm text-muted-foreground">Carregando racks locais...</p>
+      ) : racks.length === 0 ? (
+        <div className="mt-8 border-y border-border py-12 text-center">
+          <Box className="mx-auto size-8 text-muted-foreground" />
+          <h3 className="mt-3 font-semibold">Nenhum rack dinâmico criado</h3>
+          <p className="mt-1 text-sm text-muted-foreground">Crie o primeiro layout para iniciar seu guia operacional.</p>
+          <Button onClick={abrirCriacao} className="mt-5"><Plus className="size-4" /> Criar rack</Button>
+        </div>
+      ) : (
+        <>
+          <div className="mt-5 flex gap-2 overflow-x-auto pb-2">
+            {racks.map((item) => (
+              <Button
+                key={item.id}
+                variant={item.id === rack?.id ? "default" : "outline"}
+                onClick={() => setSelecionado(item.id)}
+                className="shrink-0"
+              >
+                {item.nome}
+              </Button>
+            ))}
+          </div>
+          {rack && (
+            <section className="mt-3 rounded-lg border border-border bg-card">
+              <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-3 py-3 sm:flex sm:justify-between">
+                <div className="min-w-0">
+                  <h3 className="truncate text-lg font-bold">{rack.nome}</h3>
+                  <p className="text-xs text-muted-foreground">
+                    {rack.linhas} linhas × {rack.colunas} colunas · ordem {rack.direcao}
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-1">
+                  <Button size="icon" variant="ghost" onClick={() => abrirEdicao(rack)} title="Editar rack">
+                    <Pencil className="size-4" /><span className="sr-only">Editar rack</span>
+                  </Button>
+                  <Button size="icon" variant="ghost" onClick={() => setExcluir(rack)} className="text-destructive" title="Excluir rack">
+                    <Trash2 className="size-4" /><span className="sr-only">Excluir rack</span>
+                  </Button>
+                </div>
+              </header>
+              <RackDinamicoView
+                rack={rack}
+                descPorSku={descPorSku}
+                onAtualizar={async (atualizado) => persistir(racks.map((item) => item.id === atualizado.id ? atualizado : item))}
+              />
+            </section>
+          )}
+        </>
+      )}
+
+      <Dialog open={dialogo !== null} onOpenChange={(aberto) => !aberto && setDialogo(null)}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{dialogo === "editar" ? "Editar rack" : "Criar rack"}</DialogTitle>
+            <DialogDescription>Defina a estrutura e a ordem real do avanço automático.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="nome-rack">Nome do rack</Label>
+              <Input id="nome-rack" value={formulario.nome} onChange={(e) => setFormulario({ ...formulario, nome: e.target.value })} placeholder="Ex.: Rack 01" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="linhas-rack">Linhas</Label>
+                <Input id="linhas-rack" type="number" min={1} max={100} value={formulario.linhas} onChange={(e) => setFormulario({ ...formulario, linhas: Number(e.target.value) })} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="colunas-rack">Colunas</Label>
+                <Input id="colunas-rack" type="number" min={1} max={52} value={formulario.colunas} onChange={(e) => setFormulario({ ...formulario, colunas: Number(e.target.value) })} />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Ordem de endereçamento</Label>
+              <Select value={formulario.direcao} onValueChange={(direcao: "horizontal" | "vertical") => setFormulario({ ...formulario, direcao })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="horizontal">Horizontal — completar a linha</SelectItem>
+                  <SelectItem value="vertical">Vertical — completar a coluna</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Button onClick={() => void aplicarFormulario()} className="w-full"><Save className="size-4" /> Salvar rack</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={excluir !== null} onOpenChange={(aberto) => !aberto && setExcluir(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir {excluir?.nome}?</AlertDialogTitle>
+            <AlertDialogDescription>Esta ação remove somente este guia local. Nenhum dado oficial será alterado.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => {
+              if (!excluir) return;
+              const proximos = racks.filter((item) => item.id !== excluir.id);
+              void persistir(proximos);
+              setSelecionado(proximos[0]?.id ?? null);
+              setExcluir(null);
+              toast.success("Rack dinâmico excluído");
+            }}>Excluir rack</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={confirmarReducao !== null} onOpenChange={(aberto) => !aberto && setConfirmarReducao(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>A redução removerá posições preenchidas</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmarReducao?.removidas} posição(ões) com produto ficarão fora da nova estrutura. Deseja continuar?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => {
+              const alterado = confirmarReducao?.rack;
+              if (!alterado) return;
+              void persistir(racks.map((item) => item.id === alterado.id ? alterado : item));
+              setConfirmarReducao(null);
+              toast.success("Rack atualizado");
+            }}>Aplicar redução</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </AppShell>
+  );
+}
+
+function RackDinamicoView({ rack, descPorSku, onAtualizar }: {
+  rack: RackDinamico;
+  descPorSku: Map<string, string>;
+  onAtualizar: (rack: RackDinamico) => Promise<void>;
+}) {
+  const ordem = useMemo(() => sequenciaPosicoes(rack), [rack]);
+  const primeiraLivre = ordem.find((id) => !rack.posicoes.find((posicao) => posicao.id === id)?.sku) ?? ordem[0] ?? null;
+  const [atual, setAtual] = useState<string | null>(primeiraLivre);
+  const [anterior, setAnterior] = useState<string | null>(null);
+  const [valor, setValor] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    setAtual(primeiraLivre);
+    setAnterior(null);
+    setValor("");
+  }, [rack.id]);
+
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+
+  const avancar = (id: string) => {
+    const indice = ordem.indexOf(id);
+    const proxima = ordem[indice + 1] ?? ordem[0] ?? null;
+    setAnterior(id);
+    setAtual(proxima);
+    requestAnimationFrame(() => input.current?.focus());
+  };
+
+  const gravar = async (bruto: string) => {
+    if (timer.current) clearTimeout(timer.current);
+    const sku = extrairSku(bruto);
+    if (!sku || !descPorSku.has(sku)) {
+      somErro();
+      setValor("");
+      toast.error("Código não encontrado na Base Geral");
+      return;
+    }
+    if (!atual) return;
+    const agora = new Date().toISOString();
+    const atualizado = {
+      ...rack,
+      atualizadoEm: agora,
+      posicoes: rack.posicoes.map((posicao) => posicao.id === atual
+        ? { ...posicao, sku, descricao: descPorSku.get(sku) ?? "", atualizadoEm: agora }
+        : posicao),
+    };
+    await onAtualizar(atualizado);
+    somSucesso();
+    toast.success(`SKU ${sku} salvo em ${atual}`, { duration: 1200 });
+    setValor("");
+    avancar(atual);
+  };
+
+  const digitar = (entrada: string) => {
+    const limpo = entrada.replace(/\D/g, "").slice(0, 30);
+    setValor(limpo);
+    if (timer.current) clearTimeout(timer.current);
+    if (limpo.length >= 5) timer.current = setTimeout(() => void gravar(limpo), 300);
+  };
+
+  return (
+    <div className="p-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md bg-muted px-3 py-2 sm:flex sm:justify-between">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold text-muted-foreground uppercase">Próxima posição</p>
+          <p className="truncate text-lg font-bold">{atual ? `Linha ${rack.posicoes.find((p) => p.id === atual)?.linha} — Coluna ${rotuloColuna(rack.posicoes.find((p) => p.id === atual)?.coluna ?? 0)}` : "Rack completo"}</p>
+        </div>
+        <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-primary">
+          {rack.direcao === "horizontal" ? <ArrowRight className="size-4" /> : <ArrowDown className="size-4" />}
+          {rack.direcao === "horizontal" ? "Horizontal" : "Vertical"}
+        </span>
+      </div>
+
+      <div className="mt-3 rounded-md border-2 border-primary bg-background p-2">
+        <Label htmlFor={`bipagem-${rack.id}`} className="text-xs font-semibold uppercase">Bipar ou digitar SKU</Label>
+        <Input
+          ref={input}
+          id={`bipagem-${rack.id}`}
+          value={valor}
+          onFocus={liberarAudio}
+          onChange={(e) => digitar(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void gravar(valor); } }}
+          inputMode="numeric"
+          placeholder="Selecione uma posição e bipe o produto"
+          className="mt-1 h-11 text-center text-lg font-bold"
+        />
+      </div>
+
+      <div className="mt-3 max-h-[62vh] overflow-auto overscroll-contain [scrollbar-gutter:stable]">
+        <div className="grid w-max min-w-full gap-1.5" style={{ gridTemplateColumns: `3.5rem repeat(${rack.colunas}, minmax(9rem,1fr))` }}>
+          <span className="sticky top-0 left-0 z-20 rounded-md bg-card" />
+          {Array.from({ length: rack.colunas }, (_, coluna) => (
+            <span key={coluna} className="sticky top-0 z-10 rounded-md bg-secondary py-2 text-center font-bold shadow-sm">
+              {rotuloColuna(coluna)}
+            </span>
+          ))}
+          {Array.from({ length: rack.linhas }, (_, indiceLinha) => {
+            const linha = indiceLinha + 1;
+            return (
+              <RackDinamicoLinha
+                key={linha}
+                linha={linha}
+                rack={rack}
+                atual={atual}
+                anterior={anterior}
+                onSelecionar={(id) => { setAtual(id); liberarAudio(); }}
+                onLimpar={async (id) => {
+                  const agora = new Date().toISOString();
+                  await onAtualizar({ ...rack, atualizadoEm: agora, posicoes: rack.posicoes.map((p) => p.id === id ? { ...p, sku: null, descricao: "", atualizadoEm: agora } : p) });
+                  toast.success(`Posição ${id} liberada`);
+                }}
+              />
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RackDinamicoLinha({ linha, rack, atual, anterior, onSelecionar, onLimpar }: {
+  linha: number;
+  rack: RackDinamico;
+  atual: string | null;
+  anterior: string | null;
+  onSelecionar: (id: string) => void;
+  onLimpar: (id: string) => Promise<void>;
+}) {
+  return (
+    <>
+      <span className="sticky left-0 z-10 grid min-h-28 place-content-center rounded-md bg-secondary text-center shadow-sm">
+        <span className="text-[10px] font-semibold text-muted-foreground uppercase">Linha</span>
+        <span className="text-xl font-bold">{String(linha).padStart(2, "0")}</span>
+      </span>
+      {Array.from({ length: rack.colunas }, (_, coluna) => {
+        const posicao = rack.posicoes.find((item) => item.linha === linha && item.coluna === coluna);
+        if (!posicao) return <span key={coluna} />;
+        return (
+          <div key={posicao.id} className={cn(
+            "relative min-h-28 rounded-md border p-2",
+            posicao.sku ? "border-success/60 bg-secondary" : "border-dashed border-border bg-background",
+            atual === posicao.id && "border-primary ring-2 ring-primary/40",
+            anterior === posicao.id && atual !== posicao.id && "border-warning ring-1 ring-warning/50",
+          )}>
+            <Button variant="ghost" onClick={() => onSelecionar(posicao.id)} className="h-auto w-full justify-start p-0 text-left hover:bg-transparent">
+              <span className="block w-full">
+                <span className="block text-xs font-semibold text-muted-foreground">Posição {posicao.id}</span>
+                {posicao.sku ? (
+                  <>
+                    <span className="mt-1 block text-lg font-bold">{posicao.sku}</span>
+                    <span className="mt-1 block line-clamp-2 text-xs font-normal leading-snug text-muted-foreground">{posicao.descricao}</span>
+                    <span className="mt-2 block text-[11px] font-semibold text-success uppercase">Endereçado</span>
+                  </>
+                ) : <span className="mt-3 block text-xs font-semibold text-muted-foreground uppercase">Livre</span>}
+              </span>
+            </Button>
+            {posicao.sku && (
+              <Button size="icon" variant="ghost" onClick={() => void onLimpar(posicao.id)} className="absolute right-1 bottom-1 size-7 text-destructive" title={`Limpar ${posicao.id}`}>
+                <X className="size-3.5" /><span className="sr-only">Limpar posição</span>
+              </Button>
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
+}
