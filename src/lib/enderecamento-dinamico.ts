@@ -1,0 +1,100 @@
+import { get as idbGet, set as idbSet } from "idb-keyval";
+
+export type DirecaoDinamica = "horizontal" | "vertical";
+
+export type PosicaoDinamica = {
+  id: string;
+  linha: number;
+  coluna: number;
+  sku: string | null;
+  descricao: string;
+  atualizadoEm: string | null;
+};
+
+export type RackDinamico = {
+  id: string;
+  nome: string;
+  linhas: number;
+  colunas: number;
+  direcao: DirecaoDinamica;
+  posicoes: PosicaoDinamica[];
+  criadoEm: string;
+  atualizadoEm: string;
+};
+
+export type ConfiguracaoRackDinamico = Pick<RackDinamico, "nome" | "linhas" | "colunas" | "direcao">;
+
+const CHAVE = "rocco.enderecamento-dinamico.v1";
+
+export function rotuloColuna(indice: number): string {
+  let valor = indice + 1;
+  let resultado = "";
+  while (valor > 0) {
+    valor -= 1;
+    resultado = String.fromCharCode(65 + (valor % 26)) + resultado;
+    valor = Math.floor(valor / 26);
+  }
+  return resultado;
+}
+
+export const idPosicaoDinamica = (linha: number, coluna: number) => `${linha}${rotuloColuna(coluna)}`;
+
+export function criarPosicoes(linhas: number, colunas: number): PosicaoDinamica[] {
+  return Array.from({ length: linhas }, (_, linha) =>
+    Array.from({ length: colunas }, (_, coluna) => ({
+      id: idPosicaoDinamica(linha + 1, coluna),
+      linha: linha + 1,
+      coluna,
+      sku: null,
+      descricao: "",
+      atualizadoEm: null,
+    })),
+  ).flat();
+}
+
+export function sequenciaPosicoes(rack: RackDinamico): string[] {
+  const ids: string[] = [];
+  if (rack.direcao === "horizontal") {
+    for (let linha = 1; linha <= rack.linhas; linha += 1)
+      for (let coluna = 0; coluna < rack.colunas; coluna += 1) ids.push(idPosicaoDinamica(linha, coluna));
+  } else {
+    for (let coluna = 0; coluna < rack.colunas; coluna += 1)
+      for (let linha = 1; linha <= rack.linhas; linha += 1) ids.push(idPosicaoDinamica(linha, coluna));
+  }
+  return ids;
+}
+
+export function redimensionarRack(
+  rack: RackDinamico,
+  configuracao: ConfiguracaoRackDinamico,
+): { rack: RackDinamico; removidasPreenchidas: PosicaoDinamica[] } {
+  const mantidas = new Map(rack.posicoes.map((posicao) => [posicao.id, posicao]));
+  const novas = criarPosicoes(configuracao.linhas, configuracao.colunas).map((posicao) =>
+    mantidas.get(posicao.id) ?? posicao,
+  );
+  const idsNovos = new Set(novas.map((posicao) => posicao.id));
+  const removidasPreenchidas = rack.posicoes.filter((posicao) => posicao.sku && !idsNovos.has(posicao.id));
+  return {
+    rack: { ...rack, ...configuracao, posicoes: novas, atualizadoEm: new Date().toISOString() },
+    removidasPreenchidas,
+  };
+}
+
+export async function listarRacksDinamicos(): Promise<RackDinamico[]> {
+  return ((await idbGet(CHAVE)) as RackDinamico[] | undefined) ?? [];
+}
+
+export async function salvarRacksDinamicos(racks: RackDinamico[]): Promise<void> {
+  await idbSet(CHAVE, racks);
+}
+
+export function novoRackDinamico(configuracao: ConfiguracaoRackDinamico): RackDinamico {
+  const agora = new Date().toISOString();
+  return {
+    id: crypto.randomUUID(),
+    ...configuracao,
+    posicoes: criarPosicoes(configuracao.linhas, configuracao.colunas),
+    criadoEm: agora,
+    atualizadoEm: agora,
+  };
+}

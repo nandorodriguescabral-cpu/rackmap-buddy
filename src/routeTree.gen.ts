@@ -14,6 +14,7 @@ import { Route as AjudaRouteImport } from './routes/ajuda'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CaixasFechadasRouteImport } from './routes/caixas-fechadas'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
+import { Route as EnderecamentoDinamicoRouteImport } from './routes/enderecamento-dinamico'
 import { Route as ExportacoesRouteImport } from './routes/exportacoes'
 import { Route as HistoricoRouteImport } from './routes/historico'
 import { Route as ImportacoesRouteImport } from './routes/importacoes'
@@ -46,6 +47,11 @@ const CaixasFechadasRoute = CaixasFechadasRouteImport.update({
 const ConfiguracoesRoute = ConfiguracoesRouteImport.update({
   id: '/configuracoes',
   path: '/configuracoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnderecamentoDinamicoRoute = EnderecamentoDinamicoRouteImport.update({
+  id: '/enderecamento-dinamico',
+  path: '/enderecamento-dinamico',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExportacoesRoute = ExportacoesRouteImport.update({
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/caixas-fechadas': typeof CaixasFechadasRoute
   '/configuracoes': typeof ConfiguracoesRoute
+  '/enderecamento-dinamico': typeof EnderecamentoDinamicoRoute
   '/exportacoes': typeof ExportacoesRoute
   '/historico': typeof HistoricoRoute
   '/importacoes': typeof ImportacoesRoute
@@ -110,6 +117,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/caixas-fechadas': typeof CaixasFechadasRoute
   '/configuracoes': typeof ConfiguracoesRoute
+  '/enderecamento-dinamico': typeof EnderecamentoDinamicoRoute
   '/exportacoes': typeof ExportacoesRoute
   '/historico': typeof HistoricoRoute
   '/importacoes': typeof ImportacoesRoute
@@ -126,6 +134,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/caixas-fechadas': typeof CaixasFechadasRoute
   '/configuracoes': typeof ConfiguracoesRoute
+  '/enderecamento-dinamico': typeof EnderecamentoDinamicoRoute
   '/exportacoes': typeof ExportacoesRoute
   '/historico': typeof HistoricoRoute
   '/importacoes': typeof ImportacoesRoute
@@ -143,6 +152,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/caixas-fechadas'
     | '/configuracoes'
+    | '/enderecamento-dinamico'
     | '/exportacoes'
     | '/historico'
     | '/importacoes'
@@ -158,6 +168,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/caixas-fechadas'
     | '/configuracoes'
+    | '/enderecamento-dinamico'
     | '/exportacoes'
     | '/historico'
     | '/importacoes'
@@ -173,6 +184,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/caixas-fechadas'
     | '/configuracoes'
+    | '/enderecamento-dinamico'
     | '/exportacoes'
     | '/historico'
     | '/importacoes'
@@ -189,6 +201,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   CaixasFechadasRoute: typeof CaixasFechadasRoute
   ConfiguracoesRoute: typeof ConfiguracoesRoute
+  EnderecamentoDinamicoRoute: typeof EnderecamentoDinamicoRoute
   ExportacoesRoute: typeof ExportacoesRoute
   HistoricoRoute: typeof HistoricoRoute
   ImportacoesRoute: typeof ImportacoesRoute
@@ -234,6 +247,13 @@ declare module '@tanstack/react-router' {
       path: '/configuracoes'
       fullPath: '/configuracoes'
       preLoaderRoute: typeof ConfiguracoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/enderecamento-dinamico': {
+      id: '/enderecamento-dinamico'
+      path: '/enderecamento-dinamico'
+      fullPath: '/enderecamento-dinamico'
+      preLoaderRoute: typeof EnderecamentoDinamicoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/exportacoes': {
@@ -301,6 +321,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   CaixasFechadasRoute: CaixasFechadasRoute,
   ConfiguracoesRoute: ConfiguracoesRoute,
+  EnderecamentoDinamicoRoute: EnderecamentoDinamicoRoute,
   ExportacoesRoute: ExportacoesRoute,
   HistoricoRoute: HistoricoRoute,
   ImportacoesRoute: ImportacoesRoute,
