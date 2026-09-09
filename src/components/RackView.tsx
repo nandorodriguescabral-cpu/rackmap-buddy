@@ -106,16 +106,16 @@ export function RackView({
         )}
       </header>
 
-      <div className="p-2">
+      <div className="max-h-[68vh] overflow-auto overscroll-contain p-2 [scrollbar-gutter:stable] sm:max-h-[72vh] lg:max-h-[78vh]">
         <div
-          className="grid gap-1.5"
-          style={{ gridTemplateColumns: `3rem repeat(${rack.colunas.length}, minmax(0,1fr))` }}
+          className="grid w-max min-w-full gap-1.5"
+          style={{ gridTemplateColumns: `3.5rem repeat(${rack.colunas.length}, minmax(8.5rem,1fr))` }}
         >
-          <span />
+          <span className="sticky top-0 left-0 z-20 rounded-md bg-card" />
           {rack.colunas.map((c) => (
             <span
               key={c}
-              className="rounded-md bg-secondary py-1 text-center text-lg leading-none font-black text-foreground/80 uppercase"
+              className="sticky top-0 z-10 rounded-md bg-secondary py-2 text-center text-base leading-none font-bold text-foreground uppercase shadow-sm"
             >
               {c}
             </span>
@@ -175,11 +175,11 @@ function FragmentRow({
 }) {
   return (
     <>
-      <span className="grid place-content-center rounded-md bg-secondary px-1 text-center leading-none">
-        <span className="block text-[8px] font-bold tracking-widest text-muted-foreground uppercase">
+      <span className="sticky left-0 z-10 grid min-h-24 place-content-center rounded-md bg-secondary px-1 text-center leading-none shadow-sm">
+        <span className="block text-[10px] font-semibold text-muted-foreground uppercase">
           Linha
         </span>
-        <span className="block text-xl font-black">{String(linha).padStart(2, "0")}</span>
+        <span className="block text-xl font-bold">{String(linha).padStart(2, "0")}</span>
       </span>
       {rack.colunas.map((c) => {
         const pos = rack.posicoes.find((p) => p.linha === linha && p.coluna === c);
@@ -413,7 +413,7 @@ function Celula({
       <>
       <div
         className={cn(
-          "relative rounded-md border-2 bg-background p-1",
+            "relative min-h-24 rounded-md border-2 bg-background p-2",
           erro ? "border-destructive" : "border-primary",
         )}
       >
@@ -452,7 +452,7 @@ function Celula({
                   : "-----"
           }
           className={cn(
-            "w-full bg-transparent text-center font-mono text-base font-bold tracking-widest text-foreground outline-none placeholder:text-muted-foreground/60",
+            "w-full bg-transparent text-center text-lg font-bold text-foreground outline-none placeholder:text-sm placeholder:text-muted-foreground/60",
             corrigindo !== null && "text-warning",
           )}
         />
@@ -485,7 +485,7 @@ function Celula({
                       ref.current?.select();
                     });
                   }}
-                  className="min-w-0 flex-1 truncate text-left font-mono text-[11px] font-bold text-primary underline decoration-dotted"
+                  className="min-w-0 flex-1 truncate text-left text-sm font-bold text-primary underline decoration-dotted"
                 >
                   {s}
                 </button>
@@ -504,7 +504,7 @@ function Celula({
               </li>
             ))}
             {skus.length === 1 && (
-              <li className="font-mono text-[9px] text-muted-foreground">bipe o 2º código</li>
+              <li className="text-xs font-medium text-muted-foreground">bipe o 2º código</li>
             )}
           </ul>
         )}
@@ -563,7 +563,7 @@ function Celula({
         onLayoutInterno(id);
       }}
       className={cn(
-        "min-h-16 rounded-md border p-1 text-left transition-colors",
+        "min-h-24 rounded-md border p-2 text-left transition-colors sm:min-h-28",
         codigo ? "border-success/60 bg-secondary" : "border-dashed border-destructive/50 bg-background/40",
         alterada && "border-primary/70 ring-1 ring-primary/40",
         destacada && "border-accent ring-2 ring-accent",
@@ -571,28 +571,28 @@ function Celula({
       )}
     >
       <div className="flex items-center justify-between">
-        <span className="text-[9px] text-muted-foreground">
-          {label}
+        <span className="text-xs font-semibold text-muted-foreground">
+          Posição {label}
           {temLayout ? " · sub" : ""}
         </span>
         {alterada && <Check className="size-3 text-primary" />}
       </div>
       {codigo ? (
         <>
-          <p className="flex items-center gap-1 font-mono text-sm leading-tight font-bold tracking-wider">
+          <p className="mt-1 flex items-center gap-1 text-lg leading-tight font-bold">
             {rotulo}
           </p>
-          <p className="line-clamp-2 text-[10px] leading-tight text-muted-foreground">
+          <p className="mt-1 line-clamp-2 text-xs leading-snug text-muted-foreground">
             {descricao || (naBaseGeral ? "Produto" : "—")}
           </p>
         </>
       ) : (
-        <p className="mt-1 flex items-center gap-1 text-[10px] font-medium text-muted-foreground uppercase">
-          <AlertTriangle className="size-3" /> vazio
+        <p className="mt-3 flex items-center gap-1 text-xs font-semibold text-muted-foreground uppercase">
+          <AlertTriangle className="size-3.5" /> Livre
         </p>
       )}
       {codigo && !naBaseGeral && (
-        <p className="mt-0.5 text-[9px] leading-tight font-semibold text-destructive">
+        <p className="mt-1 text-xs leading-tight font-semibold text-destructive">
           SKU não encontrado na Base Geral
         </p>
       )}

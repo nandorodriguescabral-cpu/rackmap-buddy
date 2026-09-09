@@ -18,6 +18,7 @@ import {
   HelpCircle,
   Grid3X3,
   PackageCheck,
+  PanelsTopLeft,
 
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -35,6 +36,7 @@ import {
 const nav = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, cor: "text-primary", admin: false },
   { to: "/mapa", label: "Mapa", icon: Map, cor: "text-success", admin: false },
+  { to: "/enderecamento-dinamico", label: "Endereçamento Dinâmico", icon: PanelsTopLeft, cor: "text-primary", admin: false },
   { to: "/pesquisa", label: "Pesquisa", icon: Search, cor: "text-warning", admin: false },
   { to: "/layout-interno", label: "Layout Interno", icon: Grid3X3, cor: "text-success", admin: false },
   { to: "/caixas-fechadas", label: "Caixas Fechadas", icon: PackageCheck, cor: "text-warning", admin: false },
