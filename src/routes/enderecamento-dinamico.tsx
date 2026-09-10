@@ -383,12 +383,15 @@ function EnderecamentoDinamico() {
   );
 }
 
-function RackDinamicoView({ rack, destaque, descPorSku, onAtualizar }: {
+function RackDinamicoView({ rack, destaque, correspondencia, descPorSku, onSalvarPosicao }: {
   rack: RackDinamico;
   destaque: string | null;
+  correspondencia: PosicaoDinamica | null;
   descPorSku: Map<string, string>;
-  onAtualizar: (rack: RackDinamico) => Promise<void>;
+  onSalvarPosicao: (posicao: PosicaoDinamica) => Promise<boolean>;
 }) {
+  const alvo = destaque ?? correspondencia?.id ?? null;
+
   const ordem = useMemo(() => sequenciaPosicoes(rack), [rack]);
   const primeiraLivre = ordem.find((id) => !rack.posicoes.find((posicao) => posicao.id === id)?.sku) ?? ordem[0] ?? null;
   const [atual, setAtual] = useState<string | null>(primeiraLivre);
