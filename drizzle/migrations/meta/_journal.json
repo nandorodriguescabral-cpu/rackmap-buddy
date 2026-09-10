@@ -43,6 +43,13 @@
       "when": 1788490988785,
       "tag": "0005_fontes_delete_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1789055652027,
+      "tag": "0006_enderecamento_dinamico_cloud_e_movimentacao",
+      "breakpoints": true
     }
   ]
 }
