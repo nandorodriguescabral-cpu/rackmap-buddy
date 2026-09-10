@@ -614,7 +614,8 @@ export function primeiraPosicaoLivre(rack: Rack): string | null {
   for (const l of rack.linhas)
     for (const c of rack.colunas) {
       const p = rack.posicoes.find((x) => x.linha === l && x.coluna === c);
-      if (p && !p.codigo) return p.id;
+      // uma posição CHEIA/BLOQUEADA nunca é sugerida para novo endereçamento
+      if (p && !p.codigo && (p.status ?? "livre") !== "cheia") return p.id;
     }
   return rack.posicoes[0]?.id ?? null;
 }
