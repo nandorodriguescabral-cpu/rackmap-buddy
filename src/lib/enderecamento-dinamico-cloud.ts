@@ -58,6 +58,7 @@ export async function buscarRacksDinamicos(): Promise<RackDinamico[]> {
       coluna: linha.coluna,
       sku: linha.sku,
       descricao: linha.descricao ?? "",
+      status: linha.status === "cheia" ? "cheia" : linha.sku ? "ocupada" : "livre",
       atualizadoEm: linha.atualizado_em,
     });
     porRack.set(linha.rack_id, mapa);
