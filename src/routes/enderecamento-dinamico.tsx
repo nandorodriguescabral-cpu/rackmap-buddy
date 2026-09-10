@@ -371,10 +371,11 @@ function EnderecamentoDinamico() {
             <AlertDialogAction onClick={() => {
               const alterado = confirmarReducao?.rack;
               if (!alterado) return;
-              void persistir(racks.map((item) => item.id === alterado.id ? alterado : item));
+              void salvarRack(alterado);
               setConfirmarReducao(null);
               toast.success("Rack atualizado");
             }}>Aplicar redução</AlertDialogAction>
+
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
