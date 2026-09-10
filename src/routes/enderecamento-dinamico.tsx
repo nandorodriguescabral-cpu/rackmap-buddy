@@ -250,11 +250,44 @@ function EnderecamentoDinamico() {
               )}
             </div>
           </div>
-          {termoBusca && racksFiltrados.length === 0 && (
-            <p className="mt-3 text-sm text-muted-foreground">Nenhum rack ou posição encontrado para “{termoBusca}”.</p>
+          {termoBusca.trim() && (
+            <div className="mt-3 rounded-lg border border-border bg-card p-3">
+              {resultados.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Nada encontrado no Endereçamento Dinâmico para “{termoBusca}”.
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {resultados.map((item) => (
+                    <li key={item.sku} className="rounded-md border border-border/70 p-2">
+                      <p className="font-mono text-sm font-bold">
+                        {item.sku}
+                        <span className="ml-2 font-sans text-xs font-normal text-muted-foreground">
+                          {item.descricao || "Sem descrição"}
+                        </span>
+                      </p>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {item.locais.map((local) => (
+                          <button
+                            key={`${local.rackId}-${local.posicaoId}`}
+                            onClick={() => {
+                              setSelecionado(local.rackId);
+                              setFoco({ rack: local.rackId, pos: local.posicaoId });
+                            }}
+                            className="rounded-md bg-primary/5 px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10"
+                          >
+                            {local.rackNome} — Linha {local.linha} — Coluna {local.colunaRotulo}
+                          </button>
+                        ))}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
           <div className="mt-3 flex gap-2 overflow-x-auto pb-2">
-            {racksFiltrados.map((item) => (
+            {racks.map((item) => (
               <Button
                 key={item.id}
                 variant={item.id === rack?.id ? "default" : "outline"}
@@ -264,6 +297,12 @@ function EnderecamentoDinamico() {
                 {item.nome}
               </Button>
             ))}
+          </div>
+          <div className="mb-3 flex flex-wrap gap-2 text-[11px] font-semibold">
+            <span className="rounded-full bg-muted px-2.5 py-1">{resumo.total} posições</span>
+            <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-emerald-600">{resumo.livres} livres</span>
+            <span className="rounded-full bg-primary/10 px-2.5 py-1 text-primary">{resumo.ocupadas} ocupadas</span>
+            <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-destructive">{resumo.cheias} cheias</span>
           </div>
           {rack && (
             <section className="mt-3 rounded-lg border border-border bg-card">
@@ -285,8 +324,13 @@ function EnderecamentoDinamico() {
               </header>
               <RackDinamicoView
                 rack={rack}
-                destaque={rack.id === busca.rack ? busca.pos ?? null : null}
-                correspondencia={correspondencia}
+                destaque={
+                  foco && foco.rack === rack.id
+                    ? foco.pos
+                    : rack.id === busca.rack
+                      ? busca.pos ?? null
+                      : null
+                }
                 descPorSku={descPorSku}
                 onSalvarPosicao={(posicao) => salvarPosicao(rack, posicao)}
               />
