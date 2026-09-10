@@ -98,9 +98,9 @@ function Mapa() {
     setSelecionada(primeiraPosicaoLivre(alvo));
   };
 
-  const ocupadasRua = racksVisiveis.flatMap((r) => r.posicoes);
-  const ocupadas = ocupadasRua.filter((p) => p.codigo).length;
-  const totalRua = ocupadasRua.length;
+  const capacidadeRua = capacidadePosicoes(racksVisiveis.flatMap((r) => r.posicoes));
+  const { ocupadas, cheias, livres } = capacidadeRua;
+  const totalRua = capacidadeRua.total;
 
   return (
     <AppShell title="Mapa">
@@ -204,7 +204,8 @@ function Mapa() {
       {totalRua > 0 && (
         <p className="mb-2 text-[11px] text-muted-foreground uppercase">
           {estacaoAtual || "Rua"} · {ocupadas}/{totalRua} ocupadas ·{" "}
-          {Math.round((ocupadas / totalRua) * 100)}% endereçado · {totalRua - ocupadas} livres
+          {Math.round((ocupadas / totalRua) * 100)}% endereçado · {livres} livres
+          {cheias > 0 ? ` · ${cheias} cheias` : ""}
         </p>
       )}
 
