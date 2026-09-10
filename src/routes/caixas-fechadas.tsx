@@ -43,6 +43,7 @@ import {
   type PosicaoCaixa,
 } from "@/lib/caixas";
 import { gerarXlsxCaixas, nomeArquivoCaixas } from "@/lib/export-caixas";
+import { listarResponsaveisCaixas } from "@/lib/caixas.functions";
 
 type Busca = { endereco?: string; edicao?: boolean };
 
@@ -125,14 +126,22 @@ function CaixasFechadas() {
    * Lista oficial de responsáveis — vem da própria planilha online.
    * A CONTA LOGADA NÃO DEFINE QUEM RETIROU: o nome é escolhido na retirada.
    */
+  const [nomesPlanilha, setNomesPlanilha] = useState<string[]>([]);
+  useEffect(() => {
+    void listarResponsaveisCaixas()
+      .then((r) => setNomesPlanilha(r.nomes))
+      .catch(() => setNomesPlanilha([]));
+  }, []);
+
   const nomesResponsaveis = useMemo(() => {
     const vistos = new Map<string, string>();
+    for (const nome of nomesPlanilha) if (nome.trim()) vistos.set(nome.trim().toUpperCase(), nome.trim());
     for (const e of espacos) {
       const nome = e.responsavel.trim();
       if (nome && !vistos.has(nome.toUpperCase())) vistos.set(nome.toUpperCase(), nome);
     }
     return [...vistos.values()].sort((a, b) => a.localeCompare(b, "pt-BR"));
-  }, [espacos]);
+  }, [espacos, nomesPlanilha]);
 
   const skusValidos = useMemo(() => {
     const s = new Set<string>();

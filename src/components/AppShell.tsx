@@ -20,6 +20,7 @@ import {
   PackageCheck,
   PanelsTopLeft,
   ArrowLeftRight,
+  UserCog,
 
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -47,6 +48,7 @@ const nav = [
   { to: "/exportacoes", label: "Exportações", icon: Download, cor: "text-primary", admin: false },
   { to: "/ajuda", label: "Ajuda", icon: HelpCircle, cor: "text-success", admin: false },
   { to: "/usuarios", label: "Usuários", icon: Users, cor: "text-warning", admin: true },
+  { to: "/perfil", label: "Configurações do Usuário", icon: UserCog, cor: "text-primary", admin: false },
   { to: "/configuracoes", label: "Configurações", icon: Settings, cor: "text-muted-foreground", admin: false },
 ] as const;
 
@@ -158,7 +160,7 @@ function MenuUsuario() {
         </div>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link to="/configuracoes">Meu perfil</Link>
+          <Link to="/perfil">Meu perfil</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link to="/configuracoes">Configurações</Link>
