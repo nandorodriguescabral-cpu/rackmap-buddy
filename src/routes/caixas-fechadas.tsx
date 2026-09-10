@@ -6,6 +6,7 @@ import {
   CalendarClock,
   ChevronLeft,
   ChevronRight,
+  Download,
   Eye,
   Loader2,
   Pencil,
@@ -41,6 +42,7 @@ import {
   type EspacoCaixa,
   type PosicaoCaixa,
 } from "@/lib/caixas";
+import { gerarXlsxCaixas, nomeArquivoCaixas } from "@/lib/export-caixas";
 
 type Busca = { endereco?: string; edicao?: boolean };
 
@@ -293,6 +295,26 @@ function CaixasFechadas() {
           <CalendarClock className="size-3.5 text-warning" />
           {resumo.vencidos} vencidos • {resumo.criticos} críticos • {resumo.atencao} atenção
         </button>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-7 px-2 text-xs"
+          onClick={() => {
+            if (!espacos.length) {
+              toast.error("Nada para exportar ainda.");
+              return;
+            }
+            const url = URL.createObjectURL(gerarXlsxCaixas(espacos));
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = nomeArquivoCaixas();
+            a.click();
+            URL.revokeObjectURL(url);
+            toast.success("Planilha de endereçamento gerada.");
+          }}
+        >
+          <Download className="size-3.5" /> Exportar endereçamento
+        </Button>
       </div>
 
       {painelValidade && <PainelValidade espacos={espacos} onIr={irPara} />}
