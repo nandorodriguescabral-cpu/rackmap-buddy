@@ -639,26 +639,15 @@ function Pesquisa() {
                       )}
 
                       {!!enderecosDinamicos.length && (
-                        <div className="mt-2 border-t border-border/60 pt-2">
-                          <p className="mb-1 flex items-center gap-1 text-[9px] font-bold text-primary uppercase">
-                            <Ruler className="size-3" /> Endereçamento dinâmico
-                          </p>
-                          <div className="flex flex-col items-start gap-1">
-                            {enderecosDinamicos.map((localizacao) => (
-                              <button
-                                key={`${localizacao.rackId}-${localizacao.posicaoId}`}
-                                onClick={() => navigate({
-                                  to: "/enderecamento-dinamico",
-                                  search: { rack: localizacao.rackId, pos: localizacao.posicaoId },
-                                })}
-                                className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-primary/5 px-2 py-1 text-left text-[11px] font-semibold text-primary hover:bg-primary/10"
-                              >
-                                <MapPin className="size-3 shrink-0" />
-                                <span className="truncate">{rotuloLocalizacaoDinamica(localizacao)}</span>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
+                        <ListaDinamica
+                          itens={enderecosDinamicos}
+                          onAbrir={(localizacao) =>
+                            navigate({
+                              to: "/enderecamento-dinamico",
+                              search: { rack: localizacao.rackId, pos: localizacao.posicaoId },
+                            })
+                          }
+                        />
                       )}
 
                       {/* AÇÕES + STATUS + CAIXA FECHADA + SGI + LAYOUT INTERNO */}
