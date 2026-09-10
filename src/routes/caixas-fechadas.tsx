@@ -660,7 +660,7 @@ function PainelPosicaoCaixa({
   edicao,
   descricoes,
   skuExiste,
-  responsavel,
+  nomes,
   onAplicar,
   onFechar,
   onProxima,
@@ -669,7 +669,8 @@ function PainelPosicaoCaixa({
   edicao: boolean;
   descricoes: Map<string, string>;
   skuExiste: (sku: string) => boolean;
-  responsavel: string;
+  /** nomes oficiais da planilha para o campo "Quem retirou?" */
+  nomes: string[];
   onAplicar: (espaco: EspacoCaixa, mudanca: Partial<EspacoCaixa>, acao: string) => void;
   onFechar: () => void;
   onProxima: () => void;
