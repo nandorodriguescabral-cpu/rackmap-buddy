@@ -156,6 +156,67 @@ export const sincronizarCaixas = createServerFn({ method: "POST" })
     return { espacos };
   });
 
+/* ---------------- lista oficial de responsáveis ---------------- */
+
+/**
+ * Lê a LISTA DE NOMES já existente na planilha (validação de dados da coluna F).
+ * Nada é criado nem alterado: apenas leitura. Se a validação apontar para um
+ * intervalo (ex.: `=Nomes!$A$2:$A$9`), esse intervalo é lido na íntegra.
+ */
+export const listarResponsaveisCaixas = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async (): Promise<{ nomes: string[] }> => {
+    const meta = await chamar(
+      `/spreadsheets/${PLANILHA_ID}?ranges=${encodeURIComponent(`${ABA}!F2:F1000`)}` +
+        `&includeGridData=true&fields=${encodeURIComponent(
+          "sheets(data(rowData(values(dataValidation))))",
+        )}`,
+    );
+
+    const nomes: string[] = [];
+    const push = (v: unknown) => {
+      const t = String(v ?? "").trim();
+      if (t && !t.startsWith("=") && !nomes.some((n) => n.toUpperCase() === t.toUpperCase()))
+        nomes.push(t);
+    };
+
+    const sheets = (meta["sheets"] as Record<string, unknown>[] | undefined) ?? [];
+    const intervalos = new Set<string>();
+    for (const sheet of sheets) {
+      for (const bloco of (sheet["data"] as Record<string, unknown>[] | undefined) ?? []) {
+        for (const linha of (bloco["rowData"] as Record<string, unknown>[] | undefined) ?? []) {
+          for (const cel of (linha["values"] as Record<string, unknown>[] | undefined) ?? []) {
+            const dv = cel["dataValidation"] as Record<string, unknown> | undefined;
+            const cond = dv?.["condition"] as Record<string, unknown> | undefined;
+            if (!cond) continue;
+            const tipo = String(cond["type"] ?? "");
+            const valores = (cond["values"] as Record<string, unknown>[] | undefined) ?? [];
+            for (const v of valores) {
+              const bruto = String(v["userEnteredValue"] ?? "").trim();
+              if (!bruto) continue;
+              if (tipo === "ONE_OF_RANGE" || bruto.startsWith("="))
+                intervalos.add(bruto.replace(/^=/, ""));
+              else push(bruto);
+            }
+          }
+        }
+      }
+    }
+
+    for (const intervalo of intervalos) {
+      try {
+        const dados = await chamar(
+          `/spreadsheets/${PLANILHA_ID}/values/${encodeURIComponent(intervalo)}`,
+        );
+        for (const linha of ((dados["values"] as unknown[][]) ?? [])) push(linha?.[0]);
+      } catch (e) {
+        console.error("[caixas] lista de responsáveis:", e);
+      }
+    }
+
+    return { nomes: nomes.sort((a, b) => a.localeCompare(b, "pt-BR")) };
+  });
+
 /* ---------------- escrita ---------------- */
 
 type Alteracao = {
