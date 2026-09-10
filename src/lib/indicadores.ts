@@ -1,4 +1,5 @@
 import { skusDaPosicao } from "./sku";
+import { capacidadePosicoes, statusFisico } from "./status-posicao";
 /**
  * Indicadores oficiais do VD ROCCO.
  *
