@@ -52,6 +52,12 @@ export type LocalizacaoDinamica = {
 
 export type IndiceEnderecamentoDinamico = {
   porSku: Map<string, LocalizacaoDinamica[]>;
+  /** rackId + rack em minúsculas → posições daquele rack */
+  porRack: Map<string, LocalizacaoDinamica[]>;
+  /** chave "rackId|posicaoId" → localização */
+  porPosicao: Map<string, LocalizacaoDinamica>;
+  /** texto pré-normalizado por SKU, para filtrar sem varrer tudo de novo */
+  entradas: { sku: string; descricao: string; texto: string; locais: LocalizacaoDinamica[] }[];
   skus: string[];
 };
 
@@ -76,6 +82,7 @@ export function criarPosicoes(linhas: number, colunas: number): PosicaoDinamica[
       coluna,
       sku: null,
       descricao: "",
+      status: "livre" as StatusPosicao,
       atualizadoEm: null,
     })),
   ).flat();
