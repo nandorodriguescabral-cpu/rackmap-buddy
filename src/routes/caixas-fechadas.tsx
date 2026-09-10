@@ -409,7 +409,7 @@ function CaixasFechadas() {
           edicao={edicao}
           descricoes={descricoes}
           skuExiste={skuExiste}
-          responsavel="FERNANDO"
+          responsavel={responsavelRetirada}
           onAplicar={aplicar}
           onFechar={() => setAberta(null)}
           onProxima={() => avancar(posSel.endereco)}
@@ -727,7 +727,8 @@ function PainelPosicaoCaixa({
         sku,
         descricao: descricoes.get(sku) || espaco.descricao,
         status: "Disponivel",
-        responsavel: responsavel || espaco.responsavel,
+        // bipagem não mexe no responsável: ele só entra na retirada
+        responsavel: espaco.responsavel,
       },
       espaco.sku ? "Troca de SKU em Caixas Fechadas" : "Endereçamento em Caixas Fechadas",
     );
