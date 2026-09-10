@@ -554,8 +554,25 @@ function RackDinamicoView({ rack, destaque, descPorSku, onSalvarPosicao }: {
                 onLimpar={async (id) => {
                   const base = rack.posicoes.find((p) => p.id === id);
                   if (!base) return;
-                  const ok = await onSalvarPosicao({ ...base, sku: null, descricao: "", atualizadoEm: new Date().toISOString() });
+                  const ok = await onSalvarPosicao({
+                    ...base,
+                    sku: null,
+                    descricao: "",
+                    status: base.status === "cheia" ? "cheia" : "livre",
+                    atualizadoEm: new Date().toISOString(),
+                  });
                   if (ok) toast.success(`Posição ${id} liberada`);
+                }}
+                onAlternarCheia={async (id) => {
+                  const base = rack.posicoes.find((p) => p.id === id);
+                  if (!base) return;
+                  const cheia = base.status === "cheia";
+                  const ok = await onSalvarPosicao({
+                    ...base,
+                    status: cheia ? (base.sku ? "ocupada" : "livre") : "cheia",
+                    atualizadoEm: new Date().toISOString(),
+                  });
+                  if (ok) toast.success(cheia ? `Posição ${id} liberada do bloqueio` : `Posição ${id} marcada como cheia`);
                 }}
 
               />
