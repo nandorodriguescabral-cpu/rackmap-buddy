@@ -60,6 +60,8 @@ export function RackView({
     return m;
   }, [produtos, materiais]);
   const alteradas = new Set(alteracoes.flatMap((a) => [a.de, a.para].filter(Boolean) as string[]));
+  // capacidade REAL do rack: cheia/bloqueada não conta como livre
+  const capacidade = useMemo(() => capacidadePosicoes(rack.posicoes), [rack.posicoes]);
 
   return (
     <section className="rounded-xl border border-border bg-card">
