@@ -187,7 +187,7 @@ function EnderecamentoDinamico() {
 
     if (!editando) {
       const novo = novoRackDinamico({ ...formulario, nome });
-      await persistir([...racks, novo]);
+      if (!(await salvarRack(novo))) return;
       setSelecionado(novo.id);
       setDialogo(null);
       toast.success(`${novo.nome} criado`);
@@ -200,10 +200,11 @@ function EnderecamentoDinamico() {
       setDialogo(null);
       return;
     }
-    await persistir(racks.map((item) => item.id === editando.id ? alteracao.rack : item));
+    if (!(await salvarRack(alteracao.rack))) return;
     setDialogo(null);
     setConfirmarReducao(null);
     toast.success("Rack atualizado");
+
   };
 
   return (
