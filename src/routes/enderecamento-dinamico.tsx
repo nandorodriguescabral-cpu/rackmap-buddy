@@ -80,21 +80,26 @@ function EnderecamentoDinamico() {
   const [excluir, setExcluir] = useState<RackDinamico | null>(null);
   const [confirmarReducao, setConfirmarReducao] = useState<{ rack: RackDinamico; removidas: number } | null>(null);
   const [termoBusca, setTermoBusca] = useState("");
+  const [sync, setSync] = useState<EstadoSync>("sincronizando");
 
   useEffect(() => {
     if (!pronto) void carregar();
   }, [pronto, carregar]);
 
+  useEffect(() => aoMudarEstadoSync(setSync), []);
+
   useEffect(() => {
-    let ativo = true;
-    void listarRacksDinamicos().then((dados) => {
-      if (!ativo) return;
+    return ouvirRacksDinamicosCloud((dados) => {
       setRacks(dados);
-      setSelecionado(dados.some((rack) => rack.id === busca.rack) ? busca.rack ?? null : dados[0]?.id ?? null);
+      setSelecionado((atual) => {
+        if (busca.rack && dados.some((rack) => rack.id === busca.rack)) return busca.rack;
+        if (atual && dados.some((rack) => rack.id === atual)) return atual;
+        return dados[0]?.id ?? null;
+      });
       setCarregando(false);
     });
-    return () => { ativo = false; };
   }, [busca.rack]);
+
 
   const rack = racks.find((item) => item.id === selecionado) ?? null;
   const descPorSku = useMemo(() => {
