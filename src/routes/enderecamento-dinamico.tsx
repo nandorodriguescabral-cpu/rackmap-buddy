@@ -19,10 +19,13 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
+  buscarNoDinamico,
+  criarIndiceEnderecamentoDinamico,
   novoRackDinamico,
   redimensionarRack,
   rotuloColuna,
   sequenciaPosicoes,
+  statusPosicao,
   type ConfiguracaoRackDinamico,
   type PosicaoDinamica,
   type RackDinamico,
