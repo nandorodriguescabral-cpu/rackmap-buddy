@@ -227,6 +227,7 @@ function Celula({
   codigo,
   descricao,
   naBaseGeral,
+  status,
   edicao,
   selecionada,
   destacada,
@@ -243,6 +244,7 @@ function Celula({
   codigo: string | null;
   descricao: string;
   naBaseGeral: boolean;
+  status: StatusFisico;
   edicao: boolean;
   selecionada: boolean;
   destacada: boolean;
