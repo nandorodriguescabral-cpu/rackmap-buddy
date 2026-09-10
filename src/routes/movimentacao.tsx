@@ -1,0 +1,235 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowDownRight, ArrowUpRight, Download, Loader2, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
+import { AppShell } from "@/components/AppShell";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useApp } from "@/lib/store";
+import { skusDaPosicao } from "@/lib/sku";
+import { cn } from "@/lib/utils";
+import {
+  listarMovimentacoes,
+  naoEnderecados,
+  planilhaNaoEnderecados,
+  type Movimentacao,
+} from "@/lib/movimentacao";
+
+export const Route = createFileRoute("/movimentacao")({
+  head: () => ({
+    meta: [
+      { title: "Movimentação — VD ROCCO" },
+      {
+        name: "description",
+        content:
+          "Entradas e reduções de estoque detectadas a cada importação da Base Geral, com filtros e planilha de produtos sem endereço.",
+      },
+      { property: "og:title", content: "Movimentação — VD ROCCO" },
+      {
+        property: "og:description",
+        content: "Compare bases, acompanhe entradas e gere a planilha de não endereçados.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: MovimentacaoPage,
+});
+
+type Filtro = "todos" | "entrada" | "reducao" | "enderecados" | "nao_enderecados";
+
+function MovimentacaoPage() {
+  const { pronto, carregar, materiais, posicoes } = useApp();
+  const [itens, setItens] = useState<Movimentacao[]>([]);
+  const [carregando, setCarregando] = useState(true);
+  const [termo, setTermo] = useState("");
+  const [filtro, setFiltro] = useState<Filtro>("todos");
+  const [de, setDe] = useState("");
+  const [ate, setAte] = useState("");
+
+  useEffect(() => {
+    if (!pronto) void carregar();
+  }, [pronto, carregar]);
+
+  const buscar = async () => {
+    setCarregando(true);
+    try {
+      setItens(await listarMovimentacoes());
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não consegui carregar as movimentações");
+    } finally {
+      setCarregando(false);
+    }
+  };
+
+  useEffect(() => {
+    void buscar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const skusOficiais = useMemo(
+    () => new Set(posicoes.flatMap((p) => skusDaPosicao(p.codigo))),
+    [posicoes],
+  );
+
+  const lista = useMemo(() => {
+    const t = termo.trim().toLowerCase();
+    return itens.filter((m) => {
+      if (t && !m.sku.includes(t) && !m.descricao.toLowerCase().includes(t)) return false;
+      if (de && m.data_movimentacao < de) return false;
+      if (ate && m.data_movimentacao > ate) return false;
+      if (filtro === "entrada" && m.tipo !== "entrada") return false;
+      if (filtro === "reducao" && m.tipo !== "reducao") return false;
+      if (filtro === "enderecados" && !skusOficiais.has(m.sku)) return false;
+      if (filtro === "nao_enderecados" && skusOficiais.has(m.sku)) return false;
+      return true;
+    });
+  }, [itens, termo, de, ate, filtro, skusOficiais]);
+
+  const kpis = useMemo(() => {
+    const entradas = lista.filter((m) => m.tipo === "entrada");
+    const unidades = entradas.reduce((s, m) => s + m.quantidade, 0);
+    const skus = new Set(entradas.map((m) => m.sku));
+    const sem = [...new Set(lista.map((m) => m.sku))].filter((s) => !skusOficiais.has(s)).length;
+    return {
+      skus: skus.size,
+      unidades,
+      sem,
+      com: [...new Set(lista.map((m) => m.sku))].length - sem,
+    };
+  }, [lista, skusOficiais]);
+
+  const semEndereco = useMemo(
+    () => naoEnderecados(materiais, skusOficiais),
+    [materiais, skusOficiais],
+  );
+
+  const exportar = () => {
+    if (!semEndereco.length) {
+      toast.info("Todos os produtos da Base Geral já têm endereço oficial.");
+      return;
+    }
+    const blob = planilhaNaoEnderecados(semEndereco);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `nao-enderecados_${new Date().toISOString().slice(0, 10)}.xlsx`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`Planilha gerada com ${semEndereco.length} produto(s).`);
+  };
+
+  const filtros: { id: Filtro; rotulo: string }[] = [
+    { id: "todos", rotulo: "Todos" },
+    { id: "entrada", rotulo: "Entradas" },
+    { id: "reducao", rotulo: "Reduções" },
+    { id: "enderecados", rotulo: "Endereçados" },
+    { id: "nao_enderecados", rotulo: "Não endereçados" },
+  ];
+
+  return (
+    <AppShell title="Movimentação">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi rotulo="SKUs com entrada" valor={kpis.skus} />
+        <Kpi rotulo="Unidades adicionadas" valor={kpis.unidades} />
+        <Kpi rotulo="Sem endereço oficial" valor={kpis.sem} />
+        <Kpi rotulo="Com endereço oficial" valor={kpis.com} />
+      </div>
+
+      <section className="mt-4 rounded-xl border border-border bg-card p-3 shadow-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <Input
+            value={termo}
+            onChange={(e) => setTermo(e.target.value)}
+            placeholder="SKU ou descrição"
+            className="h-10 w-full sm:w-64"
+          />
+          <Input type="date" value={de} onChange={(e) => setDe(e.target.value)} className="h-10 w-40" />
+          <Input type="date" value={ate} onChange={(e) => setAte(e.target.value)} className="h-10 w-40" />
+          <Button variant="outline" size="sm" onClick={() => void buscar()} disabled={carregando}>
+            {carregando ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />} Atualizar
+          </Button>
+          <Button size="sm" className="ml-auto" onClick={exportar}>
+            <Download className="size-4" /> Planilha de não endereçados
+          </Button>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {filtros.map((f) => (
+            <button
+              key={f.id}
+              onClick={() => setFiltro(f.id)}
+              className={cn(
+                "rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
+                filtro === f.id
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "border-border text-muted-foreground hover:bg-muted",
+              )}
+            >
+              {f.rotulo}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {carregando ? (
+        <p className="mt-6 text-sm text-muted-foreground">Carregando movimentações...</p>
+      ) : !lista.length ? (
+        <p className="mt-6 text-sm text-muted-foreground">
+          Nenhuma movimentação encontrada. Elas são geradas ao importar uma nova Base Geral.
+        </p>
+      ) : (
+        <ul className="mt-4 space-y-2">
+          {lista.map((m) => (
+            <li key={m.id} className="rounded-xl border border-border bg-card p-3 shadow-sm">
+              <div className="flex items-start gap-3">
+                <span
+                  className={cn(
+                    "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg",
+                    m.tipo === "entrada" ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive",
+                  )}
+                >
+                  {m.tipo === "entrada" ? (
+                    <ArrowUpRight className="size-5" />
+                  ) : (
+                    <ArrowDownRight className="size-5" />
+                  )}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold">
+                    {m.sku} · {m.descricao || "Sem descrição"}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {m.tipo === "entrada" ? "Entrada" : "Redução"} de {m.quantidade.toLocaleString("pt-BR")} un ·{" "}
+                    {m.quantidade_anterior.toLocaleString("pt-BR")} → {m.quantidade_atual.toLocaleString("pt-BR")}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    {new Date(m.data_movimentacao + "T12:00:00").toLocaleDateString("pt-BR")} · {m.nome_arquivo}
+                  </p>
+                </div>
+                <span
+                  className={cn(
+                    "shrink-0 rounded-full px-2 py-1 text-[10px] font-bold uppercase",
+                    skusOficiais.has(m.sku)
+                      ? "bg-success/10 text-success"
+                      : "bg-warning/10 text-warning",
+                  )}
+                >
+                  {skusOficiais.has(m.sku) ? "Endereçado" : "Sem endereço"}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </AppShell>
+  );
+}
+
+function Kpi({ rotulo, valor }: { rotulo: string; valor: number }) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-3 shadow-sm">
+      <p className="text-xs text-muted-foreground">{rotulo}</p>
+      <p className="mt-1 text-xl font-bold">{valor.toLocaleString("pt-BR")}</p>
+    </div>
+  );
+}
