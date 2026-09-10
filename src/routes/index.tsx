@@ -303,6 +303,13 @@ function Painel() {
           nota={`${fmtPct(pct(s.livres, s.totais))} do total`}
         />
         <Kpi
+          icone={LayoutGrid}
+          tom="success"
+          valor={dinamico.livres}
+          rotulo="Livres no Dinâmico"
+          nota={`${fmt(dinamico.ocupadas)} ocupadas • ${fmt(dinamico.cheias)} cheias`}
+        />
+        <Kpi
           icone={Package}
           tom="primary"
           valor={caixas.ocupados}
