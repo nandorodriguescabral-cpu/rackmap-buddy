@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { get as idbGet, set as idbSet } from "idb-keyval";
-import type { Alteracao, BaseData, Position, Produto, Versao } from "./types";
+import type { Alteracao, BaseData, Position, Produto, StatusFisico, Versao } from "./types";
 import { nomeArquivoExportado, patchWorkbook } from "./xlsx-io";
 import { K, baixarOriginal, puxarDaNuvem } from "./cloud";
 import { aoMudarFila, enfileirar, enviarFila, iniciarSync } from "./sync";
@@ -84,6 +84,8 @@ type State = {
   setSelecionada: (id: string | null) => void;
   definirCodigo: (posId: string, codigo: string, opcoes?: OpcoesBipagem) => ResultadoBipagem;
   limparPosicao: (posId: string) => void;
+  /** capacidade física da posição oficial (não altera SKU nem endereço) */
+  definirStatusPosicao: (posId: string, status: StatusFisico) => void;
   limparRack: (rack: number) => void;
   desfazer: () => void;
   /**
