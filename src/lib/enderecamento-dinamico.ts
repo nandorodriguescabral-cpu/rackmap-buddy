@@ -2,14 +2,25 @@ import { get as idbGet, set as idbSet } from "idb-keyval";
 
 export type DirecaoDinamica = "horizontal" | "vertical";
 
+/**
+ * Situação física da posição, independente do produto:
+ * livre = pode receber produto | ocupada = tem produto | cheia = sem espaço físico.
+ */
+export type StatusPosicao = "livre" | "ocupada" | "cheia";
+
 export type PosicaoDinamica = {
   id: string;
   linha: number;
   coluna: number;
   sku: string | null;
   descricao: string;
+  status: StatusPosicao;
   atualizadoEm: string | null;
 };
+
+/** A posição só conta como livre quando não tem produto e não está bloqueada. */
+export const statusPosicao = (p: PosicaoDinamica): StatusPosicao =>
+  p.status === "cheia" ? "cheia" : p.sku ? "ocupada" : "livre";
 
 export type RackDinamico = {
   id: string;
