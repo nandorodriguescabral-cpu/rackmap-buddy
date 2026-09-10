@@ -437,6 +437,7 @@ export type Database = {
           rack: number
           sheet_row: number | null
           sku: string | null
+          status: string
           updated_at: string
           updated_by: string | null
         }
@@ -448,6 +449,7 @@ export type Database = {
           rack: number
           sheet_row?: number | null
           sku?: string | null
+          status?: string
           updated_at?: string
           updated_by?: string | null
         }
@@ -459,6 +461,7 @@ export type Database = {
           rack?: number
           sheet_row?: number | null
           sku?: string | null
+          status?: string
           updated_at?: string
           updated_by?: string | null
         }

@@ -1,0 +1,1 @@
+ALTER TABLE public.posicoes ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'livre';
