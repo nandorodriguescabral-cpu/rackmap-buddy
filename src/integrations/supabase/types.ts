@@ -474,6 +474,7 @@ export type Database = {
           posicao_id: string
           rack_id: string
           sku: string | null
+          status: string
         }
         Insert: {
           atualizado_em?: string
@@ -484,6 +485,7 @@ export type Database = {
           posicao_id: string
           rack_id: string
           sku?: string | null
+          status?: string
         }
         Update: {
           atualizado_em?: string
@@ -494,6 +496,7 @@ export type Database = {
           posicao_id?: string
           rack_id?: string
           sku?: string | null
+          status?: string
         }
         Relationships: [
           {

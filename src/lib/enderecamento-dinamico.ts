@@ -2,14 +2,25 @@ import { get as idbGet, set as idbSet } from "idb-keyval";
 
 export type DirecaoDinamica = "horizontal" | "vertical";
 
+/**
+ * Situação física da posição, independente do produto:
+ * livre = pode receber produto | ocupada = tem produto | cheia = sem espaço físico.
+ */
+export type StatusPosicao = "livre" | "ocupada" | "cheia";
+
 export type PosicaoDinamica = {
   id: string;
   linha: number;
   coluna: number;
   sku: string | null;
   descricao: string;
+  status: StatusPosicao;
   atualizadoEm: string | null;
 };
+
+/** A posição só conta como livre quando não tem produto e não está bloqueada. */
+export const statusPosicao = (p: PosicaoDinamica): StatusPosicao =>
+  p.status === "cheia" ? "cheia" : p.sku ? "ocupada" : "livre";
 
 export type RackDinamico = {
   id: string;
@@ -41,6 +52,12 @@ export type LocalizacaoDinamica = {
 
 export type IndiceEnderecamentoDinamico = {
   porSku: Map<string, LocalizacaoDinamica[]>;
+  /** rackId + rack em minúsculas → posições daquele rack */
+  porRack: Map<string, LocalizacaoDinamica[]>;
+  /** chave "rackId|posicaoId" → localização */
+  porPosicao: Map<string, LocalizacaoDinamica>;
+  /** texto pré-normalizado por SKU, para filtrar sem varrer tudo de novo */
+  entradas: { sku: string; descricao: string; texto: string; locais: LocalizacaoDinamica[] }[];
   skus: string[];
 };
 
@@ -65,6 +82,7 @@ export function criarPosicoes(linhas: number, colunas: number): PosicaoDinamica[
       coluna,
       sku: null,
       descricao: "",
+      status: "livre" as StatusPosicao,
       atualizadoEm: null,
     })),
   ).flat();
@@ -114,8 +132,13 @@ export async function salvarRacksDinamicos(racks: RackDinamico[]): Promise<void>
   }
 }
 
+export const normalizarTexto = (texto: string) =>
+  texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+
 export function criarIndiceEnderecamentoDinamico(racks: RackDinamico[]): IndiceEnderecamentoDinamico {
   const porSku = new Map<string, LocalizacaoDinamica[]>();
+  const porRack = new Map<string, LocalizacaoDinamica[]>();
+  const porPosicao = new Map<string, LocalizacaoDinamica>();
   for (const rack of racks) {
     for (const posicao of rack.posicoes) {
       if (!posicao.sku) continue;
@@ -132,6 +155,10 @@ export function criarIndiceEnderecamentoDinamico(racks: RackDinamico[]): IndiceE
       const atuais = porSku.get(posicao.sku) ?? [];
       atuais.push(localizacao);
       porSku.set(posicao.sku, atuais);
+      const doRack = porRack.get(rack.id) ?? [];
+      doRack.push(localizacao);
+      porRack.set(rack.id, doRack);
+      porPosicao.set(`${rack.id}|${posicao.id}`, localizacao);
     }
   }
   for (const localizacoes of porSku.values()) {
@@ -140,7 +167,30 @@ export function criarIndiceEnderecamentoDinamico(racks: RackDinamico[]): IndiceE
       a.linha - b.linha || a.coluna - b.coluna,
     );
   }
-  return { porSku, skus: [...porSku.keys()] };
+  const entradas = [...porSku.entries()].map(([sku, locais]) => {
+    const descricao = locais.find((l) => l.descricao)?.descricao ?? "";
+    const posicoes = locais
+      .map((l) => `${l.rackNome} ${l.posicaoId} l${l.linha} c${l.colunaRotulo}`)
+      .join(" ");
+    return { sku, descricao, texto: normalizarTexto(`${sku} ${descricao} ${posicoes}`), locais };
+  });
+  entradas.sort((a, b) => a.sku.localeCompare(b.sku));
+  return { porSku, porRack, porPosicao, entradas, skus: [...porSku.keys()] };
+}
+
+/** Busca somente dentro do Endereçamento Dinâmico, usando o índice pronto. */
+export function buscarNoDinamico(indice: IndiceEnderecamentoDinamico, termo: string, limite = 40) {
+  const alvo = normalizarTexto(termo);
+  if (!alvo) return [];
+  const partes = alvo.split(" ").filter(Boolean);
+  const achados: typeof indice.entradas = [];
+  for (const entrada of indice.entradas) {
+    if (partes.every((p) => entrada.texto.includes(p))) {
+      achados.push(entrada);
+      if (achados.length >= limite) break;
+    }
+  }
+  return achados;
 }
 
 export function rotuloLocalizacaoDinamica(localizacao: LocalizacaoDinamica): string {

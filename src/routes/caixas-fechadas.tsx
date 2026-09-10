@@ -41,6 +41,7 @@ import {
   type EspacoCaixa,
   type PosicaoCaixa,
 } from "@/lib/caixas";
+import { useAuth } from "@/lib/auth";
 
 type Busca = { endereco?: string; edicao?: boolean };
 
@@ -118,6 +119,20 @@ function CaixasFechadas() {
     for (const x of materiais) m.set(x.sku, x.descricao);
     return m;
   }, [produtos, materiais]);
+
+  /**
+   * O responsável só é gravado na retirada e precisa ser exatamente um dos
+   * nomes que já existem na planilha oficial. Sem correspondência, fica vazio.
+   */
+  const responsavelRetirada = useMemo(() => {
+    const { perfil, usuario } = useAuth.getState();
+    const meu = (perfil?.nome || usuario?.email || "").trim().toUpperCase();
+    if (!meu) return "";
+    const oficiais = new Set(
+      espacos.map((e) => e.responsavel.trim().toUpperCase()).filter(Boolean),
+    );
+    return oficiais.has(meu) ? meu : "";
+  }, [espacos]);
 
   const skusValidos = useMemo(() => {
     const s = new Set<string>();
@@ -394,7 +409,7 @@ function CaixasFechadas() {
           edicao={edicao}
           descricoes={descricoes}
           skuExiste={skuExiste}
-          responsavel="FERNANDO"
+          responsavel={responsavelRetirada}
           onAplicar={aplicar}
           onFechar={() => setAberta(null)}
           onProxima={() => avancar(posSel.endereco)}
@@ -712,7 +727,8 @@ function PainelPosicaoCaixa({
         sku,
         descricao: descricoes.get(sku) || espaco.descricao,
         status: "Disponivel",
-        responsavel: responsavel || espaco.responsavel,
+        // bipagem não mexe no responsável: ele só entra na retirada
+        responsavel: espaco.responsavel,
       },
       espaco.sku ? "Troca de SKU em Caixas Fechadas" : "Endereçamento em Caixas Fechadas",
     );
@@ -839,18 +855,26 @@ function PainelPosicaoCaixa({
                         variant="outline"
                         size="sm"
                         className="h-7 px-2 text-[11px]"
-                        onClick={() =>
+                        onClick={() => {
+                          const retirado = e.status.toLowerCase().startsWith("retir");
+                          if (!retirado && !responsavel) {
+                            toast.error(
+                              "Seu nome não confere com a lista de responsáveis da planilha. Peça o cadastro antes de retirar.",
+                            );
+                            return;
+                          }
                           onAplicar(
                             e,
                             {
-                              status: e.status.toLowerCase().startsWith("retir")
-                                ? "Disponivel"
-                                : "Retirado",
-                              responsavel: responsavel || e.responsavel,
+                              status: retirado ? "Disponivel" : "Retirado",
+                              // o nome só é gravado na retirada
+                              responsavel: retirado ? "" : responsavel,
                             },
-                            "Alteração de status em Caixas Fechadas",
-                          )
-                        }
+                            retirado
+                              ? "Reposição em Caixas Fechadas"
+                              : "Retirada em Caixas Fechadas",
+                          );
+                        }}
                       >
                         {e.status.toLowerCase().startsWith("retir") ? "Repor" : "Retirar"}
                       </Button>
@@ -868,7 +892,7 @@ function PainelPosicaoCaixa({
                               descricao: "",
                               validade: null,
                               status: "Disponivel",
-                              responsavel: responsavel || e.responsavel,
+                              responsavel: "",
                             },
                             "Liberação de espaço em Caixas Fechadas",
                           );

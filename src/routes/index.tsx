@@ -1,5 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { ouvirRacksDinamicosCloud } from "@/lib/enderecamento-dinamico-cloud";
+import { statusPosicao } from "@/lib/enderecamento-dinamico";
 import {
   Download,
   FileSpreadsheet,
@@ -83,6 +85,8 @@ function Painel() {
   const [outrosEnderecados, setOutrosEnderecados] = useState<string[]>([]);
   /** Resumo das Caixas Fechadas (planilha online): ocupação e validade. */
   const [caixas, setCaixas] = useState({ total: 0, ocupados: 0, vencidos: 0, criticos: 0, atencao: 0 });
+  /** Posições do Endereçamento Dinâmico — contadas à parte do oficial. */
+  const [dinamico, setDinamico] = useState({ total: 0, livres: 0, ocupadas: 0, cheias: 0 });
 
   useEffect(() => {
     if (!pronto) void carregar();
@@ -91,6 +95,19 @@ function Painel() {
   useEffect(() => {
     void historicoImportacoes().then(setImportacoes);
   }, []);
+
+  useEffect(() =>
+    ouvirRacksDinamicosCloud((racks) => {
+      let livres = 0, ocupadas = 0, cheias = 0;
+      for (const rack of racks)
+        for (const posicao of rack.posicoes) {
+          const estado = statusPosicao(posicao);
+          if (estado === "cheia") cheias += 1;
+          else if (estado === "ocupada") ocupadas += 1;
+          else livres += 1;
+        }
+      setDinamico({ total: livres + ocupadas + cheias, livres, ocupadas, cheias });
+    }), []);
 
   // Subposições e caixas fechadas contam como endereçamento real.
   useEffect(() => {
@@ -284,6 +301,13 @@ function Painel() {
           valor={s.livres}
           rotulo="Posições Livres"
           nota={`${fmtPct(pct(s.livres, s.totais))} do total`}
+        />
+        <Kpi
+          icone={LayoutGrid}
+          tom="success"
+          valor={dinamico.livres}
+          rotulo="Livres no Dinâmico"
+          nota={`${fmt(dinamico.ocupadas)} ocupadas • ${fmt(dinamico.cheias)} cheias`}
         />
         <Kpi
           icone={Package}

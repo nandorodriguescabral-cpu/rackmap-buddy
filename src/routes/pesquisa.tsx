@@ -1,7 +1,7 @@
 import { skusDaPosicao } from "@/lib/sku";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { Boxes, Building2, Grid3X3, ImageOff, Loader2, Map as MapaIcone, MapPin, MoreVertical, Ruler, Search } from "lucide-react";
+import { Boxes, Building2, ChevronDown, Grid3X3, ImageOff, Loader2, Map as MapaIcone, MapPin, MoreVertical, Ruler, Search } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,6 +31,7 @@ import { alocacoesPorSku, type AlocacaoSgi } from "@/lib/sgi";
 import {
   criarIndiceEnderecamentoDinamico,
   rotuloLocalizacaoDinamica,
+  type LocalizacaoDinamica,
   type RackDinamico,
 } from "@/lib/enderecamento-dinamico";
 import { ouvirRacksDinamicosCloud } from "@/lib/enderecamento-dinamico-cloud";
@@ -639,26 +640,15 @@ function Pesquisa() {
                       )}
 
                       {!!enderecosDinamicos.length && (
-                        <div className="mt-2 border-t border-border/60 pt-2">
-                          <p className="mb-1 flex items-center gap-1 text-[9px] font-bold text-primary uppercase">
-                            <Ruler className="size-3" /> Endereçamento dinâmico
-                          </p>
-                          <div className="flex flex-col items-start gap-1">
-                            {enderecosDinamicos.map((localizacao) => (
-                              <button
-                                key={`${localizacao.rackId}-${localizacao.posicaoId}`}
-                                onClick={() => navigate({
-                                  to: "/enderecamento-dinamico",
-                                  search: { rack: localizacao.rackId, pos: localizacao.posicaoId },
-                                })}
-                                className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-primary/5 px-2 py-1 text-left text-[11px] font-semibold text-primary hover:bg-primary/10"
-                              >
-                                <MapPin className="size-3 shrink-0" />
-                                <span className="truncate">{rotuloLocalizacaoDinamica(localizacao)}</span>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
+                        <ListaDinamica
+                          itens={enderecosDinamicos}
+                          onAbrir={(localizacao) =>
+                            navigate({
+                              to: "/enderecamento-dinamico",
+                              search: { rack: localizacao.rackId, pos: localizacao.posicaoId },
+                            })
+                          }
+                        />
                       )}
 
                       {/* AÇÕES + STATUS + CAIXA FECHADA + SGI + LAYOUT INTERNO */}
@@ -859,4 +849,54 @@ function reduzirImagem(arquivo: File, lado = 480): Promise<string> {
     };
     leitor.readAsDataURL(arquivo);
   });
+}
+
+/**
+ * Endereços dinâmicos do SKU. Com poucos endereços mostra tudo; com muitos,
+ * mostra só o resumo e expande ao toque, para o card não virar uma lista enorme.
+ */
+function ListaDinamica({
+  itens,
+  onAbrir,
+}: {
+  itens: LocalizacaoDinamica[];
+  onAbrir: (localizacao: LocalizacaoDinamica) => void;
+}) {
+  const LIMITE = 3;
+  const muitos = itens.length > LIMITE;
+  const [aberto, setAberto] = useState(false);
+  const visiveis = muitos && !aberto ? [] : itens;
+
+  return (
+    <div className="mt-2 border-t border-border/60 pt-2">
+      {muitos ? (
+        <button
+          onClick={() => setAberto((v) => !v)}
+          aria-expanded={aberto}
+          className="mb-1 flex w-full items-center gap-1 text-[9px] font-bold text-primary uppercase"
+        >
+          <Ruler className="size-3" /> Endereçamento dinâmico — {itens.length} endereços
+          <ChevronDown className={cn("size-3 transition-transform", aberto && "rotate-180")} />
+        </button>
+      ) : (
+        <p className="mb-1 flex items-center gap-1 text-[9px] font-bold text-primary uppercase">
+          <Ruler className="size-3" /> Endereçamento dinâmico
+        </p>
+      )}
+      {!!visiveis.length && (
+        <div className="flex flex-col items-start gap-1">
+          {visiveis.map((localizacao) => (
+            <button
+              key={`${localizacao.rackId}-${localizacao.posicaoId}`}
+              onClick={() => onAbrir(localizacao)}
+              className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-primary/5 px-2 py-1 text-left text-[11px] font-semibold text-primary hover:bg-primary/10"
+            >
+              <MapPin className="size-3 shrink-0" />
+              <span className="truncate">{rotuloLocalizacaoDinamica(localizacao)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }

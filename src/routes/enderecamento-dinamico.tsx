@@ -19,10 +19,13 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
+  buscarNoDinamico,
+  criarIndiceEnderecamentoDinamico,
   novoRackDinamico,
   redimensionarRack,
   rotuloColuna,
   sequenciaPosicoes,
+  statusPosicao,
   type ConfiguracaoRackDinamico,
   type PosicaoDinamica,
   type RackDinamico,
@@ -80,6 +83,7 @@ function EnderecamentoDinamico() {
   const [excluir, setExcluir] = useState<RackDinamico | null>(null);
   const [confirmarReducao, setConfirmarReducao] = useState<{ rack: RackDinamico; removidas: number } | null>(null);
   const [termoBusca, setTermoBusca] = useState("");
+  const [foco, setFoco] = useState<{ rack: string; pos: string } | null>(null);
   const [sync, setSync] = useState<EstadoSync>("sincronizando");
 
   useEffect(() => {
@@ -109,37 +113,21 @@ function EnderecamentoDinamico() {
     return mapa;
   }, [produtos, materiais]);
 
-  const normalizar = (texto: string) => texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ");
+  // Índice recriado apenas quando os racks mudam — a digitação só filtra o índice.
+  const indice = useMemo(() => criarIndiceEnderecamentoDinamico(racks), [racks]);
+  const resultados = useMemo(() => buscarNoDinamico(indice, termoBusca), [indice, termoBusca]);
 
-  const racksFiltrados = useMemo(() => {
-    const termo = normalizar(termoBusca).trim();
-    if (!termo) return racks;
-    return racks.filter((rackItem) => {
-      if (normalizar(rackItem.nome).includes(termo)) return true;
-      return rackItem.posicoes.some((posicao) => {
-        if (posicao.id && normalizar(posicao.id).includes(termo)) return true;
-        if (posicao.sku && normalizar(posicao.sku).includes(termo)) return true;
-        if (posicao.descricao && normalizar(posicao.descricao).includes(termo)) return true;
-        if (posicao.linha && String(posicao.linha).includes(termo)) return true;
-        const rotulo = rotuloColuna(posicao.coluna);
-        if (normalizar(rotulo).includes(termo)) return true;
-        return false;
-      });
-    });
-  }, [racks, termoBusca]);
-
-  const correspondencia = useMemo(() => {
-    const termo = normalizar(termoBusca).trim();
-    if (!termo || !rack) return null;
-    return rack.posicoes.find((posicao) => {
-      if (posicao.id && normalizar(posicao.id).includes(termo)) return true;
-      if (posicao.sku && normalizar(posicao.sku).includes(termo)) return true;
-      if (posicao.descricao && normalizar(posicao.descricao).includes(termo)) return true;
-      if (String(posicao.linha).includes(termo)) return true;
-      if (normalizar(rotuloColuna(posicao.coluna)).includes(termo)) return true;
-      return false;
-    }) ?? null;
-  }, [rack, termoBusca]);
+  const resumo = useMemo(() => {
+    let livres = 0, ocupadas = 0, cheias = 0;
+    for (const item of racks)
+      for (const posicao of item.posicoes) {
+        const s = statusPosicao(posicao);
+        if (s === "cheia") cheias += 1;
+        else if (s === "ocupada") ocupadas += 1;
+        else livres += 1;
+      }
+    return { livres, ocupadas, cheias, total: livres + ocupadas + cheias };
+  }, [racks]);
 
   const salvarRack = async (alvo: RackDinamico) => {
     try {
@@ -263,11 +251,44 @@ function EnderecamentoDinamico() {
               )}
             </div>
           </div>
-          {termoBusca && racksFiltrados.length === 0 && (
-            <p className="mt-3 text-sm text-muted-foreground">Nenhum rack ou posição encontrado para “{termoBusca}”.</p>
+          {termoBusca.trim() && (
+            <div className="mt-3 rounded-lg border border-border bg-card p-3">
+              {resultados.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Nada encontrado no Endereçamento Dinâmico para “{termoBusca}”.
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {resultados.map((item) => (
+                    <li key={item.sku} className="rounded-md border border-border/70 p-2">
+                      <p className="font-mono text-sm font-bold">
+                        {item.sku}
+                        <span className="ml-2 font-sans text-xs font-normal text-muted-foreground">
+                          {item.descricao || "Sem descrição"}
+                        </span>
+                      </p>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {item.locais.map((local) => (
+                          <button
+                            key={`${local.rackId}-${local.posicaoId}`}
+                            onClick={() => {
+                              setSelecionado(local.rackId);
+                              setFoco({ rack: local.rackId, pos: local.posicaoId });
+                            }}
+                            className="rounded-md bg-primary/5 px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10"
+                          >
+                            {local.rackNome} — Linha {local.linha} — Coluna {local.colunaRotulo}
+                          </button>
+                        ))}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
           <div className="mt-3 flex gap-2 overflow-x-auto pb-2">
-            {racksFiltrados.map((item) => (
+            {racks.map((item) => (
               <Button
                 key={item.id}
                 variant={item.id === rack?.id ? "default" : "outline"}
@@ -277,6 +298,12 @@ function EnderecamentoDinamico() {
                 {item.nome}
               </Button>
             ))}
+          </div>
+          <div className="mb-3 flex flex-wrap gap-2 text-[11px] font-semibold">
+            <span className="rounded-full bg-muted px-2.5 py-1">{resumo.total} posições</span>
+            <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-emerald-600">{resumo.livres} livres</span>
+            <span className="rounded-full bg-primary/10 px-2.5 py-1 text-primary">{resumo.ocupadas} ocupadas</span>
+            <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-destructive">{resumo.cheias} cheias</span>
           </div>
           {rack && (
             <section className="mt-3 rounded-lg border border-border bg-card">
@@ -298,8 +325,13 @@ function EnderecamentoDinamico() {
               </header>
               <RackDinamicoView
                 rack={rack}
-                destaque={rack.id === busca.rack ? busca.pos ?? null : null}
-                correspondencia={correspondencia}
+                destaque={
+                  foco && foco.rack === rack.id
+                    ? foco.pos
+                    : rack.id === busca.rack
+                      ? busca.pos ?? null
+                      : null
+                }
                 descPorSku={descPorSku}
                 onSalvarPosicao={(posicao) => salvarPosicao(rack, posicao)}
               />
@@ -391,17 +423,21 @@ function EnderecamentoDinamico() {
   );
 }
 
-function RackDinamicoView({ rack, destaque, correspondencia, descPorSku, onSalvarPosicao }: {
+function RackDinamicoView({ rack, destaque, descPorSku, onSalvarPosicao }: {
   rack: RackDinamico;
   destaque: string | null;
-  correspondencia: PosicaoDinamica | null;
   descPorSku: Map<string, string>;
   onSalvarPosicao: (posicao: PosicaoDinamica) => Promise<boolean>;
 }) {
-  const alvo = destaque ?? correspondencia?.id ?? null;
+  const alvo = destaque;
 
   const ordem = useMemo(() => sequenciaPosicoes(rack), [rack]);
-  const primeiraLivre = ordem.find((id) => !rack.posicoes.find((posicao) => posicao.id === id)?.sku) ?? ordem[0] ?? null;
+  // O avanço automático pula posições ocupadas e as marcadas como cheias.
+  const primeiraLivre =
+    ordem.find((id) => {
+      const p = rack.posicoes.find((posicao) => posicao.id === id);
+      return p ? statusPosicao(p) === "livre" : false;
+    }) ?? ordem[0] ?? null;
   const [atual, setAtual] = useState<string | null>(primeiraLivre);
   const [anterior, setAnterior] = useState<string | null>(null);
   const [valor, setValor] = useState("");
@@ -448,6 +484,7 @@ function RackDinamicoView({ rack, destaque, correspondencia, descPorSku, onSalva
       ...base,
       sku,
       descricao: descPorSku.get(sku) ?? "",
+      status: base.status === "cheia" ? "cheia" : "ocupada",
       atualizadoEm: new Date().toISOString(),
     });
     if (!salvo) {
@@ -518,8 +555,25 @@ function RackDinamicoView({ rack, destaque, correspondencia, descPorSku, onSalva
                 onLimpar={async (id) => {
                   const base = rack.posicoes.find((p) => p.id === id);
                   if (!base) return;
-                  const ok = await onSalvarPosicao({ ...base, sku: null, descricao: "", atualizadoEm: new Date().toISOString() });
+                  const ok = await onSalvarPosicao({
+                    ...base,
+                    sku: null,
+                    descricao: "",
+                    status: base.status === "cheia" ? "cheia" : "livre",
+                    atualizadoEm: new Date().toISOString(),
+                  });
                   if (ok) toast.success(`Posição ${id} liberada`);
+                }}
+                onAlternarCheia={async (id) => {
+                  const base = rack.posicoes.find((p) => p.id === id);
+                  if (!base) return;
+                  const cheia = base.status === "cheia";
+                  const ok = await onSalvarPosicao({
+                    ...base,
+                    status: cheia ? (base.sku ? "ocupada" : "livre") : "cheia",
+                    atualizadoEm: new Date().toISOString(),
+                  });
+                  if (ok) toast.success(cheia ? `Posição ${id} liberada do bloqueio` : `Posição ${id} marcada como cheia`);
                 }}
 
               />
@@ -531,7 +585,7 @@ function RackDinamicoView({ rack, destaque, correspondencia, descPorSku, onSalva
   );
 }
 
-function RackDinamicoLinha({ linha, rack, atual, anterior, destaque, onSelecionar, onLimpar }: {
+function RackDinamicoLinha({ linha, rack, atual, anterior, destaque, onSelecionar, onLimpar, onAlternarCheia }: {
   linha: number;
   rack: RackDinamico;
   atual: string | null;
@@ -539,6 +593,7 @@ function RackDinamicoLinha({ linha, rack, atual, anterior, destaque, onSeleciona
   destaque: string | null;
   onSelecionar: (id: string) => void;
   onLimpar: (id: string) => Promise<void>;
+  onAlternarCheia: (id: string) => Promise<void>;
 }) {
   return (
     <>
@@ -549,10 +604,15 @@ function RackDinamicoLinha({ linha, rack, atual, anterior, destaque, onSeleciona
       {Array.from({ length: rack.colunas }, (_, coluna) => {
         const posicao = rack.posicoes.find((item) => item.linha === linha && item.coluna === coluna);
         if (!posicao) return <span key={coluna} />;
+        const estado = statusPosicao(posicao);
         return (
           <div id={`din-pos-${rack.id}-${posicao.id}`} key={posicao.id} className={cn(
             "relative min-h-28 rounded-md border p-2",
-            posicao.sku ? "border-success/60 bg-secondary" : "border-dashed border-border bg-background",
+            estado === "cheia"
+              ? "border-destructive/60 bg-destructive/5"
+              : estado === "ocupada"
+                ? "border-success/60 bg-secondary"
+                : "border-dashed border-border bg-background",
             atual === posicao.id && "border-primary ring-2 ring-primary/40",
             anterior === posicao.id && atual !== posicao.id && "border-warning ring-1 ring-warning/50",
             destaque === posicao.id && "animate-pulse ring-4 ring-primary/60",
@@ -564,16 +624,32 @@ function RackDinamicoLinha({ linha, rack, atual, anterior, destaque, onSeleciona
                   <>
                     <span className="mt-1 block text-lg font-bold">{posicao.sku}</span>
                     <span className="mt-1 block line-clamp-2 text-xs font-normal leading-snug text-muted-foreground">{posicao.descricao}</span>
-                    <span className="mt-2 block text-[11px] font-semibold text-success uppercase">Endereçado</span>
                   </>
-                ) : <span className="mt-3 block text-xs font-semibold text-muted-foreground uppercase">Livre</span>}
+                ) : null}
+                <span className={cn(
+                  "mt-2 block text-[11px] font-semibold uppercase",
+                  estado === "cheia" ? "text-destructive" : estado === "ocupada" ? "text-success" : "text-muted-foreground",
+                )}>
+                  {estado === "cheia" ? "Cheia — sem espaço" : estado === "ocupada" ? "Ocupada" : "Livre"}
+                </span>
               </span>
             </Button>
-            {posicao.sku && (
-              <Button size="icon" variant="ghost" onClick={() => void onLimpar(posicao.id)} className="absolute right-1 bottom-1 size-7 text-destructive" title={`Limpar ${posicao.id}`}>
-                <X className="size-3.5" /><span className="sr-only">Limpar posição</span>
+            <div className="absolute right-1 bottom-1 flex items-center gap-0.5">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => void onAlternarCheia(posicao.id)}
+                className={cn("h-7 px-1.5 text-[10px] font-bold uppercase", estado === "cheia" ? "text-destructive" : "text-muted-foreground")}
+                title={estado === "cheia" ? `Desmarcar cheia em ${posicao.id}` : `Marcar ${posicao.id} como cheia`}
+              >
+                {estado === "cheia" ? "Liberar" : "Cheia"}
               </Button>
-            )}
+              {posicao.sku && (
+                <Button size="icon" variant="ghost" onClick={() => void onLimpar(posicao.id)} className="size-7 text-destructive" title={`Limpar ${posicao.id}`}>
+                  <X className="size-3.5" /><span className="sr-only">Limpar posição</span>
+                </Button>
+              )}
+            </div>
           </div>
         );
       })}

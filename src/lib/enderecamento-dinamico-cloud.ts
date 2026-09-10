@@ -58,6 +58,7 @@ export async function buscarRacksDinamicos(): Promise<RackDinamico[]> {
       coluna: linha.coluna,
       sku: linha.sku,
       descricao: linha.descricao ?? "",
+      status: linha.status === "cheia" ? "cheia" : linha.sku ? "ocupada" : "livre",
       atualizadoEm: linha.atualizado_em,
     });
     porRack.set(linha.rack_id, mapa);
@@ -139,8 +140,12 @@ const linhasPosicao = (rackId: string, posicoes: PosicaoDinamica[]) =>
     coluna: p.coluna,
     sku: p.sku,
     descricao: p.descricao,
+    status: p.status === "cheia" ? "cheia" : p.sku ? "ocupada" : "livre",
     atualizado_em: p.atualizadoEm ?? new Date().toISOString(),
   }));
+
+/** Precisa existir no banco quando tem produto ou está bloqueada como cheia. */
+const relevante = (p: PosicaoDinamica) => Boolean(p.sku) || p.status === "cheia";
 
 /** Cria ou atualiza um rack inteiro (estrutura + posições preenchidas). */
 export async function salvarRackDinamicoCloud(rack: RackDinamico, racksAtuais: RackDinamico[]): Promise<void> {
@@ -159,7 +164,7 @@ export async function salvarRackDinamicoCloud(rack: RackDinamico, racksAtuais: R
     });
     if (error) throw new Error(error.message);
 
-    const preenchidas = rack.posicoes.filter((p) => p.sku);
+    const preenchidas = rack.posicoes.filter(relevante);
     if (preenchidas.length) {
       const { error: erroPos } = await supabase
         .from("posicoes_dinamicas")
@@ -203,7 +208,7 @@ export async function salvarPosicaoDinamicaCloud(
   aplicarLocal(racksAtuais.map((r) => (r.id === rack.id ? atualizado : r)));
   definirEstado("sincronizando");
   try {
-    if (posicao.sku) {
+    if (relevante(posicao)) {
       const { error } = await supabase.from("posicoes_dinamicas").upsert(linhasPosicao(rack.id, [posicao]));
       if (error) throw new Error(error.message);
     } else {
