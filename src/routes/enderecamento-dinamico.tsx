@@ -293,9 +293,10 @@ function EnderecamentoDinamico() {
                 destaque={rack.id === busca.rack ? busca.pos ?? null : null}
                 correspondencia={correspondencia}
                 descPorSku={descPorSku}
-                onAtualizar={async (atualizado) => persistir(racks.map((item) => item.id === atualizado.id ? atualizado : item))}
+                onSalvarPosicao={(posicao) => salvarPosicao(rack, posicao)}
               />
             </section>
+
           )}
         </>
       )}
