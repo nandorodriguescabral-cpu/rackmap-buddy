@@ -50,6 +50,13 @@
       "when": 1789055652027,
       "tag": "0006_enderecamento_dinamico_cloud_e_movimentacao",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1789068790478,
+      "tag": "0007_status_fisico_posicoes_dinamicas",
+      "breakpoints": true
     }
   ]
 }
