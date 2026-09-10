@@ -20,6 +20,7 @@ import {
   PackageCheck,
   PanelsTopLeft,
   ArrowLeftRight,
+  UserCog,
 
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -159,7 +160,7 @@ function MenuUsuario() {
         </div>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link to="/configuracoes">Meu perfil</Link>
+          <Link to="/perfil">Meu perfil</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link to="/configuracoes">Configurações</Link>
