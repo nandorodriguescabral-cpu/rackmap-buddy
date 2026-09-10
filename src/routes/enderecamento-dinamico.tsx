@@ -19,19 +19,27 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
-  listarRacksDinamicos,
   novoRackDinamico,
   redimensionarRack,
   rotuloColuna,
-  salvarRacksDinamicos,
   sequenciaPosicoes,
   type ConfiguracaoRackDinamico,
+  type PosicaoDinamica,
   type RackDinamico,
 } from "@/lib/enderecamento-dinamico";
+import {
+  aoMudarEstadoSync,
+  excluirRackDinamicoCloud,
+  ouvirRacksDinamicosCloud,
+  salvarPosicaoDinamicaCloud,
+  salvarRackDinamicoCloud,
+  type EstadoSync,
+} from "@/lib/enderecamento-dinamico-cloud";
 import { extrairSku } from "@/lib/sku";
 import { liberarAudio, somErro, somSucesso } from "@/lib/sons";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
+
 
 type EnderecamentoDinamicoSearch = { rack?: string; pos?: string };
 
