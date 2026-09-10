@@ -41,7 +41,6 @@ import {
   type EspacoCaixa,
   type PosicaoCaixa,
 } from "@/lib/caixas";
-import { useAuth } from "@/lib/auth";
 
 type Busca = { endereco?: string; edicao?: boolean };
 
