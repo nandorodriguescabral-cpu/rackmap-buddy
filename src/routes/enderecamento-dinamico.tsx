@@ -423,17 +423,21 @@ function EnderecamentoDinamico() {
   );
 }
 
-function RackDinamicoView({ rack, destaque, correspondencia, descPorSku, onSalvarPosicao }: {
+function RackDinamicoView({ rack, destaque, descPorSku, onSalvarPosicao }: {
   rack: RackDinamico;
   destaque: string | null;
-  correspondencia: PosicaoDinamica | null;
   descPorSku: Map<string, string>;
   onSalvarPosicao: (posicao: PosicaoDinamica) => Promise<boolean>;
 }) {
-  const alvo = destaque ?? correspondencia?.id ?? null;
+  const alvo = destaque;
 
   const ordem = useMemo(() => sequenciaPosicoes(rack), [rack]);
-  const primeiraLivre = ordem.find((id) => !rack.posicoes.find((posicao) => posicao.id === id)?.sku) ?? ordem[0] ?? null;
+  // O avanço automático pula posições ocupadas e as marcadas como cheias.
+  const primeiraLivre =
+    ordem.find((id) => {
+      const p = rack.posicoes.find((posicao) => posicao.id === id);
+      return p ? statusPosicao(p) === "livre" : false;
+    }) ?? ordem[0] ?? null;
   const [atual, setAtual] = useState<string | null>(primeiraLivre);
   const [anterior, setAnterior] = useState<string | null>(null);
   const [valor, setValor] = useState("");
