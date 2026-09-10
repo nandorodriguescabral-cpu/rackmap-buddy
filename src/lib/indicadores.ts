@@ -36,6 +36,7 @@ export type IndicadorRua = {
   rua: string;
   total: number;
   ocupadas: number;
+  cheias: number;
   livres: number;
   percOcupadas: number;
   percLivres: number;
