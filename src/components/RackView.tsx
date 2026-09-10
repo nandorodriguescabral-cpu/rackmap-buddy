@@ -8,6 +8,7 @@ import { somAtencao, somErro, somSucesso } from "@/lib/sons";
 import { skusDaPosicao, rotuloCodigos, MAX_SKUS_POSICAO } from "@/lib/sku";
 import { enderecoCurtoPartes, rotuloRua } from "@/lib/endereco";
 import { registrarAuditoria } from "@/lib/auditoria";
+import { capacidadePosicoes, statusFisico, type StatusFisico } from "@/lib/status-posicao";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -195,6 +196,7 @@ function FragmentRow({
               .filter(Boolean)
               .join(" • ")}
             naBaseGeral={skusDaPosicao(pos.codigo).every((sku) => descPorSku.has(sku))}
+            status={statusFisico(pos)}
             edicao={edicao}
             selecionada={posSelecionada === pos.id}
             destacada={destaque === pos.id}
