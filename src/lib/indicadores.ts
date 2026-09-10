@@ -98,11 +98,17 @@ export function indicadoresProdutos(
   };
 }
 
+/** Capacidade REAL: posição marcada como CHEIA não conta como disponível. */
 export function indicadoresPosicoes(posicoes: Position[]): IndicadoresPosicoes {
-  const totais = posicoes.length;
-  const ocupadas = posicoes.filter((p) => p.codigo).length;
-  const livres = totais - ocupadas;
-  return { totais, ocupadas, livres, percOcupadas: pct(ocupadas, totais), percLivres: pct(livres, totais) };
+  const { total: totais, ocupadas, cheias, livres } = capacidadePosicoes(posicoes);
+  return {
+    totais,
+    ocupadas,
+    cheias,
+    livres,
+    percOcupadas: pct(ocupadas, totais),
+    percLivres: pct(livres, totais),
+  };
 }
 
 export function indicadoresPorRua(posicoes: Position[], materiais: Material[]): IndicadorRua[] {
@@ -125,15 +131,15 @@ export function indicadoresPorRua(posicoes: Position[], materiais: Material[]): 
     if (p.codigo) {
       r.ocupadas += 1;
       if (temEstoque(p.codigo, estoques)) r.produtosComEstoque += 1;
-    }
+    } else if (statusFisico(p) === "cheia") r.cheias += 1;
     mapa.set(rua, r);
   }
   return [...mapa.values()]
     .map((r) => ({
       ...r,
-      livres: r.total - r.ocupadas,
+      livres: r.total - r.ocupadas - r.cheias,
       percOcupadas: pct(r.ocupadas, r.total),
-      percLivres: pct(r.total - r.ocupadas, r.total),
+      percLivres: pct(r.total - r.ocupadas - r.cheias, r.total),
     }))
     .sort((a, b) => a.rua.localeCompare(b.rua, "pt-BR", { numeric: true }));
 }
