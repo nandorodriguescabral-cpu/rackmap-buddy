@@ -157,10 +157,27 @@ export function planilhaNaoEnderecados(itens: { sku: string; descricao: string }
   });
 }
 
-/** Produtos da Base Geral que não têm endereço oficial (o dinâmico não conta). */
-export function naoEnderecados(materiais: Material[], skusOficiais: Set<string>) {
-  return materiais
-    .filter((m) => !skusOficiais.has(m.sku))
-    .map((m) => ({ sku: m.sku, descricao: m.descricao }))
+/**
+ * Produtos que entraram e ainda precisam de endereço oficial.
+ * Exige: entrada positiva registrada, SKU presente na Base Geral atual,
+ * estoque atual maior que zero e nenhum endereço oficial.
+ * Ter endereço dinâmico não tira o produto da lista.
+ */
+export function naoEnderecados(
+  movimentacoes: Movimentacao[],
+  materiais: Material[],
+  skusOficiais: Set<string>,
+) {
+  const estoque = new Map(materiais.map((m) => [m.sku, m.estoque ?? 0]));
+  const descricoes = new Map(materiais.map((m) => [m.sku, m.descricao]));
+  const encontrados = new Map<string, string>();
+  for (const mov of movimentacoes) {
+    if (mov.tipo !== "entrada" || mov.quantidade <= 0) continue;
+    if (!estoque.has(mov.sku) || (estoque.get(mov.sku) ?? 0) <= 0) continue;
+    if (skusOficiais.has(mov.sku)) continue;
+    encontrados.set(mov.sku, descricoes.get(mov.sku) || mov.descricao);
+  }
+  return [...encontrados]
+    .map(([sku, descricao]) => ({ sku, descricao }))
     .sort((a, b) => a.sku.localeCompare(b.sku));
 }
