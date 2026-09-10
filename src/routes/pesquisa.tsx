@@ -30,10 +30,11 @@ import {
 import { alocacoesPorSku, type AlocacaoSgi } from "@/lib/sgi";
 import {
   criarIndiceEnderecamentoDinamico,
-  ouvirRacksDinamicos,
   rotuloLocalizacaoDinamica,
   type RackDinamico,
 } from "@/lib/enderecamento-dinamico";
+import { ouvirRacksDinamicosCloud } from "@/lib/enderecamento-dinamico-cloud";
+
 
 
 
@@ -91,7 +92,7 @@ function Pesquisa() {
     if (!pronto) void carregar();
   }, [pronto, carregar]);
 
-  useEffect(() => ouvirRacksDinamicos(setRacksDinamicos), []);
+  useEffect(() => ouvirRacksDinamicosCloud(setRacksDinamicos), []);
 
   const indiceDinamico = useMemo(
     () => criarIndiceEnderecamentoDinamico(racksDinamicos),

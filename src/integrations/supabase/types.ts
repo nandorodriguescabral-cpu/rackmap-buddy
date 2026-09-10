@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      base_snapshots: {
+        Row: {
+          created_at: string
+          criado_por: string | null
+          estoques: Json
+          id: string
+          nome_arquivo: string
+          total_skus: number
+          usuario_nome: string
+        }
+        Insert: {
+          created_at?: string
+          criado_por?: string | null
+          estoques?: Json
+          id?: string
+          nome_arquivo?: string
+          total_skus?: number
+          usuario_nome?: string
+        }
+        Update: {
+          created_at?: string
+          criado_por?: string | null
+          estoques?: Json
+          id?: string
+          nome_arquivo?: string
+          total_skus?: number
+          usuario_nome?: string
+        }
+        Relationships: []
+      }
       bases: {
         Row: {
           codigo_col: string
@@ -350,6 +380,54 @@ export type Database = {
         }
         Relationships: []
       }
+      movimentacoes: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          data_movimentacao: string
+          descricao: string
+          id: string
+          lote_id: string
+          nome_arquivo: string
+          quantidade: number
+          quantidade_anterior: number
+          quantidade_atual: number
+          sku: string
+          tipo: string
+          usuario_nome: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          data_movimentacao?: string
+          descricao?: string
+          id?: string
+          lote_id: string
+          nome_arquivo?: string
+          quantidade?: number
+          quantidade_anterior?: number
+          quantidade_atual?: number
+          sku: string
+          tipo?: string
+          usuario_nome?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          data_movimentacao?: string
+          descricao?: string
+          id?: string
+          lote_id?: string
+          nome_arquivo?: string
+          quantidade?: number
+          quantidade_anterior?: number
+          quantidade_atual?: number
+          sku?: string
+          tipo?: string
+          usuario_nome?: string
+        }
+        Relationships: []
+      }
       posicoes: {
         Row: {
           coluna: string
@@ -385,6 +463,47 @@ export type Database = {
           updated_by?: string | null
         }
         Relationships: []
+      }
+      posicoes_dinamicas: {
+        Row: {
+          atualizado_em: string
+          atualizado_por: string | null
+          coluna: number
+          descricao: string
+          linha: number
+          posicao_id: string
+          rack_id: string
+          sku: string | null
+        }
+        Insert: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          coluna: number
+          descricao?: string
+          linha: number
+          posicao_id: string
+          rack_id: string
+          sku?: string | null
+        }
+        Update: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          coluna?: number
+          descricao?: string
+          linha?: number
+          posicao_id?: string
+          rack_id?: string
+          sku?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posicoes_dinamicas_rack_id_fkey"
+            columns: ["rack_id"]
+            isOneToOne: false
+            referencedRelation: "racks_dinamicos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       pp_itens: {
         Row: {
@@ -568,6 +687,39 @@ export type Database = {
           nome?: string
           status?: string
           ultimo_acesso?: string | null
+        }
+        Relationships: []
+      }
+      racks_dinamicos: {
+        Row: {
+          atualizado_em: string
+          colunas: number
+          criado_em: string
+          criado_por: string | null
+          direcao: string
+          id: string
+          linhas: number
+          nome: string
+        }
+        Insert: {
+          atualizado_em?: string
+          colunas?: number
+          criado_em?: string
+          criado_por?: string | null
+          direcao?: string
+          id: string
+          linhas?: number
+          nome: string
+        }
+        Update: {
+          atualizado_em?: string
+          colunas?: number
+          criado_em?: string
+          criado_por?: string | null
+          direcao?: string
+          id?: string
+          linhas?: number
+          nome?: string
         }
         Relationships: []
       }

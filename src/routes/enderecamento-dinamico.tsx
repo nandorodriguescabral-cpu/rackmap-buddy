@@ -19,19 +19,27 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
-  listarRacksDinamicos,
   novoRackDinamico,
   redimensionarRack,
   rotuloColuna,
-  salvarRacksDinamicos,
   sequenciaPosicoes,
   type ConfiguracaoRackDinamico,
+  type PosicaoDinamica,
   type RackDinamico,
 } from "@/lib/enderecamento-dinamico";
+import {
+  aoMudarEstadoSync,
+  excluirRackDinamicoCloud,
+  ouvirRacksDinamicosCloud,
+  salvarPosicaoDinamicaCloud,
+  salvarRackDinamicoCloud,
+  type EstadoSync,
+} from "@/lib/enderecamento-dinamico-cloud";
 import { extrairSku } from "@/lib/sku";
 import { liberarAudio, somErro, somSucesso } from "@/lib/sons";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
+
 
 type EnderecamentoDinamicoSearch = { rack?: string; pos?: string };
 
@@ -72,21 +80,26 @@ function EnderecamentoDinamico() {
   const [excluir, setExcluir] = useState<RackDinamico | null>(null);
   const [confirmarReducao, setConfirmarReducao] = useState<{ rack: RackDinamico; removidas: number } | null>(null);
   const [termoBusca, setTermoBusca] = useState("");
+  const [sync, setSync] = useState<EstadoSync>("sincronizando");
 
   useEffect(() => {
     if (!pronto) void carregar();
   }, [pronto, carregar]);
 
+  useEffect(() => aoMudarEstadoSync(setSync), []);
+
   useEffect(() => {
-    let ativo = true;
-    void listarRacksDinamicos().then((dados) => {
-      if (!ativo) return;
+    return ouvirRacksDinamicosCloud((dados) => {
       setRacks(dados);
-      setSelecionado(dados.some((rack) => rack.id === busca.rack) ? busca.rack ?? null : dados[0]?.id ?? null);
+      setSelecionado((atual) => {
+        if (busca.rack && dados.some((rack) => rack.id === busca.rack)) return busca.rack;
+        if (atual && dados.some((rack) => rack.id === atual)) return atual;
+        return dados[0]?.id ?? null;
+      });
       setCarregando(false);
     });
-    return () => { ativo = false; };
   }, [busca.rack]);
+
 
   const rack = racks.find((item) => item.id === selecionado) ?? null;
   const descPorSku = useMemo(() => {
@@ -128,10 +141,26 @@ function EnderecamentoDinamico() {
     }) ?? null;
   }, [rack, termoBusca]);
 
-  const persistir = async (proximos: RackDinamico[]) => {
-    setRacks(proximos);
-    await salvarRacksDinamicos(proximos);
+  const salvarRack = async (alvo: RackDinamico) => {
+    try {
+      await salvarRackDinamicoCloud(alvo, racks);
+      return true;
+    } catch (erro) {
+      toast.error(erro instanceof Error ? erro.message : "Não foi possível salvar no banco central");
+      return false;
+    }
   };
+
+  const salvarPosicao = async (alvo: RackDinamico, posicao: PosicaoDinamica) => {
+    try {
+      await salvarPosicaoDinamicaCloud(alvo, posicao, racks);
+      return true;
+    } catch (erro) {
+      toast.error(erro instanceof Error ? erro.message : "Não foi possível salvar no banco central");
+      return false;
+    }
+  };
+
 
   const abrirCriacao = () => {
     setFormulario(configuracaoInicial);
@@ -158,7 +187,7 @@ function EnderecamentoDinamico() {
 
     if (!editando) {
       const novo = novoRackDinamico({ ...formulario, nome });
-      await persistir([...racks, novo]);
+      if (!(await salvarRack(novo))) return;
       setSelecionado(novo.id);
       setDialogo(null);
       toast.success(`${novo.nome} criado`);
@@ -171,10 +200,11 @@ function EnderecamentoDinamico() {
       setDialogo(null);
       return;
     }
-    await persistir(racks.map((item) => item.id === editando.id ? alteracao.rack : item));
+    if (!(await salvarRack(alteracao.rack))) return;
     setDialogo(null);
     setConfirmarReducao(null);
     toast.success("Rack atualizado");
+
   };
 
   return (
@@ -184,8 +214,16 @@ function EnderecamentoDinamico() {
           <p className="text-xs font-semibold text-primary uppercase">Modo guia</p>
           <h2 className="truncate text-xl font-bold sm:text-2xl">Endereçamento Dinâmico</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Racks locais e independentes. Nada nesta área altera o mapa, o estoque ou as planilhas oficiais.
+            Racks compartilhados entre aparelhos. Nada nesta área altera o mapa, o estoque ou as planilhas oficiais.
           </p>
+          <span className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+            sync === "sincronizado" ? "bg-emerald-500/10 text-emerald-600"
+              : sync === "sincronizando" ? "bg-amber-500/10 text-amber-600"
+              : "bg-destructive/10 text-destructive"}`}>
+            <span className="size-1.5 rounded-full bg-current" />
+            {sync === "sincronizado" ? "Sincronizado" : sync === "sincronizando" ? "Sincronizando..." : "Sem conexão"}
+          </span>
+
         </div>
         <Button onClick={abrirCriacao} className="shrink-0">
           <Plus className="size-4" /> Criar rack
@@ -263,9 +301,10 @@ function EnderecamentoDinamico() {
                 destaque={rack.id === busca.rack ? busca.pos ?? null : null}
                 correspondencia={correspondencia}
                 descPorSku={descPorSku}
-                onAtualizar={async (atualizado) => persistir(racks.map((item) => item.id === atualizado.id ? atualizado : item))}
+                onSalvarPosicao={(posicao) => salvarPosicao(rack, posicao)}
               />
             </section>
+
           )}
         </>
       )}
@@ -317,11 +356,12 @@ function EnderecamentoDinamico() {
             <AlertDialogAction onClick={() => {
               if (!excluir) return;
               const proximos = racks.filter((item) => item.id !== excluir.id);
-              void persistir(proximos);
+              void excluirRackDinamicoCloud(excluir.id, racks).catch(() => toast.error("Não foi possível excluir no banco central"));
               setSelecionado(proximos[0]?.id ?? null);
               setExcluir(null);
               toast.success("Rack dinâmico excluído");
             }}>Excluir rack</AlertDialogAction>
+
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -339,10 +379,11 @@ function EnderecamentoDinamico() {
             <AlertDialogAction onClick={() => {
               const alterado = confirmarReducao?.rack;
               if (!alterado) return;
-              void persistir(racks.map((item) => item.id === alterado.id ? alterado : item));
+              void salvarRack(alterado);
               setConfirmarReducao(null);
               toast.success("Rack atualizado");
             }}>Aplicar redução</AlertDialogAction>
+
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -350,12 +391,15 @@ function EnderecamentoDinamico() {
   );
 }
 
-function RackDinamicoView({ rack, destaque, descPorSku, onAtualizar }: {
+function RackDinamicoView({ rack, destaque, correspondencia, descPorSku, onSalvarPosicao }: {
   rack: RackDinamico;
   destaque: string | null;
+  correspondencia: PosicaoDinamica | null;
   descPorSku: Map<string, string>;
-  onAtualizar: (rack: RackDinamico) => Promise<void>;
+  onSalvarPosicao: (posicao: PosicaoDinamica) => Promise<boolean>;
 }) {
+  const alvo = destaque ?? correspondencia?.id ?? null;
+
   const ordem = useMemo(() => sequenciaPosicoes(rack), [rack]);
   const primeiraLivre = ordem.find((id) => !rack.posicoes.find((posicao) => posicao.id === id)?.sku) ?? ordem[0] ?? null;
   const [atual, setAtual] = useState<string | null>(primeiraLivre);
@@ -398,19 +442,23 @@ function RackDinamicoView({ rack, destaque, descPorSku, onAtualizar }: {
       return;
     }
     if (!atual) return;
-    const agora = new Date().toISOString();
-    const atualizado = {
-      ...rack,
-      atualizadoEm: agora,
-      posicoes: rack.posicoes.map((posicao) => posicao.id === atual
-        ? { ...posicao, sku, descricao: descPorSku.get(sku) ?? "", atualizadoEm: agora }
-        : posicao),
-    };
-    await onAtualizar(atualizado);
+    const base = rack.posicoes.find((posicao) => posicao.id === atual);
+    if (!base) return;
+    const salvo = await onSalvarPosicao({
+      ...base,
+      sku,
+      descricao: descPorSku.get(sku) ?? "",
+      atualizadoEm: new Date().toISOString(),
+    });
+    if (!salvo) {
+      somErro();
+      return;
+    }
     somSucesso();
     toast.success(`SKU ${sku} salvo em ${atual}`, { duration: 1200 });
     setValor("");
     avancar(atual);
+
   };
 
   const digitar = (entrada: string) => {
@@ -465,13 +513,15 @@ function RackDinamicoView({ rack, destaque, descPorSku, onAtualizar }: {
                 rack={rack}
                 atual={atual}
                 anterior={anterior}
-                destaque={destaque}
+                destaque={alvo}
                 onSelecionar={(id) => { setAtual(id); liberarAudio(); }}
                 onLimpar={async (id) => {
-                  const agora = new Date().toISOString();
-                  await onAtualizar({ ...rack, atualizadoEm: agora, posicoes: rack.posicoes.map((p) => p.id === id ? { ...p, sku: null, descricao: "", atualizadoEm: agora } : p) });
-                  toast.success(`Posição ${id} liberada`);
+                  const base = rack.posicoes.find((p) => p.id === id);
+                  if (!base) return;
+                  const ok = await onSalvarPosicao({ ...base, sku: null, descricao: "", atualizadoEm: new Date().toISOString() });
+                  if (ok) toast.success(`Posição ${id} liberada`);
                 }}
+
               />
             );
           })}
