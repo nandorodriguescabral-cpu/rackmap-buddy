@@ -10,6 +10,7 @@ import { QrCode } from "lucide-react";
 import { liberarAudio, somErro, somSucesso } from "@/lib/sons";
 import { cn } from "@/lib/utils";
 import { listarLayouts } from "@/lib/layout-interno";
+import { capacidadePosicoes } from "@/lib/status-posicao";
 
 type MapaSearch = { modo?: "visualizacao" | "edicao"; pos?: string };
 
