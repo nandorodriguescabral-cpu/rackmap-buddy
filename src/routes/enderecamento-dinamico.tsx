@@ -214,8 +214,16 @@ function EnderecamentoDinamico() {
           <p className="text-xs font-semibold text-primary uppercase">Modo guia</p>
           <h2 className="truncate text-xl font-bold sm:text-2xl">Endereçamento Dinâmico</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Racks locais e independentes. Nada nesta área altera o mapa, o estoque ou as planilhas oficiais.
+            Racks compartilhados entre aparelhos. Nada nesta área altera o mapa, o estoque ou as planilhas oficiais.
           </p>
+          <span className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+            sync === "sincronizado" ? "bg-emerald-500/10 text-emerald-600"
+              : sync === "sincronizando" ? "bg-amber-500/10 text-amber-600"
+              : "bg-destructive/10 text-destructive"}`}>
+            <span className="size-1.5 rounded-full bg-current" />
+            {sync === "sincronizado" ? "Sincronizado" : sync === "sincronizando" ? "Sincronizando..." : "Sem conexão"}
+          </span>
+
         </div>
         <Button onClick={abrirCriacao} className="shrink-0">
           <Plus className="size-4" /> Criar rack
