@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowRight, Box, Pencil, Plus, Save, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowRight, Box, Pencil, Plus, Save, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -71,6 +71,7 @@ function EnderecamentoDinamico() {
   const [dialogo, setDialogo] = useState<"criar" | "editar" | null>(null);
   const [excluir, setExcluir] = useState<RackDinamico | null>(null);
   const [confirmarReducao, setConfirmarReducao] = useState<{ rack: RackDinamico; removidas: number } | null>(null);
+  const [termoBusca, setTermoBusca] = useState("");
 
   useEffect(() => {
     if (!pronto) void carregar();
@@ -94,6 +95,38 @@ function EnderecamentoDinamico() {
     for (const material of materiais) mapa.set(material.sku, material.descricao);
     return mapa;
   }, [produtos, materiais]);
+
+  const normalizar = (texto: string) => texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ");
+
+  const racksFiltrados = useMemo(() => {
+    const termo = normalizar(termoBusca).trim();
+    if (!termo) return racks;
+    return racks.filter((rackItem) => {
+      if (normalizar(rackItem.nome).includes(termo)) return true;
+      return rackItem.posicoes.some((posicao) => {
+        if (posicao.id && normalizar(posicao.id).includes(termo)) return true;
+        if (posicao.sku && normalizar(posicao.sku).includes(termo)) return true;
+        if (posicao.descricao && normalizar(posicao.descricao).includes(termo)) return true;
+        if (posicao.linha && String(posicao.linha).includes(termo)) return true;
+        const rotulo = rotuloColuna(posicao.coluna);
+        if (normalizar(rotulo).includes(termo)) return true;
+        return false;
+      });
+    });
+  }, [racks, termoBusca]);
+
+  const correspondencia = useMemo(() => {
+    const termo = normalizar(termoBusca).trim();
+    if (!termo || !rack) return null;
+    return rack.posicoes.find((posicao) => {
+      if (posicao.id && normalizar(posicao.id).includes(termo)) return true;
+      if (posicao.sku && normalizar(posicao.sku).includes(termo)) return true;
+      if (posicao.descricao && normalizar(posicao.descricao).includes(termo)) return true;
+      if (String(posicao.linha).includes(termo)) return true;
+      if (normalizar(rotuloColuna(posicao.coluna)).includes(termo)) return true;
+      return false;
+    }) ?? null;
+  }, [rack, termoBusca]);
 
   const persistir = async (proximos: RackDinamico[]) => {
     setRacks(proximos);
@@ -170,8 +203,33 @@ function EnderecamentoDinamico() {
         </div>
       ) : (
         <>
-          <div className="mt-5 flex gap-2 overflow-x-auto pb-2">
-            {racks.map((item) => (
+          <div className="mt-4 flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={termoBusca}
+                onChange={(e) => setTermoBusca(e.target.value)}
+                placeholder="Buscar rack, SKU, descrição ou posição..."
+                className="pl-9 pr-9"
+              />
+              {termoBusca && (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="absolute top-1/2 right-1 size-7 -translate-y-1/2 text-muted-foreground"
+                  onClick={() => setTermoBusca("")}
+                  title="Limpar busca"
+                >
+                  <X className="size-3.5" /><span className="sr-only">Limpar busca</span>
+                </Button>
+              )}
+            </div>
+          </div>
+          {termoBusca && racksFiltrados.length === 0 && (
+            <p className="mt-3 text-sm text-muted-foreground">Nenhum rack ou posição encontrado para “{termoBusca}”.</p>
+          )}
+          <div className="mt-3 flex gap-2 overflow-x-auto pb-2">
+            {racksFiltrados.map((item) => (
               <Button
                 key={item.id}
                 variant={item.id === rack?.id ? "default" : "outline"}
@@ -203,6 +261,7 @@ function EnderecamentoDinamico() {
               <RackDinamicoView
                 rack={rack}
                 destaque={rack.id === busca.rack ? busca.pos ?? null : null}
+                correspondencia={correspondencia}
                 descPorSku={descPorSku}
                 onAtualizar={async (atualizado) => persistir(racks.map((item) => item.id === atualizado.id ? atualizado : item))}
               />
