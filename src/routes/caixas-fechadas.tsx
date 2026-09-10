@@ -41,7 +41,6 @@ import {
   type EspacoCaixa,
   type PosicaoCaixa,
 } from "@/lib/caixas";
-import { useAuth } from "@/lib/auth";
 
 type Busca = { endereco?: string; edicao?: boolean };
 
@@ -121,17 +120,16 @@ function CaixasFechadas() {
   }, [produtos, materiais]);
 
   /**
-   * O responsável só é gravado na retirada e precisa ser exatamente um dos
-   * nomes que já existem na planilha oficial. Sem correspondência, fica vazio.
+   * Lista oficial de responsáveis — vem da própria planilha online.
+   * A CONTA LOGADA NÃO DEFINE QUEM RETIROU: o nome é escolhido na retirada.
    */
-  const responsavelRetirada = useMemo(() => {
-    const { perfil, usuario } = useAuth.getState();
-    const meu = (perfil?.nome || usuario?.email || "").trim().toUpperCase();
-    if (!meu) return "";
-    const oficiais = new Set(
-      espacos.map((e) => e.responsavel.trim().toUpperCase()).filter(Boolean),
-    );
-    return oficiais.has(meu) ? meu : "";
+  const nomesResponsaveis = useMemo(() => {
+    const vistos = new Map<string, string>();
+    for (const e of espacos) {
+      const nome = e.responsavel.trim();
+      if (nome && !vistos.has(nome.toUpperCase())) vistos.set(nome.toUpperCase(), nome);
+    }
+    return [...vistos.values()].sort((a, b) => a.localeCompare(b, "pt-BR"));
   }, [espacos]);
 
   const skusValidos = useMemo(() => {
@@ -409,7 +407,7 @@ function CaixasFechadas() {
           edicao={edicao}
           descricoes={descricoes}
           skuExiste={skuExiste}
-          responsavel={responsavelRetirada}
+          nomes={nomesResponsaveis}
           onAplicar={aplicar}
           onFechar={() => setAberta(null)}
           onProxima={() => avancar(posSel.endereco)}
@@ -661,7 +659,7 @@ function PainelPosicaoCaixa({
   edicao,
   descricoes,
   skuExiste,
-  responsavel,
+  nomes,
   onAplicar,
   onFechar,
   onProxima,
@@ -670,7 +668,8 @@ function PainelPosicaoCaixa({
   edicao: boolean;
   descricoes: Map<string, string>;
   skuExiste: (sku: string) => boolean;
-  responsavel: string;
+  /** nomes oficiais da planilha para o campo "Quem retirou?" */
+  nomes: string[];
   onAplicar: (espaco: EspacoCaixa, mudanca: Partial<EspacoCaixa>, acao: string) => void;
   onFechar: () => void;
   onProxima: () => void;
@@ -760,6 +759,8 @@ function PainelPosicaoCaixa({
   };
 
   const ocupados = pos.espacos.filter((e) => e.sku).length;
+  /** quem retirou fisicamente a caixa — escolhido manualmente, nunca a conta logada */
+  const [quemRetirou, setQuemRetirou] = useState("");
 
   return (
     <div className="sticky bottom-0 z-30 -mx-4 mt-4 border-t border-border bg-card px-4 pt-3 pb-4 shadow-[0_-6px_20px_-12px_rgba(0,0,0,0.3)]">
@@ -776,6 +777,24 @@ function PainelPosicaoCaixa({
           <X className="size-4" />
         </Button>
       </div>
+
+      {edicao && (
+        <label className="mt-2 flex items-center gap-2 text-[11px] text-muted-foreground">
+          <span className="shrink-0 font-semibold uppercase">Quem retirou?</span>
+          <select
+            value={quemRetirou}
+            onChange={(ev) => setQuemRetirou(ev.target.value)}
+            className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs"
+          >
+            <option value="">Selecionar nome</option>
+            {nomes.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
         {pos.espacos.map((e) => {
@@ -857,18 +876,16 @@ function PainelPosicaoCaixa({
                         className="h-7 px-2 text-[11px]"
                         onClick={() => {
                           const retirado = e.status.toLowerCase().startsWith("retir");
-                          if (!retirado && !responsavel) {
-                            toast.error(
-                              "Seu nome não confere com a lista de responsáveis da planilha. Peça o cadastro antes de retirar.",
-                            );
+                          if (!retirado && !quemRetirou) {
+                            toast.error("Selecione quem retirou a caixa.");
                             return;
                           }
                           onAplicar(
                             e,
                             {
                               status: retirado ? "Disponivel" : "Retirado",
-                              // o nome só é gravado na retirada
-                              responsavel: retirado ? "" : responsavel,
+                              // o nome gravado é exatamente o selecionado na lista
+                              responsavel: retirado ? "" : quemRetirou,
                             },
                             retirado
                               ? "Reposição em Caixas Fechadas"

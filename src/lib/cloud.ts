@@ -114,6 +114,8 @@ export const linhaPosicao = (p: Position) => ({
   coluna: p.coluna,
   sheet_row: p.sheetRow,
   sku: p.codigo,
+  // capacidade física real — sincronizada entre todos os dispositivos
+  status: p.status ?? "livre",
 });
 
 /**
@@ -266,7 +268,7 @@ export async function puxarDaNuvem(): Promise<{
   for (let de = 0; ; ) {
     const { data, error } = await supabase
       .from("posicoes")
-      .select("id, estacao, rack, linha, coluna, sheet_row, sku")
+      .select("id, estacao, rack, linha, coluna, sheet_row, sku, status")
       .order("id")
       .range(de, de + passo - 1);
     if (error) throw new Error(error.message);
@@ -281,6 +283,7 @@ export async function puxarDaNuvem(): Promise<{
         estacao: r.estacao,
         sheetRow: r.sheet_row ?? 0,
         codigo: r.sku,
+        status: r.status === "cheia" ? "cheia" : r.status === "ocupada" ? "ocupada" : "livre",
       });
     de += data.length;
     if (data.length < passo) break;

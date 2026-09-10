@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Trash2, Check, AlertTriangle } from "lucide-react";
+import { Trash2, Check, AlertTriangle, Ban } from "lucide-react";
 import { toast } from "sonner";
 import type { OpcoesBipagem, Rack, ResultadoBipagem } from "@/lib/store";
 import { useApp } from "@/lib/store";
@@ -8,6 +8,7 @@ import { somAtencao, somErro, somSucesso } from "@/lib/sons";
 import { skusDaPosicao, rotuloCodigos, MAX_SKUS_POSICAO } from "@/lib/sku";
 import { enderecoCurtoPartes, rotuloRua } from "@/lib/endereco";
 import { registrarAuditoria } from "@/lib/auditoria";
+import { capacidadePosicoes, statusFisico, type StatusFisico } from "@/lib/status-posicao";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -59,6 +60,8 @@ export function RackView({
     return m;
   }, [produtos, materiais]);
   const alteradas = new Set(alteracoes.flatMap((a) => [a.de, a.para].filter(Boolean) as string[]));
+  // capacidade REAL do rack: cheia/bloqueada não conta como livre
+  const capacidade = useMemo(() => capacidadePosicoes(rack.posicoes), [rack.posicoes]);
 
   return (
     <section className="rounded-xl border border-border bg-card">
@@ -73,7 +76,8 @@ export function RackView({
           </h2>
           <p className="mt-0.5 font-mono text-[11px] font-semibold text-muted-foreground">
             {enderecoCurtoPartes({ rua: rack.estacao, rack: rack.rack, linha: null, coluna: null })} ·{" "}
-            {rack.posicoes.filter((p) => p.codigo).length}/{rack.posicoes.length} ocupadas
+            {capacidade.ocupadas}/{capacidade.total} ocupadas · {capacidade.livres} livres
+            {capacidade.cheias > 0 ? ` · ${capacidade.cheias} cheias` : ""}
           </p>
         </div>
         {edicao && (
@@ -195,6 +199,7 @@ function FragmentRow({
               .filter(Boolean)
               .join(" • ")}
             naBaseGeral={skusDaPosicao(pos.codigo).every((sku) => descPorSku.has(sku))}
+            status={statusFisico(pos)}
             edicao={edicao}
             selecionada={posSelecionada === pos.id}
             destacada={destaque === pos.id}
@@ -225,6 +230,7 @@ function Celula({
   codigo,
   descricao,
   naBaseGeral,
+  status,
   edicao,
   selecionada,
   destacada,
@@ -241,6 +247,7 @@ function Celula({
   codigo: string | null;
   descricao: string;
   naBaseGeral: boolean;
+  status: StatusFisico;
   edicao: boolean;
   selecionada: boolean;
   destacada: boolean;
@@ -258,6 +265,13 @@ function Celula({
   const [corrigindo, setCorrigindo] = useState<string | null>(null);
   const substituirSku = useApp((s) => s.substituirSku);
   const moverSku = useApp((s) => s.moverSku);
+  /** capacidade física da posição (informação separada do endereço oficial) */
+  const definirStatusPosicao = useApp((s) => s.definirStatusPosicao);
+  const bloqueada = status === "cheia";
+  const alternarCapacidade = () => {
+    definirStatusPosicao(id, bloqueada ? "livre" : "cheia");
+    toast.success(bloqueada ? "Posição liberada" : "Posição marcada como CHEIA", { duration: 1200 });
+  };
   // Uma posição aceita até 2 SKUs. O ";" é apenas o separador técnico.
   const skus = skusDaPosicao(codigo);
   const rotulo = rotuloCodigos(codigo);
@@ -508,8 +522,21 @@ function Celula({
             )}
           </ul>
         )}
-        <div className="flex items-center justify-between px-0.5">
+        <div className="flex items-center justify-between gap-1 px-0.5">
           <span className="text-[9px] text-muted-foreground">{label}</span>
+          {!codigo && (
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={alternarCapacidade}
+              className={cn(
+                "text-[9px] font-semibold uppercase",
+                bloqueada ? "text-warning" : "text-muted-foreground",
+              )}
+            >
+              {bloqueada ? "liberar" : "marcar cheia"}
+            </button>
+          )}
           {codigo && (
             <button
               type="button"
@@ -543,7 +570,7 @@ function Celula({
   };
 
   return (
-    <>
+    <div className="relative">
     <button
       type="button"
       onClick={() => {
@@ -563,8 +590,12 @@ function Celula({
         onLayoutInterno(id);
       }}
       className={cn(
-        "min-h-24 rounded-md border p-2 text-left transition-colors sm:min-h-28",
-        codigo ? "border-success/60 bg-secondary" : "border-dashed border-destructive/50 bg-background/40",
+        "min-h-24 w-full rounded-md border p-2 text-left transition-colors sm:min-h-28",
+        codigo
+          ? "border-success/60 bg-secondary"
+          : bloqueada
+            ? "border-warning bg-warning/10"
+            : "border-dashed border-destructive/50 bg-background/40",
         alterada && "border-primary/70 ring-1 ring-primary/40",
         destacada && "border-accent ring-2 ring-accent",
         temLayout && "ring-1 ring-warning/60",
@@ -586,6 +617,10 @@ function Celula({
             {descricao || (naBaseGeral ? "Produto" : "—")}
           </p>
         </>
+      ) : bloqueada ? (
+        <p className="mt-3 flex items-center gap-1 text-xs font-semibold text-warning uppercase">
+          <Ban className="size-3.5" /> Cheia
+        </p>
       ) : (
         <p className="mt-3 flex items-center gap-1 text-xs font-semibold text-muted-foreground uppercase">
           <AlertTriangle className="size-3.5" /> Livre
@@ -597,7 +632,19 @@ function Celula({
         </p>
       )}
     </button>
+    {edicao && !codigo && (
+      <button
+        type="button"
+        onClick={alternarCapacidade}
+        className={cn(
+          "absolute right-1 bottom-1 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase",
+          bloqueada ? "bg-warning/20 text-warning" : "bg-secondary text-muted-foreground",
+        )}
+      >
+        {bloqueada ? "liberar" : "cheia"}
+      </button>
+    )}
     {dialogoDuplicidade}
-    </>
+    </div>
   );
 }
