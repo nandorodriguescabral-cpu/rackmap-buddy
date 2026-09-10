@@ -83,6 +83,7 @@ function EnderecamentoDinamico() {
   const [excluir, setExcluir] = useState<RackDinamico | null>(null);
   const [confirmarReducao, setConfirmarReducao] = useState<{ rack: RackDinamico; removidas: number } | null>(null);
   const [termoBusca, setTermoBusca] = useState("");
+  const [foco, setFoco] = useState<{ rack: string; pos: string } | null>(null);
   const [sync, setSync] = useState<EstadoSync>("sincronizando");
 
   useEffect(() => {
