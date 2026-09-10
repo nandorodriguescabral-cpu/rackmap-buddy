@@ -262,6 +262,13 @@ function Celula({
   const [corrigindo, setCorrigindo] = useState<string | null>(null);
   const substituirSku = useApp((s) => s.substituirSku);
   const moverSku = useApp((s) => s.moverSku);
+  /** capacidade física da posição (informação separada do endereço oficial) */
+  const definirStatusPosicao = useApp((s) => s.definirStatusPosicao);
+  const bloqueada = status === "cheia";
+  const alternarCapacidade = () => {
+    definirStatusPosicao(id, bloqueada ? "livre" : "cheia");
+    toast.success(bloqueada ? "Posição liberada" : "Posição marcada como CHEIA", { duration: 1200 });
+  };
   // Uma posição aceita até 2 SKUs. O ";" é apenas o separador técnico.
   const skus = skusDaPosicao(codigo);
   const rotulo = rotuloCodigos(codigo);
@@ -512,8 +519,21 @@ function Celula({
             )}
           </ul>
         )}
-        <div className="flex items-center justify-between px-0.5">
+        <div className="flex items-center justify-between gap-1 px-0.5">
           <span className="text-[9px] text-muted-foreground">{label}</span>
+          {!codigo && (
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={alternarCapacidade}
+              className={cn(
+                "text-[9px] font-semibold uppercase",
+                bloqueada ? "text-warning" : "text-muted-foreground",
+              )}
+            >
+              {bloqueada ? "liberar" : "marcar cheia"}
+            </button>
+          )}
           {codigo && (
             <button
               type="button"
