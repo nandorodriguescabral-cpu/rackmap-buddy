@@ -505,13 +505,15 @@ function RackDinamicoView({ rack, destaque, correspondencia, descPorSku, onSalva
                 rack={rack}
                 atual={atual}
                 anterior={anterior}
-                destaque={destaque}
+                destaque={alvo}
                 onSelecionar={(id) => { setAtual(id); liberarAudio(); }}
                 onLimpar={async (id) => {
-                  const agora = new Date().toISOString();
-                  await onAtualizar({ ...rack, atualizadoEm: agora, posicoes: rack.posicoes.map((p) => p.id === id ? { ...p, sku: null, descricao: "", atualizadoEm: agora } : p) });
-                  toast.success(`Posição ${id} liberada`);
+                  const base = rack.posicoes.find((p) => p.id === id);
+                  if (!base) return;
+                  const ok = await onSalvarPosicao({ ...base, sku: null, descricao: "", atualizadoEm: new Date().toISOString() });
+                  if (ok) toast.success(`Posição ${id} liberada`);
                 }}
+
               />
             );
           })}
