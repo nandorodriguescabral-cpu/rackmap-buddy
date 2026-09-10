@@ -141,10 +141,26 @@ function EnderecamentoDinamico() {
     }) ?? null;
   }, [rack, termoBusca]);
 
-  const persistir = async (proximos: RackDinamico[]) => {
-    setRacks(proximos);
-    await salvarRacksDinamicos(proximos);
+  const salvarRack = async (alvo: RackDinamico) => {
+    try {
+      await salvarRackDinamicoCloud(alvo, racks);
+      return true;
+    } catch (erro) {
+      toast.error(erro instanceof Error ? erro.message : "Não foi possível salvar no banco central");
+      return false;
+    }
   };
+
+  const salvarPosicao = async (alvo: RackDinamico, posicao: PosicaoDinamica) => {
+    try {
+      await salvarPosicaoDinamicaCloud(alvo, posicao, racks);
+      return true;
+    } catch (erro) {
+      toast.error(erro instanceof Error ? erro.message : "Não foi possível salvar no banco central");
+      return false;
+    }
+  };
+
 
   const abrirCriacao = () => {
     setFormulario(configuracaoInicial);
