@@ -26,6 +26,7 @@ import {
   type RegistroImportacao,
 } from "@/lib/materiais";
 import { analisarEstrutura, type PreviaEstrutura } from "@/lib/estrutura";
+import { registrarMovimentacoes } from "@/lib/movimentacao";
 import { NOME_FONTE, type FonteId } from "@/lib/fontes";
 import { cn } from "@/lib/utils";
 
@@ -131,6 +132,12 @@ function Importacoes() {
     setGravando(true);
     try {
       await confirmarImportacao(previa, (f, t) => setProgresso(Math.round((f / t) * 100)));
+      try {
+        const movs = await registrarMovimentacoes(previa);
+        if (movs) toast.success(`${movs} movimentação(ões) registrada(s)`);
+      } catch (e) {
+        toast.warning(e instanceof Error ? e.message : "Movimentações não registradas");
+      }
       await recarregarMateriais();
       await recarregarFontes();
       setHistorico(await historicoImportacoes());
