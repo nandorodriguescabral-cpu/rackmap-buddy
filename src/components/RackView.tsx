@@ -74,7 +74,8 @@ export function RackView({
           </h2>
           <p className="mt-0.5 font-mono text-[11px] font-semibold text-muted-foreground">
             {enderecoCurtoPartes({ rua: rack.estacao, rack: rack.rack, linha: null, coluna: null })} ·{" "}
-            {rack.posicoes.filter((p) => p.codigo).length}/{rack.posicoes.length} ocupadas
+            {capacidade.ocupadas}/{capacidade.total} ocupadas · {capacidade.livres} livres
+            {capacidade.cheias > 0 ? ` · ${capacidade.cheias} cheias` : ""}
           </p>
         </div>
         {edicao && (
