@@ -92,7 +92,7 @@ function Pesquisa() {
     if (!pronto) void carregar();
   }, [pronto, carregar]);
 
-  useEffect(() => ouvirRacksDinamicos(setRacksDinamicos), []);
+  useEffect(() => ouvirRacksDinamicosCloud(setRacksDinamicos), []);
 
   const indiceDinamico = useMemo(
     () => criarIndiceEnderecamentoDinamico(racksDinamicos),
