@@ -83,6 +83,8 @@ function Painel() {
   const [outrosEnderecados, setOutrosEnderecados] = useState<string[]>([]);
   /** Resumo das Caixas Fechadas (planilha online): ocupação e validade. */
   const [caixas, setCaixas] = useState({ total: 0, ocupados: 0, vencidos: 0, criticos: 0, atencao: 0 });
+  /** Posições do Endereçamento Dinâmico — contadas à parte do oficial. */
+  const [dinamico, setDinamico] = useState({ total: 0, livres: 0, ocupadas: 0, cheias: 0 });
 
   useEffect(() => {
     if (!pronto) void carregar();
@@ -91,6 +93,19 @@ function Painel() {
   useEffect(() => {
     void historicoImportacoes().then(setImportacoes);
   }, []);
+
+  useEffect(() =>
+    ouvirRacksDinamicosCloud((racks) => {
+      let livres = 0, ocupadas = 0, cheias = 0;
+      for (const rack of racks)
+        for (const posicao of rack.posicoes) {
+          const estado = statusPosicao(posicao);
+          if (estado === "cheia") cheias += 1;
+          else if (estado === "ocupada") ocupadas += 1;
+          else livres += 1;
+        }
+      setDinamico({ total: livres + ocupadas + cheias, livres, ocupadas, cheias });
+    }), []);
 
   // Subposições e caixas fechadas contam como endereçamento real.
   useEffect(() => {
