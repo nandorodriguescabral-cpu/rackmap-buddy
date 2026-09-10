@@ -760,6 +760,8 @@ function PainelPosicaoCaixa({
   };
 
   const ocupados = pos.espacos.filter((e) => e.sku).length;
+  /** quem retirou fisicamente a caixa — escolhido manualmente, nunca a conta logada */
+  const [quemRetirou, setQuemRetirou] = useState("");
 
   return (
     <div className="sticky bottom-0 z-30 -mx-4 mt-4 border-t border-border bg-card px-4 pt-3 pb-4 shadow-[0_-6px_20px_-12px_rgba(0,0,0,0.3)]">
