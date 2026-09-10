@@ -567,7 +567,7 @@ function Celula({
   };
 
   return (
-    <>
+    <div className="relative">
     <button
       type="button"
       onClick={() => {
@@ -587,8 +587,12 @@ function Celula({
         onLayoutInterno(id);
       }}
       className={cn(
-        "min-h-24 rounded-md border p-2 text-left transition-colors sm:min-h-28",
-        codigo ? "border-success/60 bg-secondary" : "border-dashed border-destructive/50 bg-background/40",
+        "min-h-24 w-full rounded-md border p-2 text-left transition-colors sm:min-h-28",
+        codigo
+          ? "border-success/60 bg-secondary"
+          : bloqueada
+            ? "border-warning bg-warning/10"
+            : "border-dashed border-destructive/50 bg-background/40",
         alterada && "border-primary/70 ring-1 ring-primary/40",
         destacada && "border-accent ring-2 ring-accent",
         temLayout && "ring-1 ring-warning/60",
