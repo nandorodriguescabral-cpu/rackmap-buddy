@@ -300,7 +300,7 @@ function Painel() {
           tom="warning"
           valor={s.livres}
           rotulo="Posições Livres"
-          nota={`${fmtPct(pct(s.livres, s.totais))} do total`}
+          nota={`${fmtPct(pct(s.livres, s.totais))} do total${s.cheias ? ` • ${fmt(s.cheias)} cheias` : ""}`}
         />
         <Kpi
           icone={LayoutGrid}
