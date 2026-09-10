@@ -13,6 +13,8 @@ export type Position = {
   /** 1-based row index in the original worksheet (for surgical patching) */
   sheetRow: number;
   codigo: string | null;
+  /** capacidade física real; ausente = "livre" */
+  status?: StatusFisico;
 };
 
 export type Produto = {
