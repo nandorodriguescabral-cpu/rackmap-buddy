@@ -208,7 +208,7 @@ export async function salvarPosicaoDinamicaCloud(
   aplicarLocal(racksAtuais.map((r) => (r.id === rack.id ? atualizado : r)));
   definirEstado("sincronizando");
   try {
-    if (posicao.sku) {
+    if (relevante(posicao)) {
       const { error } = await supabase.from("posicoes_dinamicas").upsert(linhasPosicao(rack.id, [posicao]));
       if (error) throw new Error(error.message);
     } else {
