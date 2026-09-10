@@ -25,6 +25,24 @@ export type RackDinamico = {
 export type ConfiguracaoRackDinamico = Pick<RackDinamico, "nome" | "linhas" | "colunas" | "direcao">;
 
 const CHAVE = "rocco.enderecamento-dinamico.v1";
+const EVENTO_ATUALIZACAO = "rocco:enderecamento-dinamico-atualizado";
+const CANAL_ATUALIZACAO = "rocco-enderecamento-dinamico";
+
+export type LocalizacaoDinamica = {
+  rackId: string;
+  rackNome: string;
+  posicaoId: string;
+  linha: number;
+  coluna: number;
+  colunaRotulo: string;
+  sku: string;
+  descricao: string;
+};
+
+export type IndiceEnderecamentoDinamico = {
+  porSku: Map<string, LocalizacaoDinamica[]>;
+  skus: string[];
+};
 
 export function rotuloColuna(indice: number): string {
   let valor = indice + 1;
@@ -86,6 +104,66 @@ export async function listarRacksDinamicos(): Promise<RackDinamico[]> {
 
 export async function salvarRacksDinamicos(racks: RackDinamico[]): Promise<void> {
   await idbSet(CHAVE, racks);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(EVENTO_ATUALIZACAO));
+    if ("BroadcastChannel" in window) {
+      const canal = new BroadcastChannel(CANAL_ATUALIZACAO);
+      canal.postMessage("atualizado");
+      canal.close();
+    }
+  }
+}
+
+export function criarIndiceEnderecamentoDinamico(racks: RackDinamico[]): IndiceEnderecamentoDinamico {
+  const porSku = new Map<string, LocalizacaoDinamica[]>();
+  for (const rack of racks) {
+    for (const posicao of rack.posicoes) {
+      if (!posicao.sku) continue;
+      const localizacao: LocalizacaoDinamica = {
+        rackId: rack.id,
+        rackNome: rack.nome,
+        posicaoId: posicao.id,
+        linha: posicao.linha,
+        coluna: posicao.coluna,
+        colunaRotulo: rotuloColuna(posicao.coluna),
+        sku: posicao.sku,
+        descricao: posicao.descricao,
+      };
+      const atuais = porSku.get(posicao.sku) ?? [];
+      atuais.push(localizacao);
+      porSku.set(posicao.sku, atuais);
+    }
+  }
+  for (const localizacoes of porSku.values()) {
+    localizacoes.sort((a, b) =>
+      a.rackNome.localeCompare(b.rackNome, "pt-BR", { numeric: true }) ||
+      a.linha - b.linha || a.coluna - b.coluna,
+    );
+  }
+  return { porSku, skus: [...porSku.keys()] };
+}
+
+export function rotuloLocalizacaoDinamica(localizacao: LocalizacaoDinamica): string {
+  return `${localizacao.rackNome} → Linha ${localizacao.linha} → Coluna ${localizacao.colunaRotulo}`;
+}
+
+export function ouvirRacksDinamicos(onAtualizar: (racks: RackDinamico[]) => void): () => void {
+  let ativo = true;
+  const recarregar = () => {
+    void listarRacksDinamicos().then((racks) => {
+      if (ativo) onAtualizar(racks);
+    });
+  };
+  const eventoLocal = () => recarregar();
+  window.addEventListener(EVENTO_ATUALIZACAO, eventoLocal);
+  const canal = "BroadcastChannel" in window ? new BroadcastChannel(CANAL_ATUALIZACAO) : null;
+  if (canal) canal.onmessage = recarregar;
+  recarregar();
+  return () => {
+    ativo = false;
+    window.removeEventListener(EVENTO_ATUALIZACAO, eventoLocal);
+    canal?.close();
+  };
 }
 
 export function novoRackDinamico(configuracao: ConfiguracaoRackDinamico): RackDinamico {

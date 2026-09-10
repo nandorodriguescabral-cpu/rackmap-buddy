@@ -33,7 +33,13 @@ import { liberarAudio, somErro, somSucesso } from "@/lib/sons";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
+type EnderecamentoDinamicoSearch = { rack?: string; pos?: string };
+
 export const Route = createFileRoute("/enderecamento-dinamico")({
+  validateSearch: (search: Record<string, unknown>): EnderecamentoDinamicoSearch => ({
+    ...(typeof search["rack"] === "string" ? { rack: search["rack"] } : {}),
+    ...(typeof search["pos"] === "string" ? { pos: search["pos"] } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Endereçamento Dinâmico — VD ROCCO LITORAL" },
@@ -55,6 +61,7 @@ const configuracaoInicial: ConfiguracaoRackDinamico = {
 };
 
 function EnderecamentoDinamico() {
+  const busca = Route.useSearch();
   const { pronto, carregar, produtos, materiais } = useApp();
   const [racks, setRacks] = useState<RackDinamico[]>([]);
   const [selecionado, setSelecionado] = useState<string | null>(null);
@@ -74,11 +81,11 @@ function EnderecamentoDinamico() {
     void listarRacksDinamicos().then((dados) => {
       if (!ativo) return;
       setRacks(dados);
-      setSelecionado(dados[0]?.id ?? null);
+      setSelecionado(dados.some((rack) => rack.id === busca.rack) ? busca.rack ?? null : dados[0]?.id ?? null);
       setCarregando(false);
     });
     return () => { ativo = false; };
-  }, []);
+  }, [busca.rack]);
 
   const rack = racks.find((item) => item.id === selecionado) ?? null;
   const descPorSku = useMemo(() => {
@@ -195,6 +202,7 @@ function EnderecamentoDinamico() {
               </header>
               <RackDinamicoView
                 rack={rack}
+                destaque={rack.id === busca.rack ? busca.pos ?? null : null}
                 descPorSku={descPorSku}
                 onAtualizar={async (atualizado) => persistir(racks.map((item) => item.id === atualizado.id ? atualizado : item))}
               />
@@ -283,8 +291,9 @@ function EnderecamentoDinamico() {
   );
 }
 
-function RackDinamicoView({ rack, descPorSku, onAtualizar }: {
+function RackDinamicoView({ rack, destaque, descPorSku, onAtualizar }: {
   rack: RackDinamico;
+  destaque: string | null;
   descPorSku: Map<string, string>;
   onAtualizar: (rack: RackDinamico) => Promise<void>;
 }) {
@@ -297,10 +306,18 @@ function RackDinamicoView({ rack, descPorSku, onAtualizar }: {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    setAtual(primeiraLivre);
+    setAtual(destaque && rack.posicoes.some((posicao) => posicao.id === destaque) ? destaque : primeiraLivre);
     setAnterior(null);
     setValor("");
-  }, [rack.id]);
+  }, [rack.id, destaque]);
+
+  useEffect(() => {
+    if (!destaque) return;
+    const timerDestaque = window.setTimeout(() => {
+      document.getElementById(`din-pos-${rack.id}-${destaque}`)?.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+    }, 120);
+    return () => window.clearTimeout(timerDestaque);
+  }, [rack.id, destaque]);
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
@@ -389,6 +406,7 @@ function RackDinamicoView({ rack, descPorSku, onAtualizar }: {
                 rack={rack}
                 atual={atual}
                 anterior={anterior}
+                destaque={destaque}
                 onSelecionar={(id) => { setAtual(id); liberarAudio(); }}
                 onLimpar={async (id) => {
                   const agora = new Date().toISOString();
@@ -404,11 +422,12 @@ function RackDinamicoView({ rack, descPorSku, onAtualizar }: {
   );
 }
 
-function RackDinamicoLinha({ linha, rack, atual, anterior, onSelecionar, onLimpar }: {
+function RackDinamicoLinha({ linha, rack, atual, anterior, destaque, onSelecionar, onLimpar }: {
   linha: number;
   rack: RackDinamico;
   atual: string | null;
   anterior: string | null;
+  destaque: string | null;
   onSelecionar: (id: string) => void;
   onLimpar: (id: string) => Promise<void>;
 }) {
@@ -422,11 +441,12 @@ function RackDinamicoLinha({ linha, rack, atual, anterior, onSelecionar, onLimpa
         const posicao = rack.posicoes.find((item) => item.linha === linha && item.coluna === coluna);
         if (!posicao) return <span key={coluna} />;
         return (
-          <div key={posicao.id} className={cn(
+          <div id={`din-pos-${rack.id}-${posicao.id}`} key={posicao.id} className={cn(
             "relative min-h-28 rounded-md border p-2",
             posicao.sku ? "border-success/60 bg-secondary" : "border-dashed border-border bg-background",
             atual === posicao.id && "border-primary ring-2 ring-primary/40",
             anterior === posicao.id && atual !== posicao.id && "border-warning ring-1 ring-warning/50",
+            destaque === posicao.id && "animate-pulse ring-4 ring-primary/60",
           )}>
             <Button variant="ghost" onClick={() => onSelecionar(posicao.id)} className="h-auto w-full justify-start p-0 text-left hover:bg-transparent">
               <span className="block w-full">
