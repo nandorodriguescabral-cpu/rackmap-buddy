@@ -121,17 +121,16 @@ function CaixasFechadas() {
   }, [produtos, materiais]);
 
   /**
-   * O responsável só é gravado na retirada e precisa ser exatamente um dos
-   * nomes que já existem na planilha oficial. Sem correspondência, fica vazio.
+   * Lista oficial de responsáveis — vem da própria planilha online.
+   * A CONTA LOGADA NÃO DEFINE QUEM RETIROU: o nome é escolhido na retirada.
    */
-  const responsavelRetirada = useMemo(() => {
-    const { perfil, usuario } = useAuth.getState();
-    const meu = (perfil?.nome || usuario?.email || "").trim().toUpperCase();
-    if (!meu) return "";
-    const oficiais = new Set(
-      espacos.map((e) => e.responsavel.trim().toUpperCase()).filter(Boolean),
-    );
-    return oficiais.has(meu) ? meu : "";
+  const nomesResponsaveis = useMemo(() => {
+    const vistos = new Map<string, string>();
+    for (const e of espacos) {
+      const nome = e.responsavel.trim();
+      if (nome && !vistos.has(nome.toUpperCase())) vistos.set(nome.toUpperCase(), nome);
+    }
+    return [...vistos.values()].sort((a, b) => a.localeCompare(b, "pt-BR"));
   }, [espacos]);
 
   const skusValidos = useMemo(() => {
@@ -409,7 +408,7 @@ function CaixasFechadas() {
           edicao={edicao}
           descricoes={descricoes}
           skuExiste={skuExiste}
-          responsavel={responsavelRetirada}
+          nomes={nomesResponsaveis}
           onAplicar={aplicar}
           onFechar={() => setAberta(null)}
           onProxima={() => avancar(posSel.endereco)}
