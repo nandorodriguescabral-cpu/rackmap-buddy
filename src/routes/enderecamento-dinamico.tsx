@@ -484,6 +484,7 @@ function RackDinamicoView({ rack, destaque, descPorSku, onSalvarPosicao }: {
       ...base,
       sku,
       descricao: descPorSku.get(sku) ?? "",
+      status: base.status === "cheia" ? "cheia" : "ocupada",
       atualizadoEm: new Date().toISOString(),
     });
     if (!salvo) {
