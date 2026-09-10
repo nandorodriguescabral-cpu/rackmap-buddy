@@ -100,20 +100,20 @@ function MovimentacaoPage() {
   }, [lista, skusOficiais]);
 
   const semEndereco = useMemo(
-    () => naoEnderecados(materiais, skusOficiais),
-    [materiais, skusOficiais],
+    () => naoEnderecados(itens, materiais, skusOficiais),
+    [itens, materiais, skusOficiais],
   );
 
   const exportar = () => {
     if (!semEndereco.length) {
-      toast.info("Todos os produtos da Base Geral já têm endereço oficial.");
+      toast.info("Nenhum produto adicionado está sem endereço oficial.");
       return;
     }
     const blob = planilhaNaoEnderecados(semEndereco);
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `nao-enderecados_${new Date().toISOString().slice(0, 10)}.xlsx`;
+    a.download = `adicionados-nao-enderecados_${new Date().toISOString().slice(0, 10)}.xlsx`;
     a.click();
     URL.revokeObjectURL(url);
     toast.success(`Planilha gerada com ${semEndereco.length} produto(s).`);
