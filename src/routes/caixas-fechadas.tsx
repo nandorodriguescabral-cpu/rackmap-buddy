@@ -777,6 +777,24 @@ function PainelPosicaoCaixa({
         </Button>
       </div>
 
+      {edicao && (
+        <label className="mt-2 flex items-center gap-2 text-[11px] text-muted-foreground">
+          <span className="shrink-0 font-semibold uppercase">Quem retirou?</span>
+          <select
+            value={quemRetirou}
+            onChange={(ev) => setQuemRetirou(ev.target.value)}
+            className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs"
+          >
+            <option value="">Selecionar nome</option>
+            {nomes.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
       <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
         {pos.espacos.map((e) => {
           const estado = estadoValidade(e.validade);
@@ -857,18 +875,16 @@ function PainelPosicaoCaixa({
                         className="h-7 px-2 text-[11px]"
                         onClick={() => {
                           const retirado = e.status.toLowerCase().startsWith("retir");
-                          if (!retirado && !responsavel) {
-                            toast.error(
-                              "Seu nome não confere com a lista de responsáveis da planilha. Peça o cadastro antes de retirar.",
-                            );
+                          if (!retirado && !quemRetirou) {
+                            toast.error("Selecione quem retirou a caixa.");
                             return;
                           }
                           onAplicar(
                             e,
                             {
                               status: retirado ? "Disponivel" : "Retirado",
-                              // o nome só é gravado na retirada
-                              responsavel: retirado ? "" : responsavel,
+                              // o nome gravado é exatamente o selecionado na lista
+                              responsavel: retirado ? "" : quemRetirou,
                             },
                             retirado
                               ? "Reposição em Caixas Fechadas"
