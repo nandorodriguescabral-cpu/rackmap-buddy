@@ -19,6 +19,7 @@ import {
   Grid3X3,
   PackageCheck,
   PanelsTopLeft,
+  ArrowLeftRight,
 
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,7 @@ const nav = [
   { to: "/pesquisa", label: "Pesquisa", icon: Search, cor: "text-warning", admin: false },
   { to: "/layout-interno", label: "Layout Interno", icon: Grid3X3, cor: "text-success", admin: false },
   { to: "/caixas-fechadas", label: "Caixas Fechadas", icon: PackageCheck, cor: "text-warning", admin: false },
+  { to: "/movimentacao", label: "Movimentação", icon: ArrowLeftRight, cor: "text-primary", admin: false },
   { to: "/importacoes", label: "Importações", icon: Upload, cor: "text-warning", admin: false },
   { to: "/historico", label: "Histórico", icon: History, cor: "text-success", admin: false },
   { to: "/exportacoes", label: "Exportações", icon: Download, cor: "text-primary", admin: false },

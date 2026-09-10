@@ -33,7 +33,7 @@ export const Route = createFileRoute("/movimentacao")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: MovimentacaoPage;
+  component: MovimentacaoPage,
 });
 
 type Filtro = "todos" | "entrada" | "reducao" | "enderecados" | "nao_enderecados";
