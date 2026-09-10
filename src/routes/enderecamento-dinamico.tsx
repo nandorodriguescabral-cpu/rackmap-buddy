@@ -109,37 +109,21 @@ function EnderecamentoDinamico() {
     return mapa;
   }, [produtos, materiais]);
 
-  const normalizar = (texto: string) => texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ");
+  // Índice recriado apenas quando os racks mudam — a digitação só filtra o índice.
+  const indice = useMemo(() => criarIndiceEnderecamentoDinamico(racks), [racks]);
+  const resultados = useMemo(() => buscarNoDinamico(indice, termoBusca), [indice, termoBusca]);
 
-  const racksFiltrados = useMemo(() => {
-    const termo = normalizar(termoBusca).trim();
-    if (!termo) return racks;
-    return racks.filter((rackItem) => {
-      if (normalizar(rackItem.nome).includes(termo)) return true;
-      return rackItem.posicoes.some((posicao) => {
-        if (posicao.id && normalizar(posicao.id).includes(termo)) return true;
-        if (posicao.sku && normalizar(posicao.sku).includes(termo)) return true;
-        if (posicao.descricao && normalizar(posicao.descricao).includes(termo)) return true;
-        if (posicao.linha && String(posicao.linha).includes(termo)) return true;
-        const rotulo = rotuloColuna(posicao.coluna);
-        if (normalizar(rotulo).includes(termo)) return true;
-        return false;
-      });
-    });
-  }, [racks, termoBusca]);
-
-  const correspondencia = useMemo(() => {
-    const termo = normalizar(termoBusca).trim();
-    if (!termo || !rack) return null;
-    return rack.posicoes.find((posicao) => {
-      if (posicao.id && normalizar(posicao.id).includes(termo)) return true;
-      if (posicao.sku && normalizar(posicao.sku).includes(termo)) return true;
-      if (posicao.descricao && normalizar(posicao.descricao).includes(termo)) return true;
-      if (String(posicao.linha).includes(termo)) return true;
-      if (normalizar(rotuloColuna(posicao.coluna)).includes(termo)) return true;
-      return false;
-    }) ?? null;
-  }, [rack, termoBusca]);
+  const resumo = useMemo(() => {
+    let livres = 0, ocupadas = 0, cheias = 0;
+    for (const item of racks)
+      for (const posicao of item.posicoes) {
+        const s = statusPosicao(posicao);
+        if (s === "cheia") cheias += 1;
+        else if (s === "ocupada") ocupadas += 1;
+        else livres += 1;
+      }
+    return { livres, ocupadas, cheias, total: livres + ocupadas + cheias };
+  }, [racks]);
 
   const salvarRack = async (alvo: RackDinamico) => {
     try {
