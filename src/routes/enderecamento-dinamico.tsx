@@ -348,11 +348,12 @@ function EnderecamentoDinamico() {
             <AlertDialogAction onClick={() => {
               if (!excluir) return;
               const proximos = racks.filter((item) => item.id !== excluir.id);
-              void persistir(proximos);
+              void excluirRackDinamicoCloud(excluir.id, racks).catch(() => toast.error("Não foi possível excluir no banco central"));
               setSelecionado(proximos[0]?.id ?? null);
               setExcluir(null);
               toast.success("Rack dinâmico excluído");
             }}>Excluir rack</AlertDialogAction>
+
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
