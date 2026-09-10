@@ -140,8 +140,12 @@ const linhasPosicao = (rackId: string, posicoes: PosicaoDinamica[]) =>
     coluna: p.coluna,
     sku: p.sku,
     descricao: p.descricao,
+    status: p.status === "cheia" ? "cheia" : p.sku ? "ocupada" : "livre",
     atualizado_em: p.atualizadoEm ?? new Date().toISOString(),
   }));
+
+/** Precisa existir no banco quando tem produto ou está bloqueada como cheia. */
+const relevante = (p: PosicaoDinamica) => Boolean(p.sku) || p.status === "cheia";
 
 /** Cria ou atualiza um rack inteiro (estrutura + posições preenchidas). */
 export async function salvarRackDinamicoCloud(rack: RackDinamico, racksAtuais: RackDinamico[]): Promise<void> {
