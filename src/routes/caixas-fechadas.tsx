@@ -41,6 +41,7 @@ import {
   type EspacoCaixa,
   type PosicaoCaixa,
 } from "@/lib/caixas";
+import { useAuth } from "@/lib/auth";
 
 type Busca = { endereco?: string; edicao?: boolean };
 
@@ -118,6 +119,20 @@ function CaixasFechadas() {
     for (const x of materiais) m.set(x.sku, x.descricao);
     return m;
   }, [produtos, materiais]);
+
+  /**
+   * O responsável só é gravado na retirada e precisa ser exatamente um dos
+   * nomes que já existem na planilha oficial. Sem correspondência, fica vazio.
+   */
+  const responsavelRetirada = useMemo(() => {
+    const { perfil, usuario } = useAuth.getState();
+    const meu = (perfil?.nome || usuario?.email || "").trim().toUpperCase();
+    if (!meu) return "";
+    const oficiais = new Set(
+      espacos.map((e) => e.responsavel.trim().toUpperCase()).filter(Boolean),
+    );
+    return oficiais.has(meu) ? meu : "";
+  }, [espacos]);
 
   const skusValidos = useMemo(() => {
     const s = new Set<string>();
