@@ -124,6 +124,7 @@ export function indicadoresPorRua(posicoes: Position[], materiais: Material[]): 
         rua,
         total: 0,
         ocupadas: 0,
+        cheias: 0,
         livres: 0,
         percOcupadas: 0,
         percLivres: 0,
