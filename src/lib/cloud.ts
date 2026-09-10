@@ -114,6 +114,8 @@ export const linhaPosicao = (p: Position) => ({
   coluna: p.coluna,
   sheet_row: p.sheetRow,
   sku: p.codigo,
+  // capacidade física real — sincronizada entre todos os dispositivos
+  status: p.status ?? "livre",
 });
 
 /**
