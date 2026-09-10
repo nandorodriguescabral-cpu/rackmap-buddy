@@ -43,6 +43,7 @@ import {
   type PosicaoCaixa,
 } from "@/lib/caixas";
 import { gerarXlsxCaixas, nomeArquivoCaixas } from "@/lib/export-caixas";
+import { listarResponsaveisCaixas } from "@/lib/caixas.functions";
 
 type Busca = { endereco?: string; edicao?: boolean };
 
