@@ -96,6 +96,38 @@ function EnderecamentoDinamico() {
     return mapa;
   }, [produtos, materiais]);
 
+  const normalizar = (texto: string) => texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ");
+
+  const racksFiltrados = useMemo(() => {
+    const termo = normalizar(termoBusca).trim();
+    if (!termo) return racks;
+    return racks.filter((rackItem) => {
+      if (normalizar(rackItem.nome).includes(termo)) return true;
+      return rackItem.posicoes.some((posicao) => {
+        if (posicao.id && normalizar(posicao.id).includes(termo)) return true;
+        if (posicao.sku && normalizar(posicao.sku).includes(termo)) return true;
+        if (posicao.descricao && normalizar(posicao.descricao).includes(termo)) return true;
+        if (posicao.linha && String(posicao.linha).includes(termo)) return true;
+        const rotulo = rotuloColuna(posicao.coluna);
+        if (normalizar(rotulo).includes(termo)) return true;
+        return false;
+      });
+    });
+  }, [racks, termoBusca]);
+
+  const correspondencia = useMemo(() => {
+    const termo = normalizar(termoBusca).trim();
+    if (!termo || !rack) return null;
+    return rack.posicoes.find((posicao) => {
+      if (posicao.id && normalizar(posicao.id).includes(termo)) return true;
+      if (posicao.sku && normalizar(posicao.sku).includes(termo)) return true;
+      if (posicao.descricao && normalizar(posicao.descricao).includes(termo)) return true;
+      if (String(posicao.linha).includes(termo)) return true;
+      if (normalizar(rotuloColuna(posicao.coluna)).includes(termo)) return true;
+      return false;
+    }) ?? null;
+  }, [rack, termoBusca]);
+
   const persistir = async (proximos: RackDinamico[]) => {
     setRacks(proximos);
     await salvarRacksDinamicos(proximos);
