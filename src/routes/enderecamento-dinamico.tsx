@@ -434,19 +434,23 @@ function RackDinamicoView({ rack, destaque, correspondencia, descPorSku, onSalva
       return;
     }
     if (!atual) return;
-    const agora = new Date().toISOString();
-    const atualizado = {
-      ...rack,
-      atualizadoEm: agora,
-      posicoes: rack.posicoes.map((posicao) => posicao.id === atual
-        ? { ...posicao, sku, descricao: descPorSku.get(sku) ?? "", atualizadoEm: agora }
-        : posicao),
-    };
-    await onAtualizar(atualizado);
+    const base = rack.posicoes.find((posicao) => posicao.id === atual);
+    if (!base) return;
+    const salvo = await onSalvarPosicao({
+      ...base,
+      sku,
+      descricao: descPorSku.get(sku) ?? "",
+      atualizadoEm: new Date().toISOString(),
+    });
+    if (!salvo) {
+      somErro();
+      return;
+    }
     somSucesso();
     toast.success(`SKU ${sku} salvo em ${atual}`, { duration: 1200 });
     setValor("");
     avancar(atual);
+
   };
 
   const digitar = (entrada: string) => {
