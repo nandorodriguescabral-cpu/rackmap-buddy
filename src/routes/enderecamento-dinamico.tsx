@@ -71,6 +71,7 @@ function EnderecamentoDinamico() {
   const [dialogo, setDialogo] = useState<"criar" | "editar" | null>(null);
   const [excluir, setExcluir] = useState<RackDinamico | null>(null);
   const [confirmarReducao, setConfirmarReducao] = useState<{ rack: RackDinamico; removidas: number } | null>(null);
+  const [termoBusca, setTermoBusca] = useState("");
 
   useEffect(() => {
     if (!pronto) void carregar();
