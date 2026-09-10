@@ -379,6 +379,28 @@ export const useApp = create<State>((set, get) => ({
     });
   },
 
+  /**
+   * Capacidade física: LIVRE / CHEIA (bloqueada). Não toca em SKU, descrição,
+   * endereço oficial nem Base Geral — é apenas informação operacional.
+   */
+  definirStatusPosicao: (posId, status) => {
+    const s = get();
+    const pos = s.posicoes.find((p) => p.id === posId);
+    if (!pos || (pos.status ?? "livre") === status) return;
+    const posicoes = s.posicoes.map((p) => (p.id === posId ? { ...p, status } : p));
+    set({ posicoes });
+    void persistir({ ...s, posicoes });
+    enfileirarMudancas(s.posicoes, posicoes);
+    registrarAuditoria({
+      tipo: "administracao",
+      acao: status === "cheia" ? "POSIÇÃO MARCADA COMO CHEIA" : "POSIÇÃO LIBERADA (capacidade)",
+      sku: pos.codigo,
+      de: pos.status ?? "livre",
+      para: status,
+      detalhes: { endereco: enderecoCompleto(pos) },
+    });
+  },
+
   limparRack: (rack) => {
     const s = get();
     const alvos = s.posicoes.filter((p) => p.rack === rack && p.codigo);
