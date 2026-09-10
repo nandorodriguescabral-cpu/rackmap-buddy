@@ -855,18 +855,26 @@ function PainelPosicaoCaixa({
                         variant="outline"
                         size="sm"
                         className="h-7 px-2 text-[11px]"
-                        onClick={() =>
+                        onClick={() => {
+                          const retirado = e.status.toLowerCase().startsWith("retir");
+                          if (!retirado && !responsavel) {
+                            toast.error(
+                              "Seu nome não confere com a lista de responsáveis da planilha. Peça o cadastro antes de retirar.",
+                            );
+                            return;
+                          }
                           onAplicar(
                             e,
                             {
-                              status: e.status.toLowerCase().startsWith("retir")
-                                ? "Disponivel"
-                                : "Retirado",
-                              responsavel: responsavel || e.responsavel,
+                              status: retirado ? "Disponivel" : "Retirado",
+                              // o nome só é gravado na retirada
+                              responsavel: retirado ? "" : responsavel,
                             },
-                            "Alteração de status em Caixas Fechadas",
-                          )
-                        }
+                            retirado
+                              ? "Reposição em Caixas Fechadas"
+                              : "Retirada em Caixas Fechadas",
+                          );
+                        }}
                       >
                         {e.status.toLowerCase().startsWith("retir") ? "Repor" : "Retirar"}
                       </Button>
@@ -884,7 +892,7 @@ function PainelPosicaoCaixa({
                               descricao: "",
                               validade: null,
                               status: "Disponivel",
-                              responsavel: responsavel || e.responsavel,
+                              responsavel: "",
                             },
                             "Liberação de espaço em Caixas Fechadas",
                           );
