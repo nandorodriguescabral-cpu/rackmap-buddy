@@ -584,7 +584,7 @@ function RackDinamicoView({ rack, destaque, descPorSku, onSalvarPosicao }: {
   );
 }
 
-function RackDinamicoLinha({ linha, rack, atual, anterior, destaque, onSelecionar, onLimpar }: {
+function RackDinamicoLinha({ linha, rack, atual, anterior, destaque, onSelecionar, onLimpar, onAlternarCheia }: {
   linha: number;
   rack: RackDinamico;
   atual: string | null;
@@ -592,6 +592,7 @@ function RackDinamicoLinha({ linha, rack, atual, anterior, destaque, onSeleciona
   destaque: string | null;
   onSelecionar: (id: string) => void;
   onLimpar: (id: string) => Promise<void>;
+  onAlternarCheia: (id: string) => Promise<void>;
 }) {
   return (
     <>
@@ -602,10 +603,15 @@ function RackDinamicoLinha({ linha, rack, atual, anterior, destaque, onSeleciona
       {Array.from({ length: rack.colunas }, (_, coluna) => {
         const posicao = rack.posicoes.find((item) => item.linha === linha && item.coluna === coluna);
         if (!posicao) return <span key={coluna} />;
+        const estado = statusPosicao(posicao);
         return (
           <div id={`din-pos-${rack.id}-${posicao.id}`} key={posicao.id} className={cn(
             "relative min-h-28 rounded-md border p-2",
-            posicao.sku ? "border-success/60 bg-secondary" : "border-dashed border-border bg-background",
+            estado === "cheia"
+              ? "border-destructive/60 bg-destructive/5"
+              : estado === "ocupada"
+                ? "border-success/60 bg-secondary"
+                : "border-dashed border-border bg-background",
             atual === posicao.id && "border-primary ring-2 ring-primary/40",
             anterior === posicao.id && atual !== posicao.id && "border-warning ring-1 ring-warning/50",
             destaque === posicao.id && "animate-pulse ring-4 ring-primary/60",
@@ -617,16 +623,32 @@ function RackDinamicoLinha({ linha, rack, atual, anterior, destaque, onSeleciona
                   <>
                     <span className="mt-1 block text-lg font-bold">{posicao.sku}</span>
                     <span className="mt-1 block line-clamp-2 text-xs font-normal leading-snug text-muted-foreground">{posicao.descricao}</span>
-                    <span className="mt-2 block text-[11px] font-semibold text-success uppercase">Endereçado</span>
                   </>
-                ) : <span className="mt-3 block text-xs font-semibold text-muted-foreground uppercase">Livre</span>}
+                ) : null}
+                <span className={cn(
+                  "mt-2 block text-[11px] font-semibold uppercase",
+                  estado === "cheia" ? "text-destructive" : estado === "ocupada" ? "text-success" : "text-muted-foreground",
+                )}>
+                  {estado === "cheia" ? "Cheia — sem espaço" : estado === "ocupada" ? "Ocupada" : "Livre"}
+                </span>
               </span>
             </Button>
-            {posicao.sku && (
-              <Button size="icon" variant="ghost" onClick={() => void onLimpar(posicao.id)} className="absolute right-1 bottom-1 size-7 text-destructive" title={`Limpar ${posicao.id}`}>
-                <X className="size-3.5" /><span className="sr-only">Limpar posição</span>
+            <div className="absolute right-1 bottom-1 flex items-center gap-0.5">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => void onAlternarCheia(posicao.id)}
+                className={cn("h-7 px-1.5 text-[10px] font-bold uppercase", estado === "cheia" ? "text-destructive" : "text-muted-foreground")}
+                title={estado === "cheia" ? `Desmarcar cheia em ${posicao.id}` : `Marcar ${posicao.id} como cheia`}
+              >
+                {estado === "cheia" ? "Liberar" : "Cheia"}
               </Button>
-            )}
+              {posicao.sku && (
+                <Button size="icon" variant="ghost" onClick={() => void onLimpar(posicao.id)} className="size-7 text-destructive" title={`Limpar ${posicao.id}`}>
+                  <X className="size-3.5" /><span className="sr-only">Limpar posição</span>
+                </Button>
+              )}
+            </div>
           </div>
         );
       })}
