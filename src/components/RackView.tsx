@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Trash2, Check, AlertTriangle } from "lucide-react";
+import { Trash2, Check, AlertTriangle, Ban } from "lucide-react";
 import { toast } from "sonner";
 import type { OpcoesBipagem, Rack, ResultadoBipagem } from "@/lib/store";
 import { useApp } from "@/lib/store";
