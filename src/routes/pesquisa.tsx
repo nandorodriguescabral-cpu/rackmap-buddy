@@ -31,6 +31,7 @@ import { alocacoesPorSku, type AlocacaoSgi } from "@/lib/sgi";
 import {
   criarIndiceEnderecamentoDinamico,
   rotuloLocalizacaoDinamica,
+  type LocalizacaoDinamica,
   type RackDinamico,
 } from "@/lib/enderecamento-dinamico";
 import { ouvirRacksDinamicosCloud } from "@/lib/enderecamento-dinamico-cloud";
