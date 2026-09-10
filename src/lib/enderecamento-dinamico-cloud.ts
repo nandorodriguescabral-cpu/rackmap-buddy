@@ -164,7 +164,7 @@ export async function salvarRackDinamicoCloud(rack: RackDinamico, racksAtuais: R
     });
     if (error) throw new Error(error.message);
 
-    const preenchidas = rack.posicoes.filter((p) => p.sku);
+    const preenchidas = rack.posicoes.filter(relevante);
     if (preenchidas.length) {
       const { error: erroPos } = await supabase
         .from("posicoes_dinamicas")
