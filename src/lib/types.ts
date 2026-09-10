@@ -1,3 +1,6 @@
+/** Capacidade física real da posição oficial (independente do SKU). */
+export type StatusFisico = "livre" | "ocupada" | "cheia";
+
 export type Position = {
   /** unique id: estacao|rack-linha-coluna */
   id: string;
