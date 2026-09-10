@@ -6,6 +6,7 @@ import {
   CalendarClock,
   ChevronLeft,
   ChevronRight,
+  Download,
   Eye,
   Loader2,
   Pencil,
@@ -41,6 +42,7 @@ import {
   type EspacoCaixa,
   type PosicaoCaixa,
 } from "@/lib/caixas";
+import { gerarXlsxCaixas, nomeArquivoCaixas } from "@/lib/export-caixas";
 
 type Busca = { endereco?: string; edicao?: boolean };
 
