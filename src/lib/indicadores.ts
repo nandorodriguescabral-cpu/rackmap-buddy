@@ -24,6 +24,8 @@ export type IndicadoresProdutos = {
 export type IndicadoresPosicoes = {
   totais: number;
   ocupadas: number;
+  /** marcadas como CHEIA/BLOQUEADA: existem, mas não recebem produto */
+  cheias: number;
   livres: number;
   percOcupadas: number;
   percLivres: number;
