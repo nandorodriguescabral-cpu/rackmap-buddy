@@ -1,5 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { ouvirRacksDinamicosCloud } from "@/lib/enderecamento-dinamico-cloud";
+import { statusPosicao } from "@/lib/enderecamento-dinamico";
 import {
   Download,
   FileSpreadsheet,
