@@ -614,6 +614,10 @@ function Celula({
             {descricao || (naBaseGeral ? "Produto" : "—")}
           </p>
         </>
+      ) : bloqueada ? (
+        <p className="mt-3 flex items-center gap-1 text-xs font-semibold text-warning uppercase">
+          <Ban className="size-3.5" /> Cheia
+        </p>
       ) : (
         <p className="mt-3 flex items-center gap-1 text-xs font-semibold text-muted-foreground uppercase">
           <AlertTriangle className="size-3.5" /> Livre
@@ -625,7 +629,19 @@ function Celula({
         </p>
       )}
     </button>
+    {edicao && !codigo && (
+      <button
+        type="button"
+        onClick={alternarCapacidade}
+        className={cn(
+          "absolute right-1 bottom-1 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase",
+          bloqueada ? "bg-warning/20 text-warning" : "bg-secondary text-muted-foreground",
+        )}
+      >
+        {bloqueada ? "liberar" : "cheia"}
+      </button>
+    )}
     {dialogoDuplicidade}
-    </>
+    </div>
   );
 }
