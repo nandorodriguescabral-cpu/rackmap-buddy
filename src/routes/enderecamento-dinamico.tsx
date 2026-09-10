@@ -203,8 +203,33 @@ function EnderecamentoDinamico() {
         </div>
       ) : (
         <>
-          <div className="mt-5 flex gap-2 overflow-x-auto pb-2">
-            {racks.map((item) => (
+          <div className="mt-4 flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={termoBusca}
+                onChange={(e) => setTermoBusca(e.target.value)}
+                placeholder="Buscar rack, SKU, descrição ou posição..."
+                className="pl-9 pr-9"
+              />
+              {termoBusca && (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="absolute top-1/2 right-1 size-7 -translate-y-1/2 text-muted-foreground"
+                  onClick={() => setTermoBusca("")}
+                  title="Limpar busca"
+                >
+                  <X className="size-3.5" /><span className="sr-only">Limpar busca</span>
+                </Button>
+              )}
+            </div>
+          </div>
+          {termoBusca && racksFiltrados.length === 0 && (
+            <p className="mt-3 text-sm text-muted-foreground">Nenhum rack ou posição encontrado para “{termoBusca}”.</p>
+          )}
+          <div className="mt-3 flex gap-2 overflow-x-auto pb-2">
+            {racksFiltrados.map((item) => (
               <Button
                 key={item.id}
                 variant={item.id === rack?.id ? "default" : "outline"}
@@ -236,6 +261,7 @@ function EnderecamentoDinamico() {
               <RackDinamicoView
                 rack={rack}
                 destaque={rack.id === busca.rack ? busca.pos ?? null : null}
+                correspondencia={correspondencia}
                 descPorSku={descPorSku}
                 onAtualizar={async (atualizado) => persistir(racks.map((item) => item.id === atualizado.id ? atualizado : item))}
               />
