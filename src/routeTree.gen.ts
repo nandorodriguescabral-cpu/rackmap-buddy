@@ -21,6 +21,7 @@ import { Route as ImportacoesRouteImport } from './routes/importacoes'
 import { Route as LayoutInternoRouteImport } from './routes/layout-interno'
 import { Route as MapaRouteImport } from './routes/mapa'
 import { Route as MovimentacaoRouteImport } from './routes/movimentacao'
+import { Route as PerfilRouteImport } from './routes/perfil'
 import { Route as PesquisaRouteImport } from './routes/pesquisa'
 import { Route as UsuariosRouteImport } from './routes/usuarios'
 import { Route as ApiPublicSgiSyncRouteImport } from './routes/api/public/sgi-sync'
@@ -85,6 +86,11 @@ const MovimentacaoRoute = MovimentacaoRouteImport.update({
   path: '/movimentacao',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PerfilRoute = PerfilRouteImport.update({
+  id: '/perfil',
+  path: '/perfil',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PesquisaRoute = PesquisaRouteImport.update({
   id: '/pesquisa',
   path: '/pesquisa',
@@ -114,6 +120,7 @@ export interface FileRoutesByFullPath {
   '/layout-interno': typeof LayoutInternoRoute
   '/mapa': typeof MapaRoute
   '/movimentacao': typeof MovimentacaoRoute
+  '/perfil': typeof PerfilRoute
   '/pesquisa': typeof PesquisaRoute
   '/usuarios': typeof UsuariosRoute
   '/api/public/sgi-sync': typeof ApiPublicSgiSyncRoute
@@ -131,6 +138,7 @@ export interface FileRoutesByTo {
   '/layout-interno': typeof LayoutInternoRoute
   '/mapa': typeof MapaRoute
   '/movimentacao': typeof MovimentacaoRoute
+  '/perfil': typeof PerfilRoute
   '/pesquisa': typeof PesquisaRoute
   '/usuarios': typeof UsuariosRoute
   '/api/public/sgi-sync': typeof ApiPublicSgiSyncRoute
@@ -149,6 +157,7 @@ export interface FileRoutesById {
   '/layout-interno': typeof LayoutInternoRoute
   '/mapa': typeof MapaRoute
   '/movimentacao': typeof MovimentacaoRoute
+  '/perfil': typeof PerfilRoute
   '/pesquisa': typeof PesquisaRoute
   '/usuarios': typeof UsuariosRoute
   '/api/public/sgi-sync': typeof ApiPublicSgiSyncRoute
@@ -168,6 +177,7 @@ export interface FileRouteTypes {
     | '/layout-interno'
     | '/mapa'
     | '/movimentacao'
+    | '/perfil'
     | '/pesquisa'
     | '/usuarios'
     | '/api/public/sgi-sync'
@@ -185,6 +195,7 @@ export interface FileRouteTypes {
     | '/layout-interno'
     | '/mapa'
     | '/movimentacao'
+    | '/perfil'
     | '/pesquisa'
     | '/usuarios'
     | '/api/public/sgi-sync'
@@ -202,6 +213,7 @@ export interface FileRouteTypes {
     | '/layout-interno'
     | '/mapa'
     | '/movimentacao'
+    | '/perfil'
     | '/pesquisa'
     | '/usuarios'
     | '/api/public/sgi-sync'
@@ -220,6 +232,7 @@ export interface RootRouteChildren {
   LayoutInternoRoute: typeof LayoutInternoRoute
   MapaRoute: typeof MapaRoute
   MovimentacaoRoute: typeof MovimentacaoRoute
+  PerfilRoute: typeof PerfilRoute
   PesquisaRoute: typeof PesquisaRoute
   UsuariosRoute: typeof UsuariosRoute
   ApiPublicSgiSyncRoute: typeof ApiPublicSgiSyncRoute
@@ -311,6 +324,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MovimentacaoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/perfil': {
+      id: '/perfil'
+      path: '/perfil'
+      fullPath: '/perfil'
+      preLoaderRoute: typeof PerfilRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pesquisa': {
       id: '/pesquisa'
       path: '/pesquisa'
@@ -348,6 +368,7 @@ const rootRouteChildren: RootRouteChildren = {
   LayoutInternoRoute: LayoutInternoRoute,
   MapaRoute: MapaRoute,
   MovimentacaoRoute: MovimentacaoRoute,
+  PerfilRoute: PerfilRoute,
   PesquisaRoute: PesquisaRoute,
   UsuariosRoute: UsuariosRoute,
   ApiPublicSgiSyncRoute: ApiPublicSgiSyncRoute,

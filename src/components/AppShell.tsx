@@ -47,6 +47,7 @@ const nav = [
   { to: "/exportacoes", label: "Exportações", icon: Download, cor: "text-primary", admin: false },
   { to: "/ajuda", label: "Ajuda", icon: HelpCircle, cor: "text-success", admin: false },
   { to: "/usuarios", label: "Usuários", icon: Users, cor: "text-warning", admin: true },
+  { to: "/perfil", label: "Configurações do Usuário", icon: UserCog, cor: "text-primary", admin: false },
   { to: "/configuracoes", label: "Configurações", icon: Settings, cor: "text-muted-foreground", admin: false },
 ] as const;
 
