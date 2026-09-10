@@ -1,7 +1,7 @@
 import { skusDaPosicao } from "@/lib/sku";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { Boxes, Grid3X3, ImageOff, Loader2, Map as MapaIcone, MapPin, MoreVertical, Search } from "lucide-react";
+import { Boxes, Building2, Grid3X3, ImageOff, Loader2, Map as MapaIcone, MapPin, MoreVertical, Ruler, Search } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,6 +28,12 @@ import {
   type ImagemProduto,
 } from "@/lib/imagens";
 import { alocacoesPorSku, type AlocacaoSgi } from "@/lib/sgi";
+import {
+  criarIndiceEnderecamentoDinamico,
+  ouvirRacksDinamicos,
+  rotuloLocalizacaoDinamica,
+  type RackDinamico,
+} from "@/lib/enderecamento-dinamico";
 
 
 
@@ -77,12 +83,20 @@ function Pesquisa() {
   const [ruaFiltro, setRuaFiltro] = useState("");
   /** Renderização incremental: evita montar centenas de cards de uma vez. */
   const [limite, setLimite] = useState(30);
+  const [racksDinamicos, setRacksDinamicos] = useState<RackDinamico[]>([]);
   /** Troca de filtro pesado (rua/status) mostra skeleton imediatamente. */
   const [filtrando, iniciarFiltro] = useTransition();
 
   useEffect(() => {
     if (!pronto) void carregar();
   }, [pronto, carregar]);
+
+  useEffect(() => ouvirRacksDinamicos(setRacksDinamicos), []);
+
+  const indiceDinamico = useMemo(
+    () => criarIndiceEnderecamentoDinamico(racksDinamicos),
+    [racksDinamicos],
+  );
 
   // debounce: uma única passada de busca depois da pausa na digitação
   useEffect(() => {
@@ -179,7 +193,7 @@ function Pesquisa() {
 
   const catalogoCompleto = useMemo(() => {
     const conhecidos = new Set(catalogo.map((r) => r.codigo));
-    const extras = [...new Set([...internosPorSku.keys(), ...caixasPorSku.keys()])]
+    const extras = [...new Set([...internosPorSku.keys(), ...caixasPorSku.keys(), ...indiceDinamico.skus])]
       .filter((sku) => !conhecidos.has(sku))
       .map((sku) => ({
         codigo: sku,
@@ -189,7 +203,7 @@ function Pesquisa() {
         naBaseGeral: false,
       }));
     return [...catalogo, ...extras];
-  }, [catalogo, internosPorSku, caixasPorSku, posicoes]);
+  }, [catalogo, internosPorSku, caixasPorSku, indiceDinamico, posicoes]);
 
   const indice = useMemo(
     () =>
@@ -201,13 +215,16 @@ function Pesquisa() {
             r.posicao ? enderecoCompleto(r.posicao) : "",
             ...(internosPorSku.get(r.codigo) ?? []).map((e) => subendereco(e.layout, e.sub)),
             ...(caixasPorSku.get(r.codigo) ?? []).map((e) => `${e.endereco} ${rotuloValidade(e.validade)}`),
+            ...(indiceDinamico.porSku.get(r.codigo) ?? []).map((e) =>
+              `${e.rackNome} linha ${e.linha} coluna ${e.colunaRotulo} posição ${e.posicaoId}`,
+            ),
             ...(sgi.get(r.codigo) ?? []).map((a) =>
               [a.endereco, a.rua, a.rack, a.nivel, a.posicao, a.situacao].filter(Boolean).join(" "),
             ),
           ].join(" "),
         })),
       ),
-    [catalogoCompleto, internosPorSku, caixasPorSku, sgi],
+    [catalogoCompleto, internosPorSku, caixasPorSku, indiceDinamico, sgi],
   );
 
   const resultados = useMemo(() => {
@@ -466,6 +483,7 @@ function Pesquisa() {
               const img = imagens[r.codigo];
               const alocacoes = sgi.get(r.codigo) ?? [];
               const enderecosDoSku = posicoesPorSku.get(r.codigo) ?? (r.posicao ? [r.posicao] : []);
+              const enderecosDinamicos = indiceDinamico.porSku.get(r.codigo) ?? [];
               const grupos = agruparPorEndereco(espacosCaixas);
               return (
 <li
@@ -586,9 +604,12 @@ function Pesquisa() {
                         />
                       )}
 
-                      {/* LOCALIZAÇÃO — linhas compactas */}
+                      {/* LOCALIZAÇÕES OFICIAIS E DINÂMICAS — fontes sempre separadas */}
                       {enderecosDoSku.length ? (
                         <div className="mt-2 min-w-0">
+                          <p className="mb-1 flex items-center gap-1 text-[9px] font-bold text-muted-foreground uppercase">
+                            <Building2 className="size-3" /> Endereço oficial
+                          </p>
                           {enderecosDoSku.map((p) => (
                             <div key={p.id} className="min-w-0">
                               <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px]">
@@ -613,7 +634,30 @@ function Pesquisa() {
                           ))}
                         </div>
                       ) : (
-                        <p className="mt-2 text-xs text-muted-foreground">Produto não endereçado.</p>
+                        <p className="mt-2 text-xs text-muted-foreground">Sem endereço oficial.</p>
+                      )}
+
+                      {!!enderecosDinamicos.length && (
+                        <div className="mt-2 border-t border-border/60 pt-2">
+                          <p className="mb-1 flex items-center gap-1 text-[9px] font-bold text-primary uppercase">
+                            <Ruler className="size-3" /> Endereçamento dinâmico
+                          </p>
+                          <div className="flex flex-col items-start gap-1">
+                            {enderecosDinamicos.map((localizacao) => (
+                              <button
+                                key={`${localizacao.rackId}-${localizacao.posicaoId}`}
+                                onClick={() => navigate({
+                                  to: "/enderecamento-dinamico",
+                                  search: { rack: localizacao.rackId, pos: localizacao.posicaoId },
+                                })}
+                                className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-primary/5 px-2 py-1 text-left text-[11px] font-semibold text-primary hover:bg-primary/10"
+                              >
+                                <MapPin className="size-3 shrink-0" />
+                                <span className="truncate">{rotuloLocalizacaoDinamica(localizacao)}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
                       )}
 
                       {/* AÇÕES + STATUS + CAIXA FECHADA + SGI + LAYOUT INTERNO */}
@@ -718,10 +762,10 @@ function Pesquisa() {
                         <span
                           className={cn(
                             "ml-auto text-[10px] font-bold uppercase",
-                            enderecosDoSku.length ? "text-success" : "text-destructive",
+                            enderecosDoSku.length || enderecosDinamicos.length ? "text-success" : "text-destructive",
                           )}
                         >
-                          {enderecosDoSku.length ? "✓ Endereçado" : "Sem endereço"}
+                          {enderecosDoSku.length || enderecosDinamicos.length ? "✓ Endereçado" : "Sem endereço"}
                         </span>
                       </div>
                     </div>
