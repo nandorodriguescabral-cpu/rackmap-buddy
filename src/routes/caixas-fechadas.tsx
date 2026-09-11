@@ -89,7 +89,7 @@ function corEspaco(e: EspacoCaixa) {
 
 function CaixasFechadas() {
   const { endereco: enderecoBuscado, edicao: edicaoBuscada } = Route.useSearch();
-  const { pronto, carregar, materiais, produtos, config } = useApp();
+  const { pronto, carregar } = useApp();
   const [espacos, setEspacos] = useState<EspacoCaixa[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [sincronizando, setSincronizando] = useState(false);
@@ -120,13 +120,6 @@ function CaixasFechadas() {
     };
   }, []);
 
-  const descricoes = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const p of produtos) if (p.descricao) m.set(p.codigo, p.descricao);
-    for (const x of materiais) m.set(x.sku, x.descricao);
-    return m;
-  }, [produtos, materiais]);
-
   /**
    * Lista oficial de responsáveis — vem da própria planilha online.
    * A CONTA LOGADA NÃO DEFINE QUEM RETIROU: o nome é escolhido na retirada.
@@ -147,17 +140,6 @@ function CaixasFechadas() {
   }, []);
 
   const nomesResponsaveis = nomesPlanilha;
-
-  const skusValidos = useMemo(() => {
-    const s = new Set<string>();
-    for (const p of produtos) s.add(p.codigo);
-    for (const x of materiais) s.add(x.sku);
-    return s;
-  }, [produtos, materiais]);
-  const skuExiste = useCallback(
-    (sku: string) => config.permitirCodigosNovos || skusValidos.has(sku),
-    [skusValidos, config.permitirCodigosNovos],
-  );
 
   const blocos = useMemo(() => agruparCaixas(espacos), [espacos]);
   const bloco = blocos.find((b) => b.rack === rackAtual) ?? blocos[0];
@@ -237,10 +219,10 @@ function CaixasFechadas() {
         (e) =>
           e.endereco.toLowerCase().includes(busca) ||
           e.sku.includes(busca.replace(/\D/g, "")) ||
-          (descricoes.get(e.sku) ?? e.descricao).toLowerCase().includes(busca),
+          e.descricao.toLowerCase().includes(busca),
       )
       .slice(0, 40);
-  }, [espacos, busca, descricoes]);
+  }, [espacos, busca]);
 
   const irPara = (endereco: string) => {
     const alvo = blocos.find((b) => b.posicoes.some((p) => p.endereco === endereco));
@@ -260,18 +242,6 @@ function CaixasFechadas() {
       setSelecionada(endereco);
       setAberta(null);
     }
-  };
-
-  const avancar = (endereco: string) => {
-    const lista = bloco?.posicoes ?? [];
-    const i = lista.findIndex((p) => p.endereco === endereco);
-    const prox = lista[i + 1]?.endereco ?? null;
-    setSelecionada(prox);
-    setAberta(prox);
-    if (prox)
-      requestAnimationFrame(() =>
-        document.getElementById(`cx-${prox}`)?.scrollIntoView({ block: "center" }),
-      );
   };
 
   const posSel = bloco?.posicoes.find((p) => p.endereco === aberta) ?? null;
@@ -361,7 +331,7 @@ function CaixasFechadas() {
               >
                 <span className="font-mono text-sm font-semibold">{e.sku || "—"}</span>
                 <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-                  {descricoes.get(e.sku) || e.descricao || "espaço vazio"}
+                  {e.descricao || "espaço vazio"}
                 </span>
                 {e.validade && (
                   <span className="shrink-0 text-[11px] text-muted-foreground">
@@ -422,7 +392,6 @@ function CaixasFechadas() {
                 bloco={bloco}
                 selecionada={selecionada}
                 onSelecionar={tocar}
-                descricoes={descricoes}
                 statusPosicoes={statusPosicoes}
               />
               <div className="mt-3 flex justify-between gap-2">
@@ -459,7 +428,6 @@ function CaixasFechadas() {
           key={posSel.endereco}
           pos={posSel}
           edicao={edicao}
-          descricoes={descricoes}
           nomes={nomesResponsaveis}
           statusOficiais={statusOficiais}
           erroListas={erroListas}
@@ -572,13 +540,11 @@ function RackCaixas({
   bloco,
   selecionada,
   onSelecionar,
-  descricoes,
   statusPosicoes,
 }: {
   bloco: BlocoCaixa;
   selecionada: string | null;
   onSelecionar: (endereco: string) => void;
-  descricoes: Map<string, string>;
   statusPosicoes: Record<string, EstadoPosicaoCaixa>;
 }) {
   const ocupadas = bloco.posicoes.filter((p) => p.espacos.some((e) => e.sku)).length;
@@ -609,7 +575,6 @@ function RackCaixas({
               posicoes={l.posicoes}
               selecionada={selecionada}
               onSelecionar={onSelecionar}
-              descricoes={descricoes}
               statusPosicoes={statusPosicoes}
             />
           ))}
@@ -625,7 +590,6 @@ function LinhaCaixas({
   posicoes,
   selecionada,
   onSelecionar,
-  descricoes,
   statusPosicoes,
 }: {
   linha: string;
@@ -633,7 +597,6 @@ function LinhaCaixas({
   posicoes: PosicaoCaixa[];
   selecionada: string | null;
   onSelecionar: (endereco: string) => void;
-  descricoes: Map<string, string>;
   statusPosicoes: Record<string, EstadoPosicaoCaixa>;
 }) {
   return (
@@ -651,7 +614,6 @@ function LinhaCaixas({
             pos={pos}
             selecionada={selecionada === pos.endereco}
             onSelecionar={onSelecionar}
-            descricoes={descricoes}
             statusFisico={statusPosicoes[pos.endereco]?.status ?? "livre"}
           />
         );
@@ -664,13 +626,11 @@ function CelulaCaixa({
   pos,
   selecionada,
   onSelecionar,
-  descricoes,
   statusFisico,
 }: {
   pos: PosicaoCaixa;
   selecionada: boolean;
   onSelecionar: (endereco: string) => void;
-  descricoes: Map<string, string>;
   statusFisico: StatusFisicoCaixa;
 }) {
   const ocupados = pos.espacos.filter((e) => e.sku);
@@ -720,7 +680,7 @@ function CelulaCaixa({
       )}
       {ocupados[0] && (
         <p className="mt-1 line-clamp-1 text-[9px] text-muted-foreground">
-          {descricoes.get(ocupados[0].sku) || ocupados[0].descricao}
+          {ocupados[0].descricao}
         </p>
       )}
     </button>
@@ -731,7 +691,6 @@ function CelulaCaixa({
 function PainelPosicaoCaixa({
   pos,
   edicao,
-  descricoes,
   nomes,
   statusOficiais,
   erroListas,
@@ -742,7 +701,6 @@ function PainelPosicaoCaixa({
 }: {
   pos: PosicaoCaixa;
   edicao: boolean;
-  descricoes: Map<string, string>;
   /** nomes oficiais da planilha para o campo "Quem retirou?" */
   nomes: string[];
   statusOficiais: { disponivel: string; retirada: string } | null;
@@ -828,7 +786,7 @@ function PainelPosicaoCaixa({
                       )}
                     </p>
                     <p className="truncate text-[11px] text-muted-foreground">
-                      {descricoes.get(e.sku) || e.descricao || "Produto"}
+                      {e.descricao || "Produto"}
                     </p>
                   </>
                 ) : (

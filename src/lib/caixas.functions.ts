@@ -236,7 +236,7 @@ export const listarStatusCaixas = createServerFn({ method: "GET" })
 
 type Alteracao = {
   sheetRow: number;
-  esperado: { sku: string; descricao: string; endereco: string };
+  esperado: { sku: string; descricao: string; endereco: string; slot: number };
   status?: string;
   responsavel?: string;
 };
@@ -254,6 +254,7 @@ export const gravarEspacosCaixas = createServerFn({ method: "POST" })
         sku: String(a.esperado?.sku ?? ""),
         descricao: String(a.esperado?.descricao ?? ""),
         endereco: String(a.esperado?.endereco ?? ""),
+        slot: Math.max(1, Math.floor(Number(a.esperado?.slot) || 1)),
       },
       ...(Object.prototype.hasOwnProperty.call(a, "status") ? { status: String(a.status ?? "") } : {}),
       ...(Object.prototype.hasOwnProperty.call(a, "responsavel")
@@ -306,6 +307,7 @@ export const gravarEspacosCaixas = createServerFn({ method: "POST" })
       const confirmadoInterpretado = interpretar([valor])[0];
       if (!confirmadoInterpretado) throw new Error("A linha confirmada não pôde ser relida.");
       confirmadoInterpretado.sheetRow = a.sheetRow;
+      confirmadoInterpretado.slot = a.esperado.slot;
       const { error } = await context.supabase.from("caixas_fechadas").upsert({
         sheet_row: confirmadoInterpretado.sheetRow,
         endereco: confirmadoInterpretado.endereco,
