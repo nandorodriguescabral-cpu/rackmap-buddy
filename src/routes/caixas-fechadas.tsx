@@ -395,11 +395,11 @@ function CaixasFechadas() {
           <AlertTriangle className="mx-auto size-8 text-muted-foreground" />
           <p className="mt-3 text-sm font-medium">Nenhum espaço carregado ainda</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Toque no botão de sincronizar para trazer a planilha online.
+            Importe a planilha das Caixas Fechadas na aba Importação de Dados.
           </p>
           <Button className="mt-4" onClick={() => void sincronizar()} disabled={sincronizando}>
             {sincronizando ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
-            Sincronizar planilha
+            Atualizar
           </Button>
         </div>
       ) : (
