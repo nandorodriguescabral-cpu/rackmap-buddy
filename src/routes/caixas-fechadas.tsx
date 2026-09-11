@@ -216,11 +216,11 @@ function CaixasFechadas() {
   const sincronizar = async () => {
     setSincronizando(true);
     try {
-      const lista = await sincronizarPlanilhaCaixas();
+      const lista = await carregarCaixas();
       setEspacos(lista);
-      toast.success(`Planilha sincronizada — ${lista.length} espaços.`);
+      toast.success(`Atualizado — ${lista.length} espaços.`);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Falha ao sincronizar a planilha");
+      toast.error(e instanceof Error ? e.message : "Falha ao atualizar os dados");
     } finally {
       setSincronizando(false);
     }
