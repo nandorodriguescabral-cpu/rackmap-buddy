@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useApp } from "@/lib/store";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { carregarCaixas } from "@/lib/caixas";
-import { gerarXlsxCaixas, nomeArquivoCaixas } from "@/lib/export-caixas";
+import { gerarPlanilhaOperacional } from "@/lib/export-caixas-operacional";
 
 export const Route = createFileRoute("/exportacoes")({
   head: () => ({
@@ -70,15 +70,15 @@ function Exportacoes() {
         toast.error("Nenhuma caixa fechada no banco interno. Importe a planilha na aba Importação.");
         return;
       }
-      const nome = nomeArquivoCaixas();
-      const url = URL.createObjectURL(gerarXlsxCaixas(espacos));
+      const { nome, blob } = await gerarPlanilhaOperacional(espacos);
+      const url = URL.createObjectURL(blob);
       registrarAuditoria({
         tipo: "exportacao",
-        acao: "Exportação das Caixas Fechadas",
+        acao: "Exportação da planilha de Caixas Fechadas",
         detalhes: { arquivo: nome, registros: espacos.length },
       });
       baixar({ nome, url });
-      toast.success("Planilha de Caixas Fechadas gerada com as alterações do sistema.");
+      toast.success("Planilha de Caixas Fechadas atualizada com as alterações do sistema.");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Falha ao exportar caixas fechadas");
     } finally {
@@ -112,14 +112,15 @@ function Exportacoes() {
 
         <section className="rounded-xl border border-border bg-card p-4 shadow-sm">
           <Boxes className="size-5 text-primary" />
-          <h2 className="mt-2 text-sm font-semibold">Caixas Fechadas</h2>
+          <h2 className="mt-2 text-sm font-semibold">Planilha de Caixas Fechadas</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Planilha no modelo oficial gerada a partir do banco interno, já com retiradas, reposições e demais
-            alterações feitas no sistema.
+            Mesma planilha importada na aba Importação de Dados, devolvida com códigos, validades,
+            disponibilidade e responsáveis pelas retiradas atualizados. O endereçamento das caixas tem
+            exportação própria, dentro da aba Caixas Fechadas.
           </p>
           <Button className="mt-3" onClick={() => void exportarCaixasFechadas()} disabled={ocupado !== null}>
             {ocupado === "caixas" ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}{" "}
-            Exportar caixas fechadas
+            Exportar planilha de Caixas Fechadas
           </Button>
         </section>
       </div>

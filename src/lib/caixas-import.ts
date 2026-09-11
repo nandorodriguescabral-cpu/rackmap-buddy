@@ -10,6 +10,7 @@
  * (validade, status, responsável e status físico) são preservadas.
  */
 import * as XLSX from "xlsx";
+import { get as idbGet, set as idbSet } from "idb-keyval";
 import { supabase } from "@/integrations/supabase/client";
 import type { EspacoCaixa } from "./caixas.functions";
 import { serialParaIso } from "./caixas.functions";
@@ -21,13 +22,40 @@ const norm = (s: unknown) =>
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]/g, "");
 
+export type ColunasCaixas = {
+  codigo: number;
+  descricao: number;
+  validade: number;
+  endereco: number;
+  status: number;
+  resp: number;
+};
+
 export type PreviaCaixas = {
   nomeArquivo: string;
   aba: string;
   espacos: EspacoCaixa[];
   novos: number;
   atualizados: number;
+  cols: ColunasCaixas;
+  buffer: ArrayBuffer;
 };
+
+/** Molde da PLANILHA 1 (banco operacional) guardado no aparelho. */
+export type ModeloOperacional = {
+  nomeArquivo: string;
+  aba: string;
+  cols: ColunasCaixas;
+  buffer: ArrayBuffer;
+  importadoEm: string;
+};
+
+const K_MODELO = "rocco.caixas.modelo";
+
+export const lerModeloOperacional = async (): Promise<ModeloOperacional | null> =>
+  ((await idbGet(K_MODELO)) as ModeloOperacional | undefined) ?? null;
+
+const guardarModeloOperacional = (m: ModeloOperacional) => idbSet(K_MODELO, m);
 
 export type ResumoBancoCaixas = {
   registros: number;
@@ -127,7 +155,7 @@ export function lerPlanilhaCaixas(buffer: ArrayBuffer, nomeArquivo: string) {
     });
   });
 
-  return { aba: abaEnd, nomeArquivo, espacos };
+  return { aba: abaEnd, nomeArquivo, espacos, cols };
 }
 
 const codigoTexto = (v: unknown) => {
@@ -147,12 +175,20 @@ export async function analisarPlanilhaCaixas(
   buffer: ArrayBuffer,
   nomeArquivo: string,
 ): Promise<PreviaCaixas> {
-  const { aba, espacos } = lerPlanilhaCaixas(buffer, nomeArquivo);
+  const { aba, espacos, cols } = lerPlanilhaCaixas(buffer, nomeArquivo);
   const atuais = await lerBancoCaixas();
   const existentes = new Set(atuais.map((e) => chave(e.endereco, e.slot)));
   let atualizados = 0;
   for (const e of espacos) if (existentes.has(chave(e.endereco, e.slot))) atualizados++;
-  return { nomeArquivo, aba, espacos, atualizados, novos: espacos.length - atualizados };
+  return {
+    nomeArquivo,
+    aba,
+    espacos,
+    cols,
+    buffer,
+    atualizados,
+    novos: espacos.length - atualizados,
+  };
 }
 
 /** Lê o banco interno completo (paginado). */
@@ -223,6 +259,16 @@ export async function importarBancoCaixas(
     if (error) throw new Error(error.message);
     aoProgredir?.(Math.min(i + 500, registros.length), registros.length);
   }
+
+  // guarda o arquivo original como molde da exportação operacional (Planilha 1)
+  await guardarModeloOperacional({
+    nomeArquivo: previa.nomeArquivo,
+    aba: previa.aba,
+    cols: previa.cols,
+    buffer: previa.buffer,
+    importadoEm: agora,
+  });
+
   return registros.length;
 }
 
