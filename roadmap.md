@@ -6,7 +6,7 @@
 - [x] Validar fluxos existentes e novos em celular e desktop.
 - [x] Integrar Endereçamento Dinâmico à Pesquisa somente para leitura, com índice local automático.
 - [x] Permitir abrir e destacar uma posição dinâmica diretamente pela Pesquisa.
-- [ ] Tornar a planilha original a única fonte de verdade de Caixas Fechadas.
-- [ ] Reproduzir exatamente a lista de responsáveis e validar cada retirada na linha original.
-- [ ] Persistir e sincronizar o status físico das posições de Caixas Fechadas.
-- [ ] Validar os fluxos críticos de sincronização, retirada e contagem física.
+- [x] Tornar a planilha original a única fonte de verdade de Caixas Fechadas.
+- [x] Reproduzir exatamente a lista de responsáveis e validar cada retirada na linha original.
+- [x] Persistir e sincronizar o status físico das posições de Caixas Fechadas.
+- [x] Validar os fluxos críticos de sincronização, retirada e contagem física.
