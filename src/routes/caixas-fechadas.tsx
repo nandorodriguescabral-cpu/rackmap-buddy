@@ -703,22 +703,24 @@ function CelulaCaixa({
           {ocupados.length}/{pos.espacos.length}
         </span>
       </button>
-      <ul className="mt-1 grid grid-cols-2 gap-1">
+      <ul className="mt-1 grid grid-cols-1 gap-1 sm:grid-cols-2">
         {pos.espacos.map((e) => {
           const fisico = statusEspacos[e.sheetRow] ?? "livre";
           return (
-            <li key={e.sheetRow}>
+            <li key={e.sheetRow} className="min-w-0">
               <button
                 type="button"
                 onClick={() => onSelecionar(pos.endereco, e.slot)}
                 title={`Espaço ${e.slot} — ${rotuloStatusEspacoCaixa[fisico]}`}
                 className={cn(
-                  "flex w-full items-center gap-1 rounded border px-1 py-0.5 text-left",
+                  "flex min-h-7 w-full items-center gap-1.5 overflow-hidden rounded border px-1.5 py-1 text-left",
                   CORES_ESPACO[fisico],
                 )}
               >
-                <span className="text-[9px] font-bold">{e.slot}</span>
-                <span className="truncate font-mono text-[10px] font-semibold">
+                <span className="grid size-4 shrink-0 place-items-center rounded-sm bg-background/70 text-[9px] font-bold">
+                  {e.slot}
+                </span>
+                <span className="min-w-0 flex-1 truncate font-mono text-[11px] leading-tight font-semibold">
                   {e.sku || "livre"}
                 </span>
               </button>
