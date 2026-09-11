@@ -109,6 +109,19 @@ function Exportacoes() {
             Exportar endereçamento
           </Button>
         </section>
+
+        <section className="rounded-xl border border-border bg-card p-4 shadow-sm">
+          <Boxes className="size-5 text-primary" />
+          <h2 className="mt-2 text-sm font-semibold">Caixas Fechadas</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Planilha no modelo oficial gerada a partir do banco interno, já com retiradas, reposições e demais
+            alterações feitas no sistema.
+          </p>
+          <Button className="mt-3" onClick={() => void exportarCaixasFechadas()} disabled={ocupado !== null}>
+            {ocupado === "caixas" ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}{" "}
+            Exportar caixas fechadas
+          </Button>
+        </section>
       </div>
 
       {arquivo && (
