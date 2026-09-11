@@ -901,7 +901,89 @@ function PainelPosicaoCaixa({
   );
 }
 
-const MESES = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+/** Meses apenas em número: 01 a 12. */
+const MESES = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0"));
+
+/** Validade em MÊS + ANO — sem dia, sem calendário; grava só a validade. */
+function EditorValidade({
+  espaco,
+  onAplicar,
+}: {
+  espaco: EspacoCaixa;
+  onAplicar: (espaco: EspacoCaixa, mudanca: MudancaCaixa, acao: string) => void;
+}) {
+  const [aberto, setAberto] = useState(false);
+  const anoAtual = new Date().getFullYear();
+  const anos = Array.from({ length: 12 }, (_, i) => anoAtual - 1 + i);
+  const [ano, setAno] = useState(() => Number(espaco.validade?.slice(0, 4)) || anoAtual);
+
+  const escolher = (mes: number) => {
+    setAberto(false);
+    const iso = `${ano}-${String(mes + 1).padStart(2, "0")}-01`;
+    if (iso === espaco.validade) return;
+    onAplicar(espaco, { validade: iso }, "Alteração de validade em Caixas Fechadas");
+  };
+
+  return (
+    <span className="flex items-center gap-1">
+      <CalendarClock className="size-3.5 text-muted-foreground" />
+      <button
+        type="button"
+        onClick={() => setAberto(true)}
+        aria-label={`Validade do espaço ${espaco.slot}`}
+        className="h-8 rounded-md border border-border bg-background px-2 font-mono text-xs font-semibold"
+      >
+        {rotuloValidade(espaco.validade) || "MM/AAAA"}
+      </button>
+      {/* diálogo em tela cheia: nunca é cortado pelo container que rola */}
+      {aberto && (
+        <div
+          className="fixed inset-0 z-[80] flex items-end justify-center bg-black/50 p-4 sm:items-center"
+          onClick={() => setAberto(false)}
+        >
+          <div
+            className="w-full max-w-xs rounded-2xl border border-border bg-card p-4 shadow-xl"
+            onClick={(ev) => ev.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-semibold">Validade (mês/ano)</p>
+              <Button variant="ghost" size="icon" onClick={() => setAberto(false)} aria-label="Fechar">
+                <X className="size-4" />
+              </Button>
+            </div>
+            <label className="mt-3 block text-[11px] font-semibold text-muted-foreground uppercase">
+              Ano
+              <select
+                value={ano}
+                onChange={(ev) => setAno(Number(ev.target.value))}
+                className="mt-1 h-10 w-full rounded-md border border-border bg-background px-2 text-sm font-semibold text-foreground"
+              >
+                {anos.map((a) => (
+                  <option key={a} value={a}>
+                    {a}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="mt-3 text-[11px] font-semibold text-muted-foreground uppercase">Mês</p>
+            <div className="mt-1 grid grid-cols-4 gap-1.5">
+              {MESES.map((m, i) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => escolher(i)}
+                  className="rounded-md border border-border py-2 font-mono text-sm font-semibold hover:bg-accent"
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </span>
+  );
+}
 
 /** Validade em MÊS + ANO — sem dia, sem calendário; grava só a validade. */
 function EditorValidade({
