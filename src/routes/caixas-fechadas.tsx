@@ -143,6 +143,14 @@ function CaixasFechadas() {
   const bloco = blocos.find((b) => b.rack === rackAtual) ?? blocos[0];
   const indice = blocos.findIndex((b) => b.rack === bloco?.rack);
   const resumo = useMemo(() => resumoCaixas(espacos), [espacos]);
+  const descricoesPorSku = useMemo(() => {
+    const mapa = new Map<string, string>();
+    for (const espaco of espacos) {
+      const sku = espaco.sku.trim();
+      if (sku && espaco.descricao && !mapa.has(sku)) mapa.set(sku, espaco.descricao);
+    }
+    return mapa;
+  }, [espacos]);
 
   /** Capacidade física de CADA espaço; carrega uma vez e depois só recebe deltas. */
   const totalEspacos = espacos.length;
@@ -468,6 +476,7 @@ function CaixasFechadas() {
           pos={posSel}
           edicao={edicao}
           nomes={nomesResponsaveis}
+          descricoesPorSku={descricoesPorSku}
 
           statusEspacos={statusEspacos}
           slotAberto={slotAberto}
@@ -737,6 +746,7 @@ function PainelPosicaoCaixa({
   pos,
   edicao,
   nomes,
+  descricoesPorSku,
   statusEspacos,
   slotAberto,
   onStatusEspaco,
@@ -747,6 +757,7 @@ function PainelPosicaoCaixa({
   edicao: boolean;
   /** lista fixa de colaboradores do sistema */
   nomes: readonly string[];
+  descricoesPorSku: ReadonlyMap<string, string>;
   statusEspacos: MapaStatusEspacos;
   slotAberto: number | null;
   onStatusEspaco: (espaco: EspacoCaixa, status: StatusFisicoCaixa) => void;
@@ -864,6 +875,14 @@ function PainelPosicaoCaixa({
                 )}
               </div>
 
+              {edicao && (
+                <EditorSku
+                  espaco={e}
+                  descricaoConhecida={(sku) => descricoesPorSku.get(sku) ?? ""}
+                  onAplicar={onAplicar}
+                />
+              )}
+
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
                 {edicao ? (
                   <EditorValidade espaco={e} onAplicar={onAplicar} />
@@ -894,9 +913,55 @@ function PainelPosicaoCaixa({
       </ul>
 
       <p className="mt-2 text-[11px] text-muted-foreground">
-        Código, descrição e endereço nunca são alterados. Cada operação grava somente o campo
-        alterado na base do sistema.
+        Cada operação altera somente o espaço escolhido. O endereço permanece vinculado à linha
+        da planilha importada.
       </p>
+    </div>
+  );
+}
+
+function EditorSku({
+  espaco,
+  descricaoConhecida,
+  onAplicar,
+}: {
+  espaco: EspacoCaixa;
+  descricaoConhecida: (sku: string) => string;
+  onAplicar: (espaco: EspacoCaixa, mudanca: MudancaCaixa, acao: string) => void;
+}) {
+  const [sku, setSku] = useState(espaco.sku);
+  useEffect(() => setSku(espaco.sku), [espaco.sku]);
+  const valor = sku.trim();
+  const mudou = valor !== espaco.sku;
+
+  return (
+    <div className="mt-2 flex items-center gap-2">
+      <label className="min-w-0 flex-1">
+        <span className="sr-only">SKU do espaço {espaco.slot}</span>
+        <Input
+          value={sku}
+          inputMode="numeric"
+          onChange={(evento) => setSku(evento.target.value)}
+          className="h-8 font-mono text-xs"
+          placeholder="SKU"
+        />
+      </label>
+      <Button
+        size="sm"
+        variant="outline"
+        className="h-8 shrink-0 px-3 text-[11px]"
+        disabled={!mudou}
+        onClick={() => {
+          const descricao = valor ? descricaoConhecida(valor) || espaco.descricao : "";
+          onAplicar(
+            espaco,
+            { sku: valor, descricao },
+            valor ? "Alteração de SKU em Caixas Fechadas" : "Remoção de SKU em Caixas Fechadas",
+          );
+        }}
+      >
+        Salvar SKU
+      </Button>
     </div>
   );
 }
