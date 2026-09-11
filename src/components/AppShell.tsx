@@ -131,6 +131,36 @@ function iniciais(nome: string) {
   return (a + b).toUpperCase();
 }
 
+/** Alterna claro/escuro e guarda a preferência no aparelho. */
+function BotaoTema() {
+  const [tema, setTema] = useState<Tema>("claro");
+
+  useEffect(() => {
+    const atual = lerTema();
+    setTema(atual);
+    aplicarTema(atual);
+  }, []);
+
+  const trocar = () => {
+    const novo: Tema = tema === "escuro" ? "claro" : "escuro";
+    setTema(novo);
+    salvarTema(novo);
+  };
+
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={trocar}
+      aria-label={tema === "escuro" ? "Ativar modo claro" : "Ativar modo escuro"}
+      title={tema === "escuro" ? "Modo claro" : "Modo escuro"}
+      className="text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
+    >
+      {tema === "escuro" ? <Sun className="size-5" /> : <Moon className="size-5" />}
+    </Button>
+  );
+}
+
 function MenuUsuario() {
   const { perfil, admin, sair } = useAuth();
   const nome = perfil?.nome || perfil?.email || "Usuário";
