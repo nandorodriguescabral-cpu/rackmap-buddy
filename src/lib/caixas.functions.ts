@@ -282,6 +282,8 @@ type Alteracao = {
   esperado: { sku: string; descricao: string; endereco: string; slot: number };
   status?: string;
   responsavel?: string;
+  /** ISO "AAAA-MM-DD"; só é gravada quando o campo é enviado. */
+  validade?: string | null;
 };
 
 /**
