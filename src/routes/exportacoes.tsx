@@ -1,11 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Download, FileSpreadsheet, Loader2, Share2 } from "lucide-react";
+import { Boxes, Download, FileSpreadsheet, Loader2, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/lib/store";
 import { registrarAuditoria } from "@/lib/auditoria";
+import { carregarCaixas } from "@/lib/caixas";
+import { gerarXlsxCaixas, nomeArquivoCaixas } from "@/lib/export-caixas";
 
 export const Route = createFileRoute("/exportacoes")({
   head: () => ({
