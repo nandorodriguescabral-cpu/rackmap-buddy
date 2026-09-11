@@ -180,25 +180,31 @@ function CaixasFechadas() {
     );
   }, [enderecoBuscado, edicaoBuscada, blocos]);
 
+  /**
+   * Grava SOMENTE os campos da operação atual e atualiza apenas o registro
+   * afetado — nada de recarregar planilha, mapa ou índices inteiros.
+   */
   const aplicar = useCallback(
-    (espaco: EspacoCaixa, mudanca: Partial<EspacoCaixa>, acao: string) => {
-      const novo = { ...espaco, ...mudanca };
+    (espaco: EspacoCaixa, mudanca: MudancaCaixa, acao: string) => {
+      setEspacos((lista) =>
+        lista.map((item) => (item.sheetRow === espaco.sheetRow ? { ...item, ...mudanca } : item)),
+      );
       gravacoes.current = gravacoes.current
         .then(() =>
-          salvarEspacoCaixa(
-            espaco,
-            { status: novo.status, responsavel: novo.responsavel },
-            { acao, de: espaco.sku || null },
-          ).then((confirmado) => {
-            setEspacos((lista) =>
-              lista.map((item) => item.sheetRow === confirmado.sheetRow ? confirmado : item),
-            );
-            toast.success("Alteração confirmada na planilha original.");
-          }),
+          salvarEspacoCaixa(espaco, mudanca, { acao, de: espaco.sku || null }).then(
+            (confirmado) => {
+              setEspacos((lista) =>
+                lista.map((item) => (item.sheetRow === confirmado.sheetRow ? confirmado : item)),
+              );
+            },
+          ),
         )
-        .catch((e: unknown) =>
-          toast.error(e instanceof Error ? e.message : "Falha ao gravar na planilha"),
-        );
+        .catch((e: unknown) => {
+          setEspacos((lista) =>
+            lista.map((item) => (item.sheetRow === espaco.sheetRow ? espaco : item)),
+          );
+          toast.error(e instanceof Error ? e.message : "Falha ao gravar na planilha");
+        });
     },
     [],
   );
