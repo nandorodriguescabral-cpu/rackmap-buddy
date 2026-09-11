@@ -259,6 +259,16 @@ export async function importarBancoCaixas(
     if (error) throw new Error(error.message);
     aoProgredir?.(Math.min(i + 500, registros.length), registros.length);
   }
+
+  // guarda o arquivo original como molde da exportação operacional (Planilha 1)
+  await guardarModeloOperacional({
+    nomeArquivo: previa.nomeArquivo,
+    aba: previa.aba,
+    cols: previa.cols,
+    buffer: previa.buffer,
+    importadoEm: agora,
+  });
+
   return registros.length;
 }
 
