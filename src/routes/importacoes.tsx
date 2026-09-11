@@ -28,6 +28,15 @@ import {
 import { analisarEstrutura, type PreviaEstrutura } from "@/lib/estrutura";
 import { registrarMovimentacoes } from "@/lib/movimentacao";
 import { NOME_FONTE, type FonteId } from "@/lib/fontes";
+import {
+  analisarPlanilhaCaixas,
+  baixarBackupCaixas,
+  importarBancoCaixas,
+  restaurarBackupCaixas,
+  resumoBancoCaixas,
+  type PreviaCaixas,
+  type ResumoBancoCaixas,
+} from "@/lib/caixas-import";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/importacoes")({
@@ -75,12 +84,75 @@ function Importacoes() {
   const [confirmarApagar, setConfirmarApagar] = useState<FonteId | null>(null);
   const [historico, setHistorico] = useState<RegistroImportacao[]>([]);
 
+  const [previaCaixas, setPreviaCaixas] = useState<PreviaCaixas | null>(null);
+  const [bancoCaixas, setBancoCaixas] = useState<ResumoBancoCaixas | null>(null);
+  const [caixasOcupado, setCaixasOcupado] = useState("");
+
   const inputBase = useRef<HTMLInputElement>(null);
   const inputEstrutura = useRef<HTMLInputElement>(null);
+  const inputCaixas = useRef<HTMLInputElement>(null);
+  const inputBackup = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!pronto) void carregar();
   }, [pronto, carregar]);
+
+  useEffect(() => {
+    void resumoBancoCaixas().then(setBancoCaixas).catch(() => setBancoCaixas(null));
+  }, []);
+
+  const lerCaixas = async (file: File) => {
+    setCaixasOcupado("Lendo a planilha…");
+    try {
+      setPreviaCaixas(await analisarPlanilhaCaixas(await file.arrayBuffer(), file.name));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não consegui ler a planilha de caixas");
+    } finally {
+      setCaixasOcupado("");
+    }
+  };
+
+  const confirmarCaixas = async () => {
+    if (!previaCaixas) return;
+    setCaixasOcupado("Gravando…");
+    try {
+      const total = await importarBancoCaixas(previaCaixas, (f, t) =>
+        setCaixasOcupado(`Gravando… ${Math.round((f / t) * 100)}%`),
+      );
+      setPreviaCaixas(null);
+      setBancoCaixas(await resumoBancoCaixas());
+      toast.success(`${total.toLocaleString("pt-BR")} registros importados`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha ao importar o banco de caixas");
+    } finally {
+      setCaixasOcupado("");
+    }
+  };
+
+  const fazerBackup = async () => {
+    setCaixasOcupado("Gerando backup…");
+    try {
+      const total = await baixarBackupCaixas();
+      toast.success(`Backup com ${total.toLocaleString("pt-BR")} registros`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha ao gerar o backup");
+    } finally {
+      setCaixasOcupado("");
+    }
+  };
+
+  const restaurar = async (file: File) => {
+    setCaixasOcupado("Restaurando…");
+    try {
+      const total = await restaurarBackupCaixas(await file.text());
+      setBancoCaixas(await resumoBancoCaixas());
+      toast.success(`${total.toLocaleString("pt-BR")} registros restaurados`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha ao restaurar o backup");
+    } finally {
+      setCaixasOcupado("");
+    }
+  };
 
   useEffect(() => {
     void historicoImportacoes().then(setHistorico);
@@ -391,6 +463,89 @@ function Importacoes() {
         </section>
       )}
 
+      <section className="mt-5 rounded-2xl border border-border bg-card p-4 shadow-sm">
+        <h3 className="flex items-center gap-2 text-sm font-semibold tracking-tight uppercase">
+          <FileSpreadsheet className="size-4" /> Importar banco de Caixas Fechadas
+        </h3>
+        <p className="mt-1 text-xs text-muted-foreground">
+          A planilha baixada (.xlsx) é o banco das Caixas Fechadas. Depois de importar, toda a
+          operação acontece dentro do sistema — a planilha online não é mais alterada.
+        </p>
+
+        <input
+          ref={inputCaixas}
+          type="file"
+          accept=".xlsx"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void lerCaixas(f);
+            e.target.value = "";
+          }}
+        />
+        <input
+          ref={inputBackup}
+          type="file"
+          accept="application/json,.json"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void restaurar(f);
+            e.target.value = "";
+          }}
+        />
+
+        <dl className="mt-3 grid grid-cols-2 gap-2 text-xs lg:grid-cols-3">
+          <Texto rotulo="Registros no banco" valor={(bancoCaixas?.registros ?? 0).toLocaleString("pt-BR")} />
+          <Texto rotulo="Última atualização" valor={dataBr(bancoCaixas?.ultimaImportacao ?? null)} />
+          <Texto
+            rotulo="Situação"
+            valor={caixasOcupado || (bancoCaixas?.registros ? "Sincronizado" : "Sem dados")}
+          />
+        </dl>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button onClick={() => inputCaixas.current?.click()} disabled={!!caixasOcupado}>
+            <Upload className="size-4" /> Selecionar planilha
+          </Button>
+          <Button variant="outline" onClick={() => void fazerBackup()} disabled={!!caixasOcupado}>
+            Fazer backup do banco
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => inputBackup.current?.click()}
+            disabled={!!caixasOcupado}
+          >
+            Restaurar backup
+          </Button>
+        </div>
+
+        {previaCaixas && (
+          <div className="mt-4 rounded-xl border border-primary/50 p-3">
+            <p className="text-sm font-medium">
+              {previaCaixas.nomeArquivo} · aba {previaCaixas.aba}
+            </p>
+            <dl className="mt-2 grid grid-cols-3 gap-2 text-sm">
+              <Item rotulo="Registros" valor={previaCaixas.espacos.length} />
+              <Item rotulo="Novos" valor={previaCaixas.novos} />
+              <Item rotulo="Atualizados" valor={previaCaixas.atualizados} />
+            </dl>
+            <p className="mt-2 text-[11px] text-muted-foreground">
+              Validade, status, responsável e status físico já registrados no sistema são
+              preservados.
+            </p>
+            <div className="mt-3 flex gap-2">
+              <Button variant="secondary" disabled={!!caixasOcupado} onClick={() => setPreviaCaixas(null)}>
+                Cancelar
+              </Button>
+              <Button disabled={!!caixasOcupado} onClick={() => void confirmarCaixas()}>
+                Confirmar importação
+              </Button>
+            </div>
+          </div>
+        )}
+      </section>
+
       <SgiSync />
 
       <section className="mt-6">
@@ -446,6 +601,15 @@ function Item({ rotulo, valor }: { rotulo: string; valor: number }) {
     <div className="rounded-lg border border-border px-3 py-2">
       <dt className="text-[10px] text-muted-foreground uppercase">{rotulo}</dt>
       <dd className="font-mono text-base font-bold">{valor}</dd>
+    </div>
+  );
+}
+
+function Texto({ rotulo, valor }: { rotulo: string; valor: string }) {
+  return (
+    <div className="rounded-lg border border-border px-3 py-2">
+      <dt className="text-[10px] text-muted-foreground uppercase">{rotulo}</dt>
+      <dd className="truncate font-medium">{valor}</dd>
     </div>
   );
 }

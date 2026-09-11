@@ -33,7 +33,7 @@ import {
   resumoCaixas,
   rotuloValidade,
   salvarEspacoCaixa,
-  sincronizarPlanilhaCaixas,
+  
   STATUS_DISPONIVEL,
   STATUS_RETIRADA,
   type BlocoCaixa,
@@ -216,11 +216,11 @@ function CaixasFechadas() {
   const sincronizar = async () => {
     setSincronizando(true);
     try {
-      const lista = await sincronizarPlanilhaCaixas();
+      const lista = await carregarCaixas();
       setEspacos(lista);
-      toast.success(`Planilha sincronizada — ${lista.length} espaços.`);
+      toast.success(`Atualizado — ${lista.length} espaços.`);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Falha ao sincronizar a planilha");
+      toast.error(e instanceof Error ? e.message : "Falha ao atualizar os dados");
     } finally {
       setSincronizando(false);
     }
@@ -395,11 +395,11 @@ function CaixasFechadas() {
           <AlertTriangle className="mx-auto size-8 text-muted-foreground" />
           <p className="mt-3 text-sm font-medium">Nenhum espaço carregado ainda</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Toque no botão de sincronizar para trazer a planilha online.
+            Importe a planilha das Caixas Fechadas na aba Importação de Dados.
           </p>
           <Button className="mt-4" onClick={() => void sincronizar()} disabled={sincronizando}>
             {sincronizando ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
-            Sincronizar planilha
+            Atualizar
           </Button>
         </div>
       ) : (

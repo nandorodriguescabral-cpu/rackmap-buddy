@@ -8,7 +8,7 @@
 import { get as idbGet, set as idbSet } from "idb-keyval";
 import { supabase } from "@/integrations/supabase/client";
 import { registrarAuditoria } from "./auditoria";
-import { sincronizarCaixas, type EspacoCaixa } from "./caixas.functions";
+import type { EspacoCaixa } from "./caixas.functions";
 
 export type { EspacoCaixa };
 
@@ -102,18 +102,6 @@ export async function carregarCaixas(): Promise<EspacoCaixa[]> {
   }
 }
 
-/** Relê o modelo (planilha online) e atualiza a base interna + cache. */
-export async function sincronizarPlanilhaCaixas(): Promise<EspacoCaixa[]> {
-  await enviarPendentesCaixas();
-  const { espacos } = await sincronizarCaixas();
-  await idbSet(K_CACHE, espacos);
-  registrarAuditoria({
-    tipo: "importacao",
-    acao: "Importação do modelo de Caixas Fechadas",
-    detalhes: { espacos: espacos.length },
-  });
-  return espacos;
-}
 
 /* ---------------- status internos ---------------- */
 
