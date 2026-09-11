@@ -117,7 +117,9 @@ export async function sincronizarPlanilhaCaixas(): Promise<EspacoCaixa[]> {
 
 /* ---------------- fila offline ---------------- */
 
-type Pendencia = Pick<EspacoCaixa, "status" | "responsavel"> & {
+/** Só viajam os campos realmente alterados — o restante da linha fica intacto. */
+export type MudancaCaixa = Partial<Pick<EspacoCaixa, "status" | "responsavel" | "validade">>;
+type Pendencia = MudancaCaixa & {
   esperado: Pick<EspacoCaixa, "sku" | "descricao" | "endereco" | "slot">;
 };
 type Fila = Record<number, Pendencia>;
