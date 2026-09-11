@@ -304,12 +304,29 @@ function CaixasFechadas() {
       </div>
 
       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+        <span
+          className={cn(
+            "rounded-full border px-2 py-0.5 font-semibold",
+            sync === "sincronizado"
+              ? "border-success/50 text-success"
+              : sync === "sincronizando"
+                ? "border-warning/60 text-warning-foreground"
+                : "border-destructive/60 text-destructive",
+          )}
+        >
+          {sync === "sincronizado"
+            ? "Sincronizado"
+            : sync === "sincronizando"
+              ? "Sincronizando..."
+              : "Não sincronizado"}
+        </span>
         <span className="text-muted-foreground">
           {resumo.ocupados} de {resumo.total} espaços ocupados
         </span>
         <span className="font-semibold text-success">{resumoFisico.livres} espaços livres</span>
         <span className="font-semibold text-warning-foreground">{resumoFisico.ocupadas} ocupadas</span>
         <span className="font-semibold text-destructive">{resumoFisico.cheias} cheias/bloqueadas</span>
+
         <button
           type="button"
           onClick={() => setPainelValidade((v) => !v)}
@@ -451,8 +468,7 @@ function CaixasFechadas() {
           pos={posSel}
           edicao={edicao}
           nomes={nomesResponsaveis}
-          statusOficiais={statusOficiais}
-          erroListas={erroListas}
+
           statusEspacos={statusEspacos}
           slotAberto={slotAberto}
           onStatusEspaco={alterarStatusEspaco}
