@@ -8,7 +8,7 @@
 import { get as idbGet, set as idbSet } from "idb-keyval";
 import { supabase } from "@/integrations/supabase/client";
 import { registrarAuditoria } from "./auditoria";
-import { sincronizarCaixas, gravarEspacosCaixas, type EspacoCaixa } from "./caixas.functions";
+import { sincronizarCaixas, type EspacoCaixa } from "./caixas.functions";
 
 export type { EspacoCaixa };
 
