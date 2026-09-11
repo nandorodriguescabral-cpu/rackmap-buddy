@@ -108,6 +108,8 @@ function CaixasFechadas() {
   const [statusOficiais, setStatusOficiais] = useState<{ disponivel: string; retirada: string } | null>(null);
   const [erroListas, setErroListas] = useState("");
   const gravacoes = useRef<Promise<unknown>>(Promise.resolve());
+  const espacosRef = useRef<EspacoCaixa[]>([]);
+  espacosRef.current = espacos;
 
   useEffect(() => {
     if (!pronto) void carregar();
