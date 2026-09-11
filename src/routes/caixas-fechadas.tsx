@@ -575,11 +575,13 @@ function RackCaixas({
   selecionada,
   onSelecionar,
   descricoes,
+  statusPosicoes,
 }: {
   bloco: BlocoCaixa;
   selecionada: string | null;
   onSelecionar: (endereco: string) => void;
   descricoes: Map<string, string>;
+  statusPosicoes: Record<string, EstadoPosicaoCaixa>;
 }) {
   const ocupadas = bloco.posicoes.filter((p) => p.espacos.some((e) => e.sku)).length;
   return (
@@ -610,6 +612,7 @@ function RackCaixas({
               selecionada={selecionada}
               onSelecionar={onSelecionar}
               descricoes={descricoes}
+              statusPosicoes={statusPosicoes}
             />
           ))}
         </div>
@@ -625,6 +628,7 @@ function LinhaCaixas({
   selecionada,
   onSelecionar,
   descricoes,
+  statusPosicoes,
 }: {
   linha: string;
   colunas: string[];
@@ -632,6 +636,7 @@ function LinhaCaixas({
   selecionada: string | null;
   onSelecionar: (endereco: string) => void;
   descricoes: Map<string, string>;
+  statusPosicoes: Record<string, EstadoPosicaoCaixa>;
 }) {
   return (
     <>
@@ -649,6 +654,7 @@ function LinhaCaixas({
             selecionada={selecionada === pos.endereco}
             onSelecionar={onSelecionar}
             descricoes={descricoes}
+            statusFisico={statusPosicoes[pos.endereco]?.status ?? "livre"}
           />
         );
       })}
@@ -661,11 +667,13 @@ function CelulaCaixa({
   selecionada,
   onSelecionar,
   descricoes,
+  statusFisico,
 }: {
   pos: PosicaoCaixa;
   selecionada: boolean;
   onSelecionar: (endereco: string) => void;
   descricoes: Map<string, string>;
+  statusFisico: StatusFisicoCaixa;
 }) {
   const ocupados = pos.espacos.filter((e) => e.sku);
   const pior = ocupados.reduce<string | null>((acc, e) => {
@@ -682,6 +690,8 @@ function CelulaCaixa({
       className={cn(
         "min-h-24 rounded-md border p-1.5 text-left",
         ocupados.length ? CORES[pior ?? "ok"] : "border-dashed border-border",
+        statusFisico === "cheia" && "border-destructive bg-destructive/10",
+        statusFisico === "ocupada" && !ocupados.length && "border-warning bg-warning/10",
         selecionada && "border-primary ring-2 ring-primary",
       )}
     >
@@ -690,7 +700,7 @@ function CelulaCaixa({
           L{pos.linha} • {pos.coluna}
         </span>
         <span className="rounded-full bg-card px-1.5 text-[9px] font-semibold text-muted-foreground">
-          {ocupados.length}/{pos.espacos.length}
+          {rotuloStatusPosicaoCaixa[statusFisico]}
         </span>
       </div>
       {ocupados.length ? (
