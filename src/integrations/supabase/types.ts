@@ -125,6 +125,42 @@ export type Database = {
         }
         Relationships: []
       }
+      caixas_fechadas_espacos: {
+        Row: {
+          coluna: string
+          endereco: string
+          linha: string
+          rack: string
+          sheet_row: number
+          slot: number
+          status_fisico: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          coluna: string
+          endereco: string
+          linha: string
+          rack: string
+          sheet_row: number
+          slot: number
+          status_fisico?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          coluna?: string
+          endereco?: string
+          linha?: string
+          rack?: string
+          sheet_row?: number
+          slot?: number
+          status_fisico?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       caixas_fechadas_posicoes: {
         Row: {
           coluna: string

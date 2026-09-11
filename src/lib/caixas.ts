@@ -117,7 +117,9 @@ export async function sincronizarPlanilhaCaixas(): Promise<EspacoCaixa[]> {
 
 /* ---------------- fila offline ---------------- */
 
-type Pendencia = Pick<EspacoCaixa, "status" | "responsavel"> & {
+/** Só viajam os campos realmente alterados — o restante da linha fica intacto. */
+export type MudancaCaixa = Partial<Pick<EspacoCaixa, "status" | "responsavel" | "validade">>;
+type Pendencia = MudancaCaixa & {
   esperado: Pick<EspacoCaixa, "sku" | "descricao" | "endereco" | "slot">;
 };
 type Fila = Record<number, Pendencia>;
@@ -160,7 +162,7 @@ export function iniciarSyncCaixas() {
 /** Grava um espaço: cache imediato, fila persistente e envio em segundo plano. */
 export async function salvarEspacoCaixa(
   espaco: EspacoCaixa,
-  mudanca: Pick<EspacoCaixa, "status" | "responsavel">,
+  mudanca: MudancaCaixa,
   contexto: { acao: string; de?: string | null },
 ): Promise<EspacoCaixa> {
   const novo: EspacoCaixa = { ...espaco, ...mudanca };
@@ -172,9 +174,11 @@ export async function salvarEspacoCaixa(
   );
 
   const fila = await lerFila();
+  // Somente os campos da operação atual entram na fila; validade nunca é
+  // sobrescrita por uma retirada e status/responsável não mudam ao editar a validade.
   fila[espaco.sheetRow] = {
-    status: novo.status,
-    responsavel: novo.responsavel,
+    ...(fila[espaco.sheetRow] ?? {}),
+    ...mudanca,
     esperado: {
       sku: espaco.sku,
       descricao: espaco.descricao,
