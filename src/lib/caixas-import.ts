@@ -1,0 +1,302 @@
+/**
+ * Caixas Fechadas — a planilha BAIXADA (.xlsx) é o banco de dados operacional.
+ *
+ * O arquivo é importado uma vez pela aba IMPORTAÇÃO; depois disso o sistema
+ * trabalha somente sobre o banco interno. A planilha ONLINE não participa mais
+ * de nenhuma operação.
+ *
+ * Ao reimportar, os registros são reconhecidos pela chave
+ * endereço + espaço (e código), e as informações operacionais do sistema
+ * (validade, status, responsável e status físico) são preservadas.
+ */
+import * as XLSX from "xlsx";
+import { supabase } from "@/integrations/supabase/client";
+import type { EspacoCaixa } from "./caixas.functions";
+import { serialParaIso } from "./caixas.functions";
+
+const norm = (s: unknown) =>
+  String(s ?? "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]/g, "");
+
+export type PreviaCaixas = {
+  nomeArquivo: string;
+  aba: string;
+  espacos: EspacoCaixa[];
+  novos: number;
+  atualizados: number;
+};
+
+export type ResumoBancoCaixas = {
+  registros: number;
+  ultimaImportacao: string | null;
+};
+
+const chave = (endereco: string, slot: number) => `${endereco.trim().toUpperCase()}#${slot}`;
+
+function partesEndereco(endereco: string) {
+  const m = endereco.trim().match(/^\s*Rack\s*(\w+)\s*-\s*(\w)(\w)\s*$/i);
+  if (m) return { rack: m[1]!, linha: m[2]!, coluna: m[3]! };
+  const partes = endereco.split("-");
+  return {
+    rack: (partes[0] ?? endereco).replace(/^rack/i, "").trim() || "—",
+    linha: (partes[1] ?? "").slice(0, 1) || "—",
+    coluna: (partes[1] ?? "").slice(1) || "—",
+  };
+}
+
+/** Lê o arquivo e monta os espaços, resolvendo a descrição pela aba Base. */
+export function lerPlanilhaCaixas(buffer: ArrayBuffer, nomeArquivo: string) {
+  const wb = XLSX.read(buffer, { type: "array", cellDates: true });
+
+  // aba de endereçamento = a que tem as colunas Código/Endereço
+  let abaEnd = "";
+  let linhas: unknown[][] = [];
+  let cols = { codigo: -1, descricao: -1, validade: -1, endereco: -1, status: -1, resp: -1 };
+  for (const nome of wb.SheetNames) {
+    const dados = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[nome]!, {
+      header: 1,
+      raw: true,
+      defval: null,
+      blankrows: false,
+    });
+    const cabecalho = (dados[0] ?? []).map(norm);
+    const iEndereco = cabecalho.indexOf("endereco");
+    const iCodigo = cabecalho.findIndex((c) => c === "codigo" || c === "codigomaterial");
+    if (iEndereco >= 0 && iCodigo >= 0) {
+      abaEnd = nome;
+      linhas = dados.slice(1);
+      cols = {
+        codigo: iCodigo,
+        descricao: cabecalho.findIndex((c) => c.startsWith("descricao") || c === "nomematerial"),
+        validade: cabecalho.indexOf("validade"),
+        endereco: iEndereco,
+        status: cabecalho.indexOf("status"),
+        resp: cabecalho.findIndex((c) => c.startsWith("responsavel")),
+      };
+      break;
+    }
+  }
+  if (!abaEnd) throw new Error("Não encontrei uma aba com as colunas Código e Endereço.");
+
+  // aba Base: código -> descrição
+  const descricoes = new Map<string, string>();
+  for (const nome of wb.SheetNames) {
+    if (nome === abaEnd) continue;
+    const dados = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[nome]!, {
+      header: 1,
+      raw: true,
+      defval: null,
+      blankrows: false,
+    });
+    const cabecalho = (dados[0] ?? []).map(norm);
+    const iCod = cabecalho.findIndex((c) => c === "codigomaterial" || c === "codigo");
+    const iNome = cabecalho.findIndex((c) => c === "nomematerial" || c.startsWith("descricao"));
+    if (iCod < 0 || iNome < 0) continue;
+    for (const l of dados.slice(1)) {
+      const cod = codigoTexto(l?.[iCod]);
+      if (cod) descricoes.set(cod, String(l?.[iNome] ?? "").trim());
+    }
+  }
+
+  const contador = new Map<string, number>();
+  const espacos: EspacoCaixa[] = [];
+  linhas.forEach((l, i) => {
+    const endereco = String(l?.[cols.endereco] ?? "").trim();
+    if (!endereco) return;
+    const slot = (contador.get(endereco) ?? 0) + 1;
+    contador.set(endereco, slot);
+    const { rack, linha, coluna } = partesEndereco(endereco);
+    const sku = codigoTexto(l?.[cols.codigo]);
+    const bruta = cols.descricao >= 0 ? String(l?.[cols.descricao] ?? "").trim() : "";
+    const descricao = bruta.startsWith("=") || !bruta ? (descricoes.get(sku) ?? "") : bruta;
+    espacos.push({
+      sheetRow: i + 2,
+      endereco,
+      rack,
+      linha,
+      coluna,
+      slot,
+      sku,
+      descricao,
+      validade: validadeDaCelula(cols.validade >= 0 ? l?.[cols.validade] : null),
+      status: cols.status >= 0 ? String(l?.[cols.status] ?? "").trim() : "",
+      responsavel: cols.resp >= 0 ? String(l?.[cols.resp] ?? "").trim() : "",
+    });
+  });
+
+  return { aba: abaEnd, nomeArquivo, espacos };
+}
+
+const codigoTexto = (v: unknown) => {
+  if (v == null) return "";
+  if (typeof v === "number") return String(Math.round(v));
+  return String(v).trim();
+};
+
+const validadeDaCelula = (v: unknown): string | null => {
+  if (v instanceof Date)
+    return `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, "0")}-01`;
+  return serialParaIso(v);
+};
+
+/** Compara o arquivo com o banco interno e devolve a prévia da importação. */
+export async function analisarPlanilhaCaixas(
+  buffer: ArrayBuffer,
+  nomeArquivo: string,
+): Promise<PreviaCaixas> {
+  const { aba, espacos } = lerPlanilhaCaixas(buffer, nomeArquivo);
+  const atuais = await lerBancoCaixas();
+  const existentes = new Set(atuais.map((e) => chave(e.endereco, e.slot)));
+  let atualizados = 0;
+  for (const e of espacos) if (existentes.has(chave(e.endereco, e.slot))) atualizados++;
+  return { nomeArquivo, aba, espacos, atualizados, novos: espacos.length - atualizados };
+}
+
+/** Lê o banco interno completo (paginado). */
+export async function lerBancoCaixas(): Promise<EspacoCaixa[]> {
+  const linhas: Record<string, unknown>[] = [];
+  for (let de = 0; ; ) {
+    const { data, error } = await supabase
+      .from("caixas_fechadas")
+      .select("*")
+      .order("sheet_row")
+      .range(de, de + 999);
+    if (error) throw new Error(error.message);
+    if (!data?.length) break;
+    linhas.push(...(data as Record<string, unknown>[]));
+    de += data.length;
+    if (data.length < 1000) break;
+  }
+  return linhas.map((r) => ({
+    sheetRow: Number(r["sheet_row"]),
+    endereco: String(r["endereco"] ?? ""),
+    rack: String(r["rack"] ?? ""),
+    linha: String(r["linha"] ?? ""),
+    coluna: String(r["coluna"] ?? ""),
+    slot: Number(r["slot"] ?? 1),
+    sku: String(r["sku"] ?? ""),
+    descricao: String(r["descricao"] ?? ""),
+    validade: (r["validade"] as string | null) ?? null,
+    status: String(r["status"] ?? ""),
+    responsavel: String(r["responsavel"] ?? ""),
+  }));
+}
+
+/**
+ * Grava a planilha no banco interno.
+ * Preserva validade, status e responsável dos registros que já existiam.
+ */
+export async function importarBancoCaixas(
+  previa: PreviaCaixas,
+  aoProgredir?: (feitos: number, total: number) => void,
+): Promise<number> {
+  const atuais = await lerBancoCaixas();
+  const antigos = new Map(atuais.map((e) => [chave(e.endereco, e.slot), e]));
+  const agora = new Date().toISOString();
+
+  const registros = previa.espacos.map((e) => {
+    const anterior = antigos.get(chave(e.endereco, e.slot));
+    return {
+      sheet_row: e.sheetRow,
+      endereco: e.endereco,
+      rack: e.rack,
+      linha: e.linha,
+      coluna: e.coluna,
+      slot: e.slot,
+      sku: e.sku,
+      descricao: e.descricao,
+      // operacionais do sistema têm prioridade sobre o arquivo
+      validade: anterior?.validade ?? e.validade,
+      status: anterior?.status || e.status || "Disponivel",
+      responsavel: anterior?.responsavel ?? e.responsavel,
+      updated_at: agora,
+    };
+  });
+
+  for (let i = 0; i < registros.length; i += 500) {
+    const { error } = await supabase
+      .from("caixas_fechadas")
+      .upsert(registros.slice(i, i + 500) as never, { onConflict: "sheet_row" });
+    if (error) throw new Error(error.message);
+    aoProgredir?.(Math.min(i + 500, registros.length), registros.length);
+  }
+  return registros.length;
+}
+
+/** Resumo mostrado na aba Importação. */
+export async function resumoBancoCaixas(): Promise<ResumoBancoCaixas> {
+  const { count, error } = await supabase
+    .from("caixas_fechadas")
+    .select("sheet_row", { count: "exact", head: true });
+  if (error) throw new Error(error.message);
+  const { data } = await supabase
+    .from("caixas_fechadas")
+    .select("updated_at")
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return {
+    registros: count ?? 0,
+    ultimaImportacao: (data?.updated_at as string | undefined) ?? null,
+  };
+}
+
+/* ---------------- backup / restauração ---------------- */
+
+export async function baixarBackupCaixas(): Promise<number> {
+  const caixas = await lerBancoCaixas();
+  const { data: fisicos } = await supabase
+    .from("caixas_fechadas_espacos")
+    .select("*")
+    .order("sheet_row");
+  const conteudo = JSON.stringify({ versao: 1, criadoEm: new Date().toISOString(), caixas, fisicos });
+  const url = URL.createObjectURL(new Blob([conteudo], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `backup-caixas-fechadas-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  return caixas.length;
+}
+
+export async function restaurarBackupCaixas(texto: string): Promise<number> {
+  const dados = JSON.parse(texto) as {
+    caixas?: EspacoCaixa[];
+    fisicos?: Record<string, unknown>[];
+  };
+  const caixas = dados.caixas ?? [];
+  if (!caixas.length) throw new Error("Backup sem registros de caixas.");
+  const agora = new Date().toISOString();
+  const registros = caixas.map((e) => ({
+    sheet_row: e.sheetRow,
+    endereco: e.endereco,
+    rack: e.rack,
+    linha: e.linha,
+    coluna: e.coluna,
+    slot: e.slot,
+    sku: e.sku,
+    descricao: e.descricao,
+    validade: e.validade,
+    status: e.status || "Disponivel",
+    responsavel: e.responsavel,
+    updated_at: agora,
+  }));
+  for (let i = 0; i < registros.length; i += 500) {
+    const { error } = await supabase
+      .from("caixas_fechadas")
+      .upsert(registros.slice(i, i + 500) as never, { onConflict: "sheet_row" });
+    if (error) throw new Error(error.message);
+  }
+  if (dados.fisicos?.length) {
+    for (let i = 0; i < dados.fisicos.length; i += 500) {
+      const { error } = await supabase
+        .from("caixas_fechadas_espacos")
+        .upsert(dados.fisicos.slice(i, i + 500) as never, { onConflict: "sheet_row" });
+      if (error) throw new Error(error.message);
+    }
+  }
+  return registros.length;
+}
