@@ -62,6 +62,30 @@ function Exportacoes() {
     }
   };
 
+  const exportarCaixasFechadas = async () => {
+    setOcupado("caixas");
+    try {
+      const espacos = await carregarCaixas();
+      if (!espacos.length) {
+        toast.error("Nenhuma caixa fechada no banco interno. Importe a planilha na aba Importação.");
+        return;
+      }
+      const nome = nomeArquivoCaixas();
+      const url = URL.createObjectURL(gerarXlsxCaixas(espacos));
+      registrarAuditoria({
+        tipo: "exportacao",
+        acao: "Exportação das Caixas Fechadas",
+        detalhes: { arquivo: nome, registros: espacos.length },
+      });
+      baixar({ nome, url });
+      toast.success("Planilha de Caixas Fechadas gerada com as alterações do sistema.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha ao exportar caixas fechadas");
+    } finally {
+      setOcupado(null);
+    }
+  };
+
   const compartilhar = async () => {
     if (!arquivo) return;
     const blob = await fetch(arquivo.url).then((r) => r.blob());
