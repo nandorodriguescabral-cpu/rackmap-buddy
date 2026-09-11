@@ -127,22 +127,23 @@ let ligado = false;
 
 const lerFila = async (): Promise<Fila> => ((await idbGet(K_FILA)) as Fila | undefined) ?? {};
 
-export async function enviarPendentesCaixas(): Promise<void> {
-  if (enviando) return;
-  if (typeof navigator !== "undefined" && !navigator.onLine) return;
+export async function enviarPendentesCaixas(): Promise<EspacoCaixa[]> {
+  if (enviando) return [];
+  if (typeof navigator !== "undefined" && !navigator.onLine) return [];
   const fila = await lerFila();
   const linhas = Object.keys(fila);
-  if (!linhas.length) return;
+  if (!linhas.length) return [];
   enviando = true;
   try {
     const alteracoes = linhas.map((row) => ({ sheetRow: Number(row), ...fila[Number(row)]! }));
-    await gravarEspacosCaixas({ data: { alteracoes } });
+    const { espacos } = await gravarEspacosCaixas({ data: { alteracoes } });
     const atual = await lerFila();
     for (const row of linhas) {
       const n = Number(row);
       if (JSON.stringify(atual[n]) === JSON.stringify(fila[n])) delete atual[n];
     }
     await idbSet(K_FILA, atual);
+    return espacos;
   } finally {
     enviando = false;
   }
@@ -192,8 +193,14 @@ export async function salvarEspacoCaixa(
     detalhes: { validade: novo.validade, status: novo.status, responsavel: novo.responsavel },
   });
 
-  await enviarPendentesCaixas();
-  return novo;
+  const confirmados = await enviarPendentesCaixas();
+  const confirmado = confirmados.find((item) => item.sheetRow === espaco.sheetRow) ?? novo;
+  const cacheConfirmado = ((await idbGet(K_CACHE)) as EspacoCaixa[] | undefined) ?? [];
+  await idbSet(
+    K_CACHE,
+    cacheConfirmado.map((item) => item.sheetRow === espaco.sheetRow ? confirmado : item),
+  );
+  return confirmado;
 }
 
 /* ---------------- estrutura visual ---------------- */

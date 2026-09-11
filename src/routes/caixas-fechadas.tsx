@@ -189,7 +189,12 @@ function CaixasFechadas() {
             espaco,
             { status: novo.status, responsavel: novo.responsavel },
             { acao, de: espaco.sku || null },
-          ),
+          ).then((confirmado) => {
+            setEspacos((lista) =>
+              lista.map((item) => item.sheetRow === confirmado.sheetRow ? confirmado : item),
+            );
+            toast.success("Alteração confirmada na planilha original.");
+          }),
         )
         .catch((e: unknown) =>
           toast.error(e instanceof Error ? e.message : "Falha ao gravar na planilha"),

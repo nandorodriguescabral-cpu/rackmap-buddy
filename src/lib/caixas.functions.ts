@@ -170,14 +170,10 @@ async function valoresValidacao(coluna: "E" | "F"): Promise<string[]> {
       )}`,
   );
 
-  const valores: string[] = [];
-  const adicionar = (valor: unknown) => {
-    const texto = String(valor ?? "");
-    if (texto.trim() && !valores.includes(texto)) valores.push(texto);
-  };
-  const intervalos: string[] = [];
+  let valoresDiretos: string[] | null = null;
+  let intervalo: string | null = null;
   const sheets = (meta["sheets"] as Record<string, unknown>[] | undefined) ?? [];
-  for (const sheet of sheets) {
+  busca: for (const sheet of sheets) {
     for (const bloco of (sheet["data"] as Record<string, unknown>[] | undefined) ?? []) {
       for (const linha of (bloco["rowData"] as Record<string, unknown>[] | undefined) ?? []) {
         for (const celula of (linha["values"] as Record<string, unknown>[] | undefined) ?? []) {
@@ -186,28 +182,25 @@ async function valoresValidacao(coluna: "E" | "F"): Promise<string[]> {
           if (!condicao) continue;
           const tipo = String(condicao["type"] ?? "");
           const itens = (condicao["values"] as Record<string, unknown>[] | undefined) ?? [];
-          for (const item of itens) {
-            const original = String(item["userEnteredValue"] ?? "");
-            if (!original) continue;
-            if (tipo === "ONE_OF_RANGE" || original.startsWith("=")) {
-              const intervalo = original.replace(/^=/, "");
-              if (intervalo && !intervalos.includes(intervalo)) intervalos.push(intervalo);
-            } else {
-              adicionar(original);
-            }
-          }
+          const originais = itens.map((item) => String(item["userEnteredValue"] ?? ""));
+          const referencia = originais.find((item) => item.startsWith("="));
+          if (tipo === "ONE_OF_RANGE" || referencia) intervalo = (referencia ?? originais[0] ?? "").replace(/^=/, "");
+          else valoresDiretos = originais.filter((item) => item.trim());
+          if (intervalo || valoresDiretos?.length) break busca;
         }
       }
     }
   }
 
-  for (const intervalo of intervalos) {
+  if (intervalo) {
     const dados = await chamar(
       `/spreadsheets/${PLANILHA_ID}/values/${encodeURIComponent(intervalo)}?valueRenderOption=FORMATTED_VALUE`,
     );
-    for (const linha of ((dados["values"] as unknown[][]) ?? [])) adicionar(linha?.[0]);
+    return ((dados["values"] as unknown[][]) ?? [])
+      .map((linha) => String(linha?.[0] ?? ""))
+      .filter((item) => item.trim());
   }
-  return valores;
+  return valoresDiretos ?? [];
 }
 
 export const listarResponsaveisCaixas = createServerFn({ method: "GET" })
@@ -269,6 +262,7 @@ export const gravarEspacosCaixas = createServerFn({ method: "POST" })
     const nomes = await valoresValidacao("F");
     const statusOficiais = await valoresValidacao("E");
     const agora = new Date().toISOString();
+    const confirmados: EspacoCaixa[] = [];
     for (const a of alteracoes) {
       const atual = await chamar(
         `/spreadsheets/${PLANILHA_ID}/values/${encodeURIComponent(`${ABA}!A${a.sheetRow}:F${a.sheetRow}`)}?valueRenderOption=FORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING`,
@@ -308,6 +302,7 @@ export const gravarEspacosCaixas = createServerFn({ method: "POST" })
       if (!confirmadoInterpretado) throw new Error("A linha confirmada não pôde ser relida.");
       confirmadoInterpretado.sheetRow = a.sheetRow;
       confirmadoInterpretado.slot = a.esperado.slot;
+      confirmados.push(confirmadoInterpretado);
       const { error } = await context.supabase.from("caixas_fechadas").upsert({
         sheet_row: confirmadoInterpretado.sheetRow,
         endereco: confirmadoInterpretado.endereco,
@@ -325,5 +320,5 @@ export const gravarEspacosCaixas = createServerFn({ method: "POST" })
       } as never, { onConflict: "sheet_row" });
       if (error) throw new Error(error.message);
     }
-    return { gravados: alteracoes.length };
+    return { gravados: alteracoes.length, espacos: confirmados };
   });
