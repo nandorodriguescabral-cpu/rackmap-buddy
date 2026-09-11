@@ -952,7 +952,7 @@ function EditorSku({
         className="h-8 shrink-0 px-3 text-[11px]"
         disabled={!mudou}
         onClick={() => {
-          const descricao = valor ? descricaoConhecida(valor) || espaco.descricao : "";
+          const descricao = valor ? descricaoConhecida(valor) : "";
           onAplicar(
             espaco,
             { sku: valor, descricao },

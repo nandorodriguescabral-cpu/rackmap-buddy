@@ -82,20 +82,30 @@ export function lerPlanilhaCaixas(buffer: ArrayBuffer, nomeArquivo: string) {
   // aba de endereçamento = a que tem as colunas Código/Endereço
   let abaEnd = "";
   let linhas: unknown[][] = [];
+  let primeiraLinhaDados = 2;
   let cols = { codigo: -1, descricao: -1, validade: -1, endereco: -1, status: -1, resp: -1 };
   for (const nome of wb.SheetNames) {
     const dados = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[nome]!, {
       header: 1,
       raw: true,
       defval: null,
-      blankrows: false,
+      blankrows: true,
     });
-    const cabecalho = (dados[0] ?? []).map(norm);
+    const indiceCabecalho = dados.slice(0, 50).findIndex((linha) => {
+      const cabecalho = (linha ?? []).map(norm);
+      return (
+        cabecalho.indexOf("endereco") >= 0 &&
+        cabecalho.some((c) => c === "codigo" || c === "codigomaterial")
+      );
+    });
+    if (indiceCabecalho < 0) continue;
+    const cabecalho = (dados[indiceCabecalho] ?? []).map(norm);
     const iEndereco = cabecalho.indexOf("endereco");
     const iCodigo = cabecalho.findIndex((c) => c === "codigo" || c === "codigomaterial");
     if (iEndereco >= 0 && iCodigo >= 0) {
       abaEnd = nome;
-      linhas = dados.slice(1);
+      linhas = dados.slice(indiceCabecalho + 1);
+      primeiraLinhaDados = indiceCabecalho + 2;
       cols = {
         codigo: iCodigo,
         descricao: cabecalho.findIndex((c) => c.startsWith("descricao") || c === "nomematerial"),
@@ -141,7 +151,7 @@ export function lerPlanilhaCaixas(buffer: ArrayBuffer, nomeArquivo: string) {
     const bruta = cols.descricao >= 0 ? String(l?.[cols.descricao] ?? "").trim() : "";
     const descricao = bruta.startsWith("=") || !bruta ? (descricoes.get(sku) ?? "") : bruta;
     espacos.push({
-      sheetRow: i + 2,
+      sheetRow: primeiraLinhaDados + i,
       endereco,
       rack,
       linha,
@@ -252,11 +262,19 @@ export async function importarBancoCaixas(
   aoProgredir?: (feitos: number, total: number) => void,
 ): Promise<number> {
   const atuais = await lerBancoCaixas();
-  const { data: fisicosAtuais, error: erroFisicos } = await supabase
-    .from("caixas_fechadas_espacos")
-    .select("*")
-    .order("sheet_row");
-  if (erroFisicos) throw new Error(erroFisicos.message);
+  const fisicosAtuais: Record<string, unknown>[] = [];
+  for (let de = 0; ; ) {
+    const { data, error } = await supabase
+      .from("caixas_fechadas_espacos")
+      .select("*")
+      .order("sheet_row")
+      .range(de, de + 999);
+    if (error) throw new Error(error.message);
+    if (!data?.length) break;
+    fisicosAtuais.push(...(data as Record<string, unknown>[]));
+    de += data.length;
+    if (data.length < 1000) break;
+  }
   const agora = new Date().toISOString();
   const registros = previa.espacos.map((e) => linhaBanco(e, agora));
   const fisicosNovos = previa.espacos.map((e) => ({
@@ -294,11 +312,8 @@ export async function importarBancoCaixas(
     await supabase.from("caixas_fechadas_espacos").delete().gte("sheet_row", 0);
     await supabase.from("caixas_fechadas").delete().gte("sheet_row", 0);
     if (atuais.length) await gravarEmLotes("caixas_fechadas", atuais.map((e) => linhaBanco(e, agora)));
-    if (fisicosAtuais?.length)
-      await gravarEmLotes(
-        "caixas_fechadas_espacos",
-        fisicosAtuais as unknown as Record<string, unknown>[],
-      );
+    if (fisicosAtuais.length)
+      await gravarEmLotes("caixas_fechadas_espacos", fisicosAtuais);
     throw erro;
   }
 
