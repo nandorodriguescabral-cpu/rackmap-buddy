@@ -644,16 +644,23 @@ function LinhaCaixas({
   );
 }
 
+const CORES_ESPACO: Record<StatusFisicoCaixa, string> = {
+  livre: "border-border bg-card text-muted-foreground",
+  ocupada: "border-warning bg-warning/15 text-foreground",
+  cheia: "border-destructive bg-destructive/15 text-foreground",
+};
+
+/** Cada espaço de SKU é um botão próprio, com o seu status individual. */
 function CelulaCaixa({
   pos,
   selecionada,
   onSelecionar,
-  statusFisico,
+  statusEspacos,
 }: {
   pos: PosicaoCaixa;
   selecionada: boolean;
-  onSelecionar: (endereco: string) => void;
-  statusFisico: StatusFisicoCaixa;
+  onSelecionar: (endereco: string, slot?: number) => void;
+  statusEspacos: MapaStatusEspacos;
 }) {
   const ocupados = pos.espacos.filter((e) => e.sku);
   const pior = ocupados.reduce<string | null>((acc, e) => {
@@ -662,50 +669,52 @@ function CelulaCaixa({
     if (!s) return acc;
     return !acc || (peso[s] ?? 0) > (peso[acc] ?? 0) ? s : acc;
   }, null);
+
   return (
-    <button
+    <div
       id={`cx-${pos.endereco}`}
-      type="button"
-      onClick={() => onSelecionar(pos.endereco)}
       className={cn(
-        "min-h-24 rounded-md border p-1.5 text-left",
+        "min-h-24 rounded-md border p-1.5",
         ocupados.length ? CORES[pior ?? "ok"] : "border-dashed border-border",
-        statusFisico === "cheia" && "border-destructive bg-destructive/10",
-        statusFisico === "ocupada" && !ocupados.length && "border-warning bg-warning/10",
         selecionada && "border-primary ring-2 ring-primary",
       )}
     >
-      <div className="flex items-center justify-between">
+      <button
+        type="button"
+        onClick={() => onSelecionar(pos.endereco)}
+        className="flex w-full items-center justify-between text-left"
+      >
         <span className="text-[9px] font-semibold text-muted-foreground">
           L{pos.linha} • {pos.coluna}
         </span>
         <span className="rounded-full bg-card px-1.5 text-[9px] font-semibold text-muted-foreground">
-          {rotuloStatusPosicaoCaixa[statusFisico]}
+          {ocupados.length}/{pos.espacos.length}
         </span>
-      </div>
-      {ocupados.length ? (
-        <ul className="mt-1 space-y-0.5">
-          {ocupados.slice(0, 4).map((e) => (
-            <li key={e.sheetRow} className="flex items-center gap-1">
-              <span className="font-mono text-[11px] leading-tight font-bold">{e.sku}</span>
-              <span className="ml-auto text-[9px] text-muted-foreground">
-                {rotuloValidade(e.validade)}
-              </span>
+      </button>
+      <ul className="mt-1 grid grid-cols-2 gap-1">
+        {pos.espacos.map((e) => {
+          const fisico = statusEspacos[e.sheetRow] ?? "livre";
+          return (
+            <li key={e.sheetRow}>
+              <button
+                type="button"
+                onClick={() => onSelecionar(pos.endereco, e.slot)}
+                title={`Espaço ${e.slot} — ${rotuloStatusEspacoCaixa[fisico]}`}
+                className={cn(
+                  "flex w-full items-center gap-1 rounded border px-1 py-0.5 text-left",
+                  CORES_ESPACO[fisico],
+                )}
+              >
+                <span className="text-[9px] font-bold">{e.slot}</span>
+                <span className="truncate font-mono text-[10px] font-semibold">
+                  {e.sku || "livre"}
+                </span>
+              </button>
             </li>
-          ))}
-          {ocupados.length > 4 && (
-            <li className="text-[9px] text-muted-foreground">+{ocupados.length - 4} espaço(s)</li>
-          )}
-        </ul>
-      ) : (
-        <p className="mt-2 text-[10px] font-medium text-muted-foreground uppercase">vazio</p>
-      )}
-      {ocupados[0] && (
-        <p className="mt-1 line-clamp-1 text-[9px] text-muted-foreground">
-          {ocupados[0].descricao}
-        </p>
-      )}
-    </button>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
