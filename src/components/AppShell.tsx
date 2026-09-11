@@ -275,6 +275,7 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
               {title}
             </h1>
             <div className="ml-auto flex items-center gap-1">
+              <BotaoTema />
               <MenuUsuario />
             </div>
           </div>
