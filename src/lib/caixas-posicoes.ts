@@ -46,7 +46,13 @@ export async function carregarStatusPosicoesCaixas(
         .from("caixas_fechadas_posicoes")
         .upsert(faltantes, { onConflict: "endereco", ignoreDuplicates: true });
       if (erroInsercao) throw new Error(erroInsercao.message);
-      for (const item of faltantes) existentes[item.endereco] = { ...item, status: item.status_fisico };
+      for (const item of faltantes) existentes[item.endereco] = {
+        endereco: item.endereco,
+        rack: item.rack,
+        linha: item.linha,
+        coluna: item.coluna,
+        status: item.status_fisico as StatusFisicoCaixa,
+      };
     }
     await idbSet(CACHE, existentes);
     return existentes;
@@ -69,7 +75,13 @@ export async function salvarStatusPosicaoCaixa(
   });
   if (error) throw new Error(error.message);
   const cache = ((await idbGet(CACHE)) as Record<string, EstadoPosicaoCaixa> | undefined) ?? {};
-  cache[posicao.endereco] = { ...posicao, status };
+  cache[posicao.endereco] = {
+    endereco: posicao.endereco,
+    rack: posicao.rack,
+    linha: posicao.linha,
+    coluna: posicao.coluna,
+    status,
+  };
   await idbSet(CACHE, cache);
 }
 

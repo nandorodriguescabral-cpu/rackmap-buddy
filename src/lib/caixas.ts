@@ -117,7 +117,9 @@ export async function sincronizarPlanilhaCaixas(): Promise<EspacoCaixa[]> {
 
 /* ---------------- fila offline ---------------- */
 
-type Pendencia = Pick<EspacoCaixa, "sku" | "descricao" | "validade" | "status" | "responsavel">;
+type Pendencia = Pick<EspacoCaixa, "status" | "responsavel"> & {
+  esperado: Pick<EspacoCaixa, "sku" | "descricao" | "endereco">;
+};
 type Fila = Record<number, Pendencia>;
 
 let enviando = false;
@@ -157,7 +159,7 @@ export function iniciarSyncCaixas() {
 /** Grava um espaço: cache imediato, fila persistente e envio em segundo plano. */
 export async function salvarEspacoCaixa(
   espaco: EspacoCaixa,
-  mudanca: Partial<Pendencia>,
+  mudanca: Pick<EspacoCaixa, "status" | "responsavel">,
   contexto: { acao: string; de?: string | null },
 ): Promise<EspacoCaixa> {
   const novo: EspacoCaixa = { ...espaco, ...mudanca };
@@ -170,11 +172,9 @@ export async function salvarEspacoCaixa(
 
   const fila = await lerFila();
   fila[espaco.sheetRow] = {
-    sku: novo.sku,
-    descricao: novo.descricao,
-    validade: novo.validade,
     status: novo.status,
     responsavel: novo.responsavel,
+    esperado: { sku: espaco.sku, descricao: espaco.descricao, endereco: espaco.endereco },
   };
   await idbSet(K_FILA, fila);
 
