@@ -240,13 +240,20 @@ function CaixasFechadas() {
     );
   };
 
-  /** 1º toque seleciona; 2º toque na MESMA posição abre a bipagem/edição. */
-  const tocar = (endereco: string) => {
+  /** 1º toque seleciona; 2º toque na MESMA posição abre. Tocar num espaço abre direto nele. */
+  const tocar = (endereco: string, slot?: number) => {
+    if (slot !== undefined) {
+      setSelecionada(endereco);
+      setAberta(endereco);
+      setSlotAberto(slot);
+      return;
+    }
     if (selecionada === endereco) setAberta(endereco);
     else {
       setSelecionada(endereco);
       setAberta(null);
     }
+    setSlotAberto(null);
   };
 
   const posSel = bloco?.posicoes.find((p) => p.endereco === aberta) ?? null;
