@@ -22,13 +22,40 @@ const norm = (s: unknown) =>
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]/g, "");
 
+export type ColunasCaixas = {
+  codigo: number;
+  descricao: number;
+  validade: number;
+  endereco: number;
+  status: number;
+  resp: number;
+};
+
 export type PreviaCaixas = {
   nomeArquivo: string;
   aba: string;
   espacos: EspacoCaixa[];
   novos: number;
   atualizados: number;
+  cols: ColunasCaixas;
+  buffer: ArrayBuffer;
 };
+
+/** Molde da PLANILHA 1 (banco operacional) guardado no aparelho. */
+export type ModeloOperacional = {
+  nomeArquivo: string;
+  aba: string;
+  cols: ColunasCaixas;
+  buffer: ArrayBuffer;
+  importadoEm: string;
+};
+
+const K_MODELO = "rocco.caixas.modelo";
+
+export const lerModeloOperacional = async (): Promise<ModeloOperacional | null> =>
+  ((await idbGet(K_MODELO)) as ModeloOperacional | undefined) ?? null;
+
+const guardarModeloOperacional = (m: ModeloOperacional) => idbSet(K_MODELO, m);
 
 export type ResumoBancoCaixas = {
   registros: number;
