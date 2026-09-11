@@ -143,7 +143,7 @@ export async function enviarPendentesCaixas(): Promise<EspacoCaixa[]> {
       if (JSON.stringify(atual[n]) === JSON.stringify(fila[n])) delete atual[n];
     }
     await idbSet(K_FILA, atual);
-    return espacos;
+    return espacos ?? [];
   } finally {
     enviando = false;
   }
