@@ -5,7 +5,7 @@
  * abrir a tela instantaneamente e o IndexedDB garante o uso offline. Toda
  * alteração entra numa fila persistente reenviada quando a internet volta.
  */
-import { get as idbGet, set as idbSet } from "idb-keyval";
+import { del as idbDel, get as idbGet, set as idbSet } from "idb-keyval";
 import { supabase } from "@/integrations/supabase/client";
 import { registrarAuditoria } from "./auditoria";
 import type { EspacoCaixa } from "./caixas.functions";
@@ -134,13 +134,21 @@ export function aoMudarSyncCaixas(fn: (estado: EstadoSync) => void) {
 /* ---------------- fila offline (base interna) ---------------- */
 
 /** Só viajam os campos realmente alterados — o restante do registro fica intacto. */
-export type MudancaCaixa = Partial<Pick<EspacoCaixa, "status" | "responsavel" | "validade">>;
+export type MudancaCaixa = Partial<
+  Pick<EspacoCaixa, "sku" | "descricao" | "status" | "responsavel" | "validade">
+>;
 type Fila = Record<number, MudancaCaixa>;
 
 let enviando = false;
 let ligado = false;
 
 const lerFila = async (): Promise<Fila> => ((await idbGet(K_FILA)) as Fila | undefined) ?? {};
+
+/** Troca o espelho local junto com uma nova importação oficial. */
+export async function substituirCacheCaixas(espacos: EspacoCaixa[]) {
+  await Promise.all([idbSet(K_CACHE, espacos), idbDel(K_FILA)]);
+  definirSync("sincronizado");
+}
 
 /**
  * Envia as alterações pendentes para a base interna (tabela do sistema).
