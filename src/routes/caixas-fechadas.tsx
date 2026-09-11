@@ -101,7 +101,8 @@ function CaixasFechadas() {
   const [aberta, setAberta] = useState<string | null>(null);
   const [edicao, setEdicao] = useState(false);
   const [painelValidade, setPainelValidade] = useState(false);
-  const [statusPosicoes, setStatusPosicoes] = useState<Record<string, EstadoPosicaoCaixa>>({});
+  const [statusEspacos, setStatusEspacos] = useState<MapaStatusEspacos>({});
+  const [slotAberto, setSlotAberto] = useState<number | null>(null);
   const [statusOficiais, setStatusOficiais] = useState<{ disponivel: string; retirada: string } | null>(null);
   const [erroListas, setErroListas] = useState("");
   const gravacoes = useRef<Promise<unknown>>(Promise.resolve());
