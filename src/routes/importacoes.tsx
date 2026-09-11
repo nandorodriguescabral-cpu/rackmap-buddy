@@ -604,3 +604,12 @@ function Item({ rotulo, valor }: { rotulo: string; valor: number }) {
     </div>
   );
 }
+
+function Texto({ rotulo, valor }: { rotulo: string; valor: string }) {
+  return (
+    <div className="rounded-lg border border-border px-3 py-2">
+      <dt className="text-[10px] text-muted-foreground uppercase">{rotulo}</dt>
+      <dd className="truncate font-medium">{valor}</dd>
+    </div>
+  );
+}
