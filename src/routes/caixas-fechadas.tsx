@@ -562,12 +562,12 @@ function RackCaixas({
   bloco,
   selecionada,
   onSelecionar,
-  statusPosicoes,
+  statusEspacos,
 }: {
   bloco: BlocoCaixa;
   selecionada: string | null;
-  onSelecionar: (endereco: string) => void;
-  statusPosicoes: Record<string, EstadoPosicaoCaixa>;
+  onSelecionar: (endereco: string, slot?: number) => void;
+  statusEspacos: MapaStatusEspacos;
 }) {
   const ocupadas = bloco.posicoes.filter((p) => p.espacos.some((e) => e.sku)).length;
   return (
@@ -597,7 +597,7 @@ function RackCaixas({
               posicoes={l.posicoes}
               selecionada={selecionada}
               onSelecionar={onSelecionar}
-              statusPosicoes={statusPosicoes}
+              statusEspacos={statusEspacos}
             />
           ))}
         </div>
