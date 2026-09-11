@@ -120,6 +120,12 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="en">
       <head>
         <HeadContent />
+        {/* aplica o tema salvo antes da pintura, evitando piscar branco */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem('rocco.tema')==='escuro'){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}}catch(e){}`,
+          }}
+        />
       </head>
       <body>
         {children}
