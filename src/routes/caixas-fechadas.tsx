@@ -730,13 +730,11 @@ function CelulaCaixa({
   );
 }
 
-/** Painel de operação: cada um dos espaços com validade, status próprio e retirada. */
+/** Painel de operação: cada espaço com validade, status próprio e retirada/reposição. */
 function PainelPosicaoCaixa({
   pos,
   edicao,
   nomes,
-  statusOficiais,
-  erroListas,
   statusEspacos,
   slotAberto,
   onStatusEspaco,
@@ -745,10 +743,8 @@ function PainelPosicaoCaixa({
 }: {
   pos: PosicaoCaixa;
   edicao: boolean;
-  /** nomes oficiais da planilha para o campo "Quem retirou?" */
-  nomes: string[];
-  statusOficiais: { disponivel: string; retirada: string } | null;
-  erroListas: string;
+  /** lista fixa de colaboradores do sistema */
+  nomes: readonly string[];
   statusEspacos: MapaStatusEspacos;
   slotAberto: number | null;
   onStatusEspaco: (espaco: EspacoCaixa, status: StatusFisicoCaixa) => void;
@@ -756,8 +752,8 @@ function PainelPosicaoCaixa({
   onFechar: () => void;
 }) {
   const ocupados = pos.espacos.filter((e) => e.sku).length;
-  /** quem retirou fisicamente a caixa — escolhido manualmente, nunca a conta logada */
-  const [quemRetirou, setQuemRetirou] = useState("");
+  /** quem fez fisicamente a alteração — escolhido manualmente, nunca a conta logada */
+  const [responsavel, setResponsavel] = useState("");
 
   return (
     <div className="sticky bottom-0 z-30 -mx-4 mt-4 border-t border-border bg-card px-4 pt-3 pb-4 shadow-[0_-6px_20px_-12px_rgba(0,0,0,0.3)]">
@@ -778,18 +774,20 @@ function PainelPosicaoCaixa({
       {edicao && (
         <div className="mt-2">
           <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
-            <span className="shrink-0 font-semibold uppercase">Quem retirou?</span>
+            <span className="shrink-0 font-semibold uppercase">Responsável pela alteração</span>
             <select
-              value={quemRetirou}
-              onChange={(ev) => setQuemRetirou(ev.target.value)}
-              disabled={Boolean(erroListas) || !nomes.length}
+              value={responsavel}
+              onChange={(ev) => setResponsavel(ev.target.value)}
               className="h-9 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs"
             >
-              <option value="">Selecione quem retirou</option>
-              {nomes.map((n, indice) => <option key={`${indice}-${n}`} value={n}>{n}</option>)}
+              <option value="">Selecione o colaborador</option>
+              {nomes.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
             </select>
           </label>
-          {erroListas && <p className="mt-1 text-xs text-destructive">{erroListas}</p>}
         </div>
       )}
 
@@ -797,7 +795,7 @@ function PainelPosicaoCaixa({
         {pos.espacos.map((e) => {
           const estado = estadoValidade(e.validade);
           const fisico = statusEspacos[e.sheetRow] ?? "livre";
-          const retirado = e.status.toLowerCase().startsWith("retir");
+          const retirado = estaRetirada(e.status);
           return (
             <li
               key={e.sheetRow}
@@ -825,26 +823,29 @@ function PainelPosicaoCaixa({
                       <p className="truncate text-[11px] text-muted-foreground">
                         {e.descricao || "Produto"}
                       </p>
+                      {e.responsavel && (
+                        <p className="text-[10px] text-muted-foreground">Por {e.responsavel}</p>
+                      )}
                     </>
                   ) : (
                     <span className="text-[11px] text-muted-foreground">sem caixa</span>
                   )}
                 </div>
-                {e.sku && edicao && statusOficiais && (
+                {e.sku && edicao && (
                   <Button
                     size="sm"
                     variant={retirado ? "secondary" : "default"}
                     className="h-8 shrink-0 px-3 text-[11px]"
                     onClick={() => {
-                      if (!retirado && !quemRetirou) {
-                        toast.error("Selecione quem retirou a caixa.");
+                      if (!responsavel) {
+                        toast.error("Selecione o responsável pela alteração.");
                         return;
                       }
                       onAplicar(
                         e,
                         {
-                          status: retirado ? statusOficiais.disponivel : statusOficiais.retirada,
-                          responsavel: retirado ? "" : quemRetirou,
+                          status: retirado ? STATUS_DISPONIVEL : STATUS_RETIRADA,
+                          responsavel,
                         },
                         retirado ? "Reposição em Caixas Fechadas" : "Retirada em Caixas Fechadas",
                       );
@@ -885,14 +886,16 @@ function PainelPosicaoCaixa({
       </ul>
 
       <p className="mt-2 text-[11px] text-muted-foreground">
-        Código, descrição e endereço permanecem exatamente como na planilha original. Cada operação
-        grava somente o campo alterado.
+        Código, descrição e endereço nunca são alterados. Cada operação grava somente o campo
+        alterado na base do sistema.
       </p>
     </div>
   );
 }
 
-/** Edição da validade (mês/ano) de um espaço — grava só a coluna de validade. */
+const MESES = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+
+/** Validade em MÊS + ANO — sem dia, sem calendário; grava só a validade. */
 function EditorValidade({
   espaco,
   onAplicar,
@@ -900,28 +903,60 @@ function EditorValidade({
   espaco: EspacoCaixa;
   onAplicar: (espaco: EspacoCaixa, mudanca: MudancaCaixa, acao: string) => void;
 }) {
-  const [texto, setTexto] = useState(rotuloValidade(espaco.validade));
-  useEffect(() => setTexto(rotuloValidade(espaco.validade)), [espaco.validade]);
+  const [aberto, setAberto] = useState(false);
+  const anoAtual = new Date().getFullYear();
+  const anos = Array.from({ length: 10 }, (_, i) => anoAtual + i);
+  const [ano, setAno] = useState(() => Number(espaco.validade?.slice(0, 4)) || anoAtual);
 
-  const salvar = () => {
-    const limpo = texto.trim();
-    if (limpo === rotuloValidade(espaco.validade)) return;
-    if (!limpo) {
-      toast.error("Informe a validade no formato MM/AAAA.");
-      setTexto(rotuloValidade(espaco.validade));
-      return;
-    }
-    const iso = validadeParaIso(limpo);
-    if (!iso) {
-      toast.error("Validade inválida. Use MM/AAAA (ex.: 10/2026).");
-      setTexto(rotuloValidade(espaco.validade));
-      return;
-    }
+  const escolher = (mes: number) => {
+    setAberto(false);
+    const iso = `${ano}-${String(mes + 1).padStart(2, "0")}-01`;
+    if (iso === espaco.validade) return;
     onAplicar(espaco, { validade: iso }, "Alteração de validade em Caixas Fechadas");
   };
 
   return (
-    <span className="flex items-center gap-1">
+    <span className="relative flex items-center gap-1">
+      <CalendarClock className="size-3.5 text-muted-foreground" />
+      <button
+        type="button"
+        onClick={() => setAberto((v) => !v)}
+        aria-label={`Validade do espaço ${espaco.slot}`}
+        className="h-8 rounded-md border border-border bg-background px-2 font-mono text-xs font-semibold"
+      >
+        {rotuloValidade(espaco.validade) || "MM/AAAA"}
+      </button>
+      {aberto && (
+        <div className="absolute bottom-9 left-0 z-40 w-56 rounded-lg border border-border bg-card p-2 shadow-lg">
+          <select
+            value={ano}
+            onChange={(ev) => setAno(Number(ev.target.value))}
+            className="mb-2 h-8 w-full rounded-md border border-border bg-background px-2 text-xs"
+          >
+            {anos.map((a) => (
+              <option key={a} value={a}>
+                {a}
+              </option>
+            ))}
+          </select>
+          <div className="grid grid-cols-6 gap-1">
+            {MESES.map((m, i) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => escolher(i)}
+                className="rounded border border-border py-1 text-[10px] font-semibold hover:bg-accent"
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </span>
+  );
+}
+
       <CalendarClock className="size-3.5 text-muted-foreground" />
       <Input
         value={texto}
