@@ -102,18 +102,6 @@ export async function carregarCaixas(): Promise<EspacoCaixa[]> {
   }
 }
 
-/** Relê o modelo (planilha online) e atualiza a base interna + cache. */
-export async function sincronizarPlanilhaCaixas(): Promise<EspacoCaixa[]> {
-  await enviarPendentesCaixas();
-  const { espacos } = await sincronizarCaixas();
-  await idbSet(K_CACHE, espacos);
-  registrarAuditoria({
-    tipo: "importacao",
-    acao: "Importação do modelo de Caixas Fechadas",
-    detalhes: { espacos: espacos.length },
-  });
-  return espacos;
-}
 
 /* ---------------- status internos ---------------- */
 
