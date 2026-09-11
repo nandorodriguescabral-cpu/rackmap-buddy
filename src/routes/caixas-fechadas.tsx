@@ -147,25 +147,32 @@ function CaixasFechadas() {
   const indice = blocos.findIndex((b) => b.rack === bloco?.rack);
   const resumo = useMemo(() => resumoCaixas(espacos), [espacos]);
 
-  const atualizarStatusPosicoes = useCallback(async () => {
-    const todas = blocos.flatMap((item) => item.posicoes);
-    if (!todas.length) return;
-    setStatusPosicoes(await carregarStatusPosicoesCaixas(todas));
-  }, [blocos]);
-
+  /** Capacidade física de CADA espaço; carrega uma vez e depois só recebe deltas. */
+  const totalEspacos = espacos.length;
   useEffect(() => {
-    void atualizarStatusPosicoes();
-    return ouvirStatusPosicoesCaixas(() => void atualizarStatusPosicoes());
-  }, [atualizarStatusPosicoes]);
-
-  const resumoFisico = useMemo(() => {
-    const valores = Object.values(statusPosicoes);
-    return {
-      livres: valores.filter((item) => item.status === "livre").length,
-      ocupadas: valores.filter((item) => item.status === "ocupada").length,
-      cheias: valores.filter((item) => item.status === "cheia").length,
+    if (!totalEspacos) return undefined;
+    let vivo = true;
+    void carregarStatusEspacosCaixas(espacosRef.current).then((mapa) => {
+      if (vivo) setStatusEspacos(mapa);
+    });
+    const parar = ouvirStatusEspacosCaixas((linha, status) =>
+      setStatusEspacos((atual) => (atual[linha] === status ? atual : { ...atual, [linha]: status })),
+    );
+    return () => {
+      vivo = false;
+      parar();
     };
-  }, [statusPosicoes]);
+  }, [totalEspacos]);
+
+  const resumoFisico = useMemo(() => contarEspacos(statusEspacos), [statusEspacos]);
+
+  /** Altera a capacidade de um único espaço, sem tocar na caixa nem nos vizinhos. */
+  const alterarStatusEspaco = useCallback((espaco: EspacoCaixa, status: StatusFisicoCaixa) => {
+    setStatusEspacos((atual) => ({ ...atual, [espaco.sheetRow]: status }));
+    void salvarStatusEspacoCaixa(espaco, status).catch((erro: unknown) =>
+      toast.error(erro instanceof Error ? erro.message : "Falha ao salvar o status do espaço"),
+    );
+  }, []);
 
   useEffect(() => {
     if (!enderecoBuscado || !blocos.length) return;
