@@ -8,7 +8,7 @@
 import { get as idbGet, set as idbSet } from "idb-keyval";
 import { supabase } from "@/integrations/supabase/client";
 import { registrarAuditoria } from "./auditoria";
-import { sincronizarCaixas, gravarEspacosCaixas, type EspacoCaixa } from "./caixas.functions";
+import { sincronizarCaixas, type EspacoCaixa } from "./caixas.functions";
 
 export type { EspacoCaixa };
 
@@ -102,50 +102,97 @@ export async function carregarCaixas(): Promise<EspacoCaixa[]> {
   }
 }
 
-/** Relê a planilha online e atualiza o espelho + cache. */
+/** Relê o modelo (planilha online) e atualiza a base interna + cache. */
 export async function sincronizarPlanilhaCaixas(): Promise<EspacoCaixa[]> {
   await enviarPendentesCaixas();
   const { espacos } = await sincronizarCaixas();
   await idbSet(K_CACHE, espacos);
   registrarAuditoria({
     tipo: "importacao",
-    acao: "Sincronização da planilha online de Caixas Fechadas",
+    acao: "Importação do modelo de Caixas Fechadas",
     detalhes: { espacos: espacos.length },
   });
   return espacos;
 }
 
-/* ---------------- fila offline ---------------- */
+/* ---------------- status internos ---------------- */
 
-/** Só viajam os campos realmente alterados — o restante da linha fica intacto. */
-export type MudancaCaixa = Partial<Pick<EspacoCaixa, "status" | "responsavel" | "validade">>;
-type Pendencia = MudancaCaixa & {
-  esperado: Pick<EspacoCaixa, "sku" | "descricao" | "endereco" | "slot">;
+export const STATUS_DISPONIVEL = "Disponivel";
+export const STATUS_RETIRADA = "Retirada";
+
+export const estaRetirada = (status: string) =>
+  (status ?? "").trim().toLowerCase().startsWith("retir");
+
+/* ---------------- estado da sincronização ---------------- */
+
+export type EstadoSync = "sincronizado" | "sincronizando" | "pendente";
+
+let estadoSync: EstadoSync = "sincronizado";
+let ouvintesSync: ((estado: EstadoSync) => void)[] = [];
+
+const definirSync = (estado: EstadoSync) => {
+  estadoSync = estado;
+  for (const fn of ouvintesSync) fn(estado);
 };
-type Fila = Record<number, Pendencia>;
+
+export function aoMudarSyncCaixas(fn: (estado: EstadoSync) => void) {
+  ouvintesSync.push(fn);
+  fn(estadoSync);
+  return () => {
+    ouvintesSync = ouvintesSync.filter((o) => o !== fn);
+  };
+}
+
+/* ---------------- fila offline (base interna) ---------------- */
+
+/** Só viajam os campos realmente alterados — o restante do registro fica intacto. */
+export type MudancaCaixa = Partial<Pick<EspacoCaixa, "status" | "responsavel" | "validade">>;
+type Fila = Record<number, MudancaCaixa>;
 
 let enviando = false;
 let ligado = false;
 
 const lerFila = async (): Promise<Fila> => ((await idbGet(K_FILA)) as Fila | undefined) ?? {};
 
+/**
+ * Envia as alterações pendentes para a base interna (tabela do sistema).
+ * Cada registro recebe apenas os campos alterados — nada de planilha.
+ */
 export async function enviarPendentesCaixas(): Promise<EspacoCaixa[]> {
   if (enviando) return [];
-  if (typeof navigator !== "undefined" && !navigator.onLine) return [];
   const fila = await lerFila();
-  const linhas = Object.keys(fila);
-  if (!linhas.length) return [];
+  const linhas = Object.keys(fila).map(Number);
+  if (!linhas.length) {
+    definirSync("sincronizado");
+    return [];
+  }
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    definirSync("pendente");
+    return [];
+  }
   enviando = true;
+  definirSync("sincronizando");
+  const confirmados: EspacoCaixa[] = [];
   try {
-    const alteracoes = linhas.map((row) => ({ sheetRow: Number(row), ...fila[Number(row)]! }));
-    const { espacos } = await gravarEspacosCaixas({ data: { alteracoes } });
-    const atual = await lerFila();
     for (const row of linhas) {
-      const n = Number(row);
-      if (JSON.stringify(atual[n]) === JSON.stringify(fila[n])) delete atual[n];
+      const mudanca = fila[row]!;
+      const { data, error } = await supabase
+        .from("caixas_fechadas")
+        .update({ ...mudanca, updated_at: new Date().toISOString() })
+        .eq("sheet_row", row)
+        .select("*")
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      if (data) confirmados.push(daLinha(data as Record<string, unknown>));
+      const atual = await lerFila();
+      if (JSON.stringify(atual[row]) === JSON.stringify(mudanca)) delete atual[row];
+      await idbSet(K_FILA, atual);
     }
-    await idbSet(K_FILA, atual);
-    return espacos ?? [];
+    definirSync(Object.keys(await lerFila()).length ? "pendente" : "sincronizado");
+    return confirmados;
+  } catch (e) {
+    definirSync("pendente");
+    throw e;
   } finally {
     enviando = false;
   }
@@ -155,15 +202,15 @@ export async function enviarPendentesCaixas(): Promise<EspacoCaixa[]> {
 export function iniciarSyncCaixas() {
   if (ligado || typeof window === "undefined") return;
   ligado = true;
-  window.addEventListener("online", () => void enviarPendentesCaixas());
-  window.addEventListener("focus", () => void enviarPendentesCaixas());
+  window.addEventListener("online", () => void enviarPendentesCaixas().catch(() => {}));
+  window.addEventListener("focus", () => void enviarPendentesCaixas().catch(() => {}));
 }
 
-/** Grava um espaço: cache imediato, fila persistente e envio em segundo plano. */
+/** Grava um registro: cache imediato, fila persistente e envio incremental. */
 export async function salvarEspacoCaixa(
   espaco: EspacoCaixa,
   mudanca: MudancaCaixa,
-  contexto: { acao: string; de?: string | null },
+  contexto: { acao: string; de?: string | null; responsavel?: string | null },
 ): Promise<EspacoCaixa> {
   const novo: EspacoCaixa = { ...espaco, ...mudanca };
 
@@ -174,19 +221,9 @@ export async function salvarEspacoCaixa(
   );
 
   const fila = await lerFila();
-  // Somente os campos da operação atual entram na fila; validade nunca é
-  // sobrescrita por uma retirada e status/responsável não mudam ao editar a validade.
-  fila[espaco.sheetRow] = {
-    ...(fila[espaco.sheetRow] ?? {}),
-    ...mudanca,
-    esperado: {
-      sku: espaco.sku,
-      descricao: espaco.descricao,
-      endereco: espaco.endereco,
-      slot: espaco.slot,
-    },
-  };
+  fila[espaco.sheetRow] = { ...(fila[espaco.sheetRow] ?? {}), ...mudanca };
   await idbSet(K_FILA, fila);
+  definirSync("pendente");
 
   registrarAuditoria({
     tipo: "porta_palete",
@@ -194,7 +231,18 @@ export async function salvarEspacoCaixa(
     sku: novo.sku || espaco.sku || null,
     de: contexto.de ?? null,
     para: `${novo.endereco} • espaço ${novo.slot}`,
-    detalhes: { validade: novo.validade, status: novo.status, responsavel: novo.responsavel },
+    detalhes: {
+      codigo: espaco.sku,
+      descricao: espaco.descricao,
+      rack: espaco.rack,
+      linha: espaco.linha,
+      coluna: espaco.coluna,
+      espaco: espaco.slot,
+      statusAnterior: espaco.status,
+      statusNovo: novo.status,
+      validade: novo.validade,
+      responsavelAlteracao: contexto.responsavel ?? novo.responsavel ?? null,
+    },
   });
 
   const confirmados = await enviarPendentesCaixas();
@@ -202,10 +250,11 @@ export async function salvarEspacoCaixa(
   const cacheConfirmado = ((await idbGet(K_CACHE)) as EspacoCaixa[] | undefined) ?? [];
   await idbSet(
     K_CACHE,
-    cacheConfirmado.map((item) => item.sheetRow === espaco.sheetRow ? confirmado : item),
+    cacheConfirmado.map((item) => (item.sheetRow === espaco.sheetRow ? confirmado : item)),
   );
   return confirmado;
 }
+
 
 /* ---------------- estrutura visual ---------------- */
 

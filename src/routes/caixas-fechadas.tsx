@@ -22,8 +22,10 @@ import { liberarAudio } from "@/lib/sons";
 import { useApp } from "@/lib/store";
 import {
   agruparCaixas,
+  aoMudarSyncCaixas,
   carregarCaixas,
   enviarPendentesCaixas,
+  estaRetirada,
   estadoValidade,
   iniciarSyncCaixas,
   ordemNatural,
@@ -32,14 +34,16 @@ import {
   rotuloValidade,
   salvarEspacoCaixa,
   sincronizarPlanilhaCaixas,
-  validadeParaIso,
+  STATUS_DISPONIVEL,
+  STATUS_RETIRADA,
   type BlocoCaixa,
   type EspacoCaixa,
+  type EstadoSync,
   type MudancaCaixa,
   type PosicaoCaixa,
 } from "@/lib/caixas";
+import { COLABORADORES } from "@/lib/colaboradores";
 import { gerarXlsxCaixas, nomeArquivoCaixas } from "@/lib/export-caixas";
-import { listarOpcoesCaixas } from "@/lib/caixas.functions";
 import {
   carregarStatusEspacosCaixas,
   contarEspacos,
@@ -49,6 +53,7 @@ import {
   type MapaStatusEspacos,
   type StatusFisicoCaixa,
 } from "@/lib/caixas-espacos";
+
 
 type Busca = { endereco?: string; edicao?: boolean };
 
@@ -105,8 +110,7 @@ function CaixasFechadas() {
   const [painelValidade, setPainelValidade] = useState(false);
   const [statusEspacos, setStatusEspacos] = useState<MapaStatusEspacos>({});
   const [slotAberto, setSlotAberto] = useState<number | null>(null);
-  const [statusOficiais, setStatusOficiais] = useState<{ disponivel: string; retirada: string } | null>(null);
-  const [erroListas, setErroListas] = useState("");
+  const [sync, setSync] = useState<EstadoSync>("sincronizado");
   const gravacoes = useRef<Promise<unknown>>(Promise.resolve());
   const espacosRef = useRef<EspacoCaixa[]>([]);
   espacosRef.current = espacos;
@@ -115,6 +119,8 @@ function CaixasFechadas() {
     if (!pronto) void carregar();
   }, [pronto, carregar]);
 
+  useEffect(() => aoMudarSyncCaixas(setSync), []);
+
   useEffect(() => {
     iniciarSyncCaixas();
     void carregarCaixas().then((e) => {
@@ -122,30 +128,16 @@ function CaixasFechadas() {
       setCarregando(false);
     });
     return () => {
-      void enviarPendentesCaixas();
+      void enviarPendentesCaixas().catch(() => {});
     };
   }, []);
 
   /**
-   * Lista oficial de responsáveis — vem da própria planilha online.
-   * A CONTA LOGADA NÃO DEFINE QUEM RETIROU: o nome é escolhido na retirada.
+   * Lista fixa de colaboradores do sistema.
+   * A CONTA LOGADA NUNCA define o responsável: o nome é escolhido manualmente.
    */
-  const [nomesPlanilha, setNomesPlanilha] = useState<string[]>([]);
-  useEffect(() => {
-    void listarOpcoesCaixas()
-      .then((opcoes) => {
-        setNomesPlanilha(opcoes.nomes);
-        setStatusOficiais(opcoes.status);
-        setErroListas(opcoes.erro ?? "");
-      })
-      .catch((erro: unknown) => {
-        setNomesPlanilha([]);
-        setStatusOficiais(null);
-        setErroListas(erro instanceof Error ? erro.message : "Não foi possível ler as listas oficiais.");
-      });
-  }, []);
+  const nomesResponsaveis = COLABORADORES as readonly string[];
 
-  const nomesResponsaveis = nomesPlanilha;
 
   const blocos = useMemo(() => agruparCaixas(espacos), [espacos]);
   const bloco = blocos.find((b) => b.rack === rackAtual) ?? blocos[0];
@@ -312,12 +304,29 @@ function CaixasFechadas() {
       </div>
 
       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+        <span
+          className={cn(
+            "rounded-full border px-2 py-0.5 font-semibold",
+            sync === "sincronizado"
+              ? "border-success/50 text-success"
+              : sync === "sincronizando"
+                ? "border-warning/60 text-warning-foreground"
+                : "border-destructive/60 text-destructive",
+          )}
+        >
+          {sync === "sincronizado"
+            ? "Sincronizado"
+            : sync === "sincronizando"
+              ? "Sincronizando..."
+              : "Não sincronizado"}
+        </span>
         <span className="text-muted-foreground">
           {resumo.ocupados} de {resumo.total} espaços ocupados
         </span>
         <span className="font-semibold text-success">{resumoFisico.livres} espaços livres</span>
         <span className="font-semibold text-warning-foreground">{resumoFisico.ocupadas} ocupadas</span>
         <span className="font-semibold text-destructive">{resumoFisico.cheias} cheias/bloqueadas</span>
+
         <button
           type="button"
           onClick={() => setPainelValidade((v) => !v)}
@@ -459,8 +468,7 @@ function CaixasFechadas() {
           pos={posSel}
           edicao={edicao}
           nomes={nomesResponsaveis}
-          statusOficiais={statusOficiais}
-          erroListas={erroListas}
+
           statusEspacos={statusEspacos}
           slotAberto={slotAberto}
           onStatusEspaco={alterarStatusEspaco}
@@ -722,13 +730,11 @@ function CelulaCaixa({
   );
 }
 
-/** Painel de operação: cada um dos espaços com validade, status próprio e retirada. */
+/** Painel de operação: cada espaço com validade, status próprio e retirada/reposição. */
 function PainelPosicaoCaixa({
   pos,
   edicao,
   nomes,
-  statusOficiais,
-  erroListas,
   statusEspacos,
   slotAberto,
   onStatusEspaco,
@@ -737,10 +743,8 @@ function PainelPosicaoCaixa({
 }: {
   pos: PosicaoCaixa;
   edicao: boolean;
-  /** nomes oficiais da planilha para o campo "Quem retirou?" */
-  nomes: string[];
-  statusOficiais: { disponivel: string; retirada: string } | null;
-  erroListas: string;
+  /** lista fixa de colaboradores do sistema */
+  nomes: readonly string[];
   statusEspacos: MapaStatusEspacos;
   slotAberto: number | null;
   onStatusEspaco: (espaco: EspacoCaixa, status: StatusFisicoCaixa) => void;
@@ -748,8 +752,8 @@ function PainelPosicaoCaixa({
   onFechar: () => void;
 }) {
   const ocupados = pos.espacos.filter((e) => e.sku).length;
-  /** quem retirou fisicamente a caixa — escolhido manualmente, nunca a conta logada */
-  const [quemRetirou, setQuemRetirou] = useState("");
+  /** quem fez fisicamente a alteração — escolhido manualmente, nunca a conta logada */
+  const [responsavel, setResponsavel] = useState("");
 
   return (
     <div className="sticky bottom-0 z-30 -mx-4 mt-4 border-t border-border bg-card px-4 pt-3 pb-4 shadow-[0_-6px_20px_-12px_rgba(0,0,0,0.3)]">
@@ -770,18 +774,20 @@ function PainelPosicaoCaixa({
       {edicao && (
         <div className="mt-2">
           <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
-            <span className="shrink-0 font-semibold uppercase">Quem retirou?</span>
+            <span className="shrink-0 font-semibold uppercase">Responsável pela alteração</span>
             <select
-              value={quemRetirou}
-              onChange={(ev) => setQuemRetirou(ev.target.value)}
-              disabled={Boolean(erroListas) || !nomes.length}
+              value={responsavel}
+              onChange={(ev) => setResponsavel(ev.target.value)}
               className="h-9 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs"
             >
-              <option value="">Selecione quem retirou</option>
-              {nomes.map((n, indice) => <option key={`${indice}-${n}`} value={n}>{n}</option>)}
+              <option value="">Selecione o colaborador</option>
+              {nomes.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
             </select>
           </label>
-          {erroListas && <p className="mt-1 text-xs text-destructive">{erroListas}</p>}
         </div>
       )}
 
@@ -789,7 +795,7 @@ function PainelPosicaoCaixa({
         {pos.espacos.map((e) => {
           const estado = estadoValidade(e.validade);
           const fisico = statusEspacos[e.sheetRow] ?? "livre";
-          const retirado = e.status.toLowerCase().startsWith("retir");
+          const retirado = estaRetirada(e.status);
           return (
             <li
               key={e.sheetRow}
@@ -817,26 +823,29 @@ function PainelPosicaoCaixa({
                       <p className="truncate text-[11px] text-muted-foreground">
                         {e.descricao || "Produto"}
                       </p>
+                      {e.responsavel && (
+                        <p className="text-[10px] text-muted-foreground">Por {e.responsavel}</p>
+                      )}
                     </>
                   ) : (
                     <span className="text-[11px] text-muted-foreground">sem caixa</span>
                   )}
                 </div>
-                {e.sku && edicao && statusOficiais && (
+                {e.sku && edicao && (
                   <Button
                     size="sm"
                     variant={retirado ? "secondary" : "default"}
                     className="h-8 shrink-0 px-3 text-[11px]"
                     onClick={() => {
-                      if (!retirado && !quemRetirou) {
-                        toast.error("Selecione quem retirou a caixa.");
+                      if (!responsavel) {
+                        toast.error("Selecione o responsável pela alteração.");
                         return;
                       }
                       onAplicar(
                         e,
                         {
-                          status: retirado ? statusOficiais.disponivel : statusOficiais.retirada,
-                          responsavel: retirado ? "" : quemRetirou,
+                          status: retirado ? STATUS_DISPONIVEL : STATUS_RETIRADA,
+                          responsavel,
                         },
                         retirado ? "Reposição em Caixas Fechadas" : "Retirada em Caixas Fechadas",
                       );
@@ -877,14 +886,16 @@ function PainelPosicaoCaixa({
       </ul>
 
       <p className="mt-2 text-[11px] text-muted-foreground">
-        Código, descrição e endereço permanecem exatamente como na planilha original. Cada operação
-        grava somente o campo alterado.
+        Código, descrição e endereço nunca são alterados. Cada operação grava somente o campo
+        alterado na base do sistema.
       </p>
     </div>
   );
 }
 
-/** Edição da validade (mês/ano) de um espaço — grava só a coluna de validade. */
+const MESES = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+
+/** Validade em MÊS + ANO — sem dia, sem calendário; grava só a validade. */
 function EditorValidade({
   espaco,
   onAplicar,
@@ -892,41 +903,56 @@ function EditorValidade({
   espaco: EspacoCaixa;
   onAplicar: (espaco: EspacoCaixa, mudanca: MudancaCaixa, acao: string) => void;
 }) {
-  const [texto, setTexto] = useState(rotuloValidade(espaco.validade));
-  useEffect(() => setTexto(rotuloValidade(espaco.validade)), [espaco.validade]);
+  const [aberto, setAberto] = useState(false);
+  const anoAtual = new Date().getFullYear();
+  const anos = Array.from({ length: 10 }, (_, i) => anoAtual + i);
+  const [ano, setAno] = useState(() => Number(espaco.validade?.slice(0, 4)) || anoAtual);
 
-  const salvar = () => {
-    const limpo = texto.trim();
-    if (limpo === rotuloValidade(espaco.validade)) return;
-    if (!limpo) {
-      toast.error("Informe a validade no formato MM/AAAA.");
-      setTexto(rotuloValidade(espaco.validade));
-      return;
-    }
-    const iso = validadeParaIso(limpo);
-    if (!iso) {
-      toast.error("Validade inválida. Use MM/AAAA (ex.: 10/2026).");
-      setTexto(rotuloValidade(espaco.validade));
-      return;
-    }
+  const escolher = (mes: number) => {
+    setAberto(false);
+    const iso = `${ano}-${String(mes + 1).padStart(2, "0")}-01`;
+    if (iso === espaco.validade) return;
     onAplicar(espaco, { validade: iso }, "Alteração de validade em Caixas Fechadas");
   };
 
   return (
-    <span className="flex items-center gap-1">
+    <span className="relative flex items-center gap-1">
       <CalendarClock className="size-3.5 text-muted-foreground" />
-      <Input
-        value={texto}
-        inputMode="numeric"
-        placeholder="MM/AAAA"
+      <button
+        type="button"
+        onClick={() => setAberto((v) => !v)}
         aria-label={`Validade do espaço ${espaco.slot}`}
-        onChange={(ev) => setTexto(ev.target.value)}
-        onBlur={salvar}
-        onKeyDown={(ev) => {
-          if (ev.key === "Enter") ev.currentTarget.blur();
-        }}
-        className="h-8 w-24 font-mono text-xs"
-      />
+        className="h-8 rounded-md border border-border bg-background px-2 font-mono text-xs font-semibold"
+      >
+        {rotuloValidade(espaco.validade) || "MM/AAAA"}
+      </button>
+      {aberto && (
+        <div className="absolute bottom-9 left-0 z-40 w-56 rounded-lg border border-border bg-card p-2 shadow-lg">
+          <select
+            value={ano}
+            onChange={(ev) => setAno(Number(ev.target.value))}
+            className="mb-2 h-8 w-full rounded-md border border-border bg-background px-2 text-xs"
+          >
+            {anos.map((a) => (
+              <option key={a} value={a}>
+                {a}
+              </option>
+            ))}
+          </select>
+          <div className="grid grid-cols-6 gap-1">
+            {MESES.map((m, i) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => escolher(i)}
+                className="rounded border border-border py-1 text-[10px] font-semibold hover:bg-accent"
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </span>
   );
 }
