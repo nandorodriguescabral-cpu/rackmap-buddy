@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
-  Calendar as CalendarIcon,
   CalendarClock,
   ChevronLeft,
   ChevronRight,
@@ -12,18 +11,14 @@ import {
   Pencil,
   RefreshCw,
   Search,
-  SkipForward,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { extrairSku } from "@/lib/sku";
-import { liberarAudio, somAtencao, somErro, somSucesso } from "@/lib/sons";
+import { liberarAudio } from "@/lib/sons";
 import { useApp } from "@/lib/store";
 import {
   agruparCaixas,
@@ -37,13 +32,20 @@ import {
   rotuloValidade,
   salvarEspacoCaixa,
   sincronizarPlanilhaCaixas,
-  validadeParaIso,
   type BlocoCaixa,
   type EspacoCaixa,
   type PosicaoCaixa,
 } from "@/lib/caixas";
 import { gerarXlsxCaixas, nomeArquivoCaixas } from "@/lib/export-caixas";
-import { listarResponsaveisCaixas } from "@/lib/caixas.functions";
+import { listarResponsaveisCaixas, listarStatusCaixas } from "@/lib/caixas.functions";
+import {
+  carregarStatusPosicoesCaixas,
+  ouvirStatusPosicoesCaixas,
+  rotuloStatusPosicaoCaixa,
+  salvarStatusPosicaoCaixa,
+  type EstadoPosicaoCaixa,
+  type StatusFisicoCaixa,
+} from "@/lib/caixas-posicoes";
 
 type Busca = { endereco?: string; edicao?: boolean };
 
@@ -98,6 +100,9 @@ function CaixasFechadas() {
   const [aberta, setAberta] = useState<string | null>(null);
   const [edicao, setEdicao] = useState(false);
   const [painelValidade, setPainelValidade] = useState(false);
+  const [statusPosicoes, setStatusPosicoes] = useState<Record<string, EstadoPosicaoCaixa>>({});
+  const [statusOficiais, setStatusOficiais] = useState<{ disponivel: string; retirada: string } | null>(null);
+  const [erroListas, setErroListas] = useState("");
   const gravacoes = useRef<Promise<unknown>>(Promise.resolve());
 
   useEffect(() => {
@@ -128,20 +133,20 @@ function CaixasFechadas() {
    */
   const [nomesPlanilha, setNomesPlanilha] = useState<string[]>([]);
   useEffect(() => {
-    void listarResponsaveisCaixas()
-      .then((r) => setNomesPlanilha(r.nomes))
-      .catch(() => setNomesPlanilha([]));
+    void Promise.all([listarResponsaveisCaixas(), listarStatusCaixas()])
+      .then(([responsaveis, status]) => {
+        setNomesPlanilha(responsaveis.nomes);
+        setStatusOficiais(status);
+        setErroListas("");
+      })
+      .catch((erro: unknown) => {
+        setNomesPlanilha([]);
+        setStatusOficiais(null);
+        setErroListas(erro instanceof Error ? erro.message : "Não foi possível ler as listas oficiais.");
+      });
   }, []);
 
-  const nomesResponsaveis = useMemo(() => {
-    const vistos = new Map<string, string>();
-    for (const nome of nomesPlanilha) if (nome.trim()) vistos.set(nome.trim().toUpperCase(), nome.trim());
-    for (const e of espacos) {
-      const nome = e.responsavel.trim();
-      if (nome && !vistos.has(nome.toUpperCase())) vistos.set(nome.toUpperCase(), nome);
-    }
-    return [...vistos.values()].sort((a, b) => a.localeCompare(b, "pt-BR"));
-  }, [espacos, nomesPlanilha]);
+  const nomesResponsaveis = nomesPlanilha;
 
   const skusValidos = useMemo(() => {
     const s = new Set<string>();
@@ -158,6 +163,26 @@ function CaixasFechadas() {
   const bloco = blocos.find((b) => b.rack === rackAtual) ?? blocos[0];
   const indice = blocos.findIndex((b) => b.rack === bloco?.rack);
   const resumo = useMemo(() => resumoCaixas(espacos), [espacos]);
+
+  const atualizarStatusPosicoes = useCallback(async () => {
+    const todas = blocos.flatMap((item) => item.posicoes);
+    if (!todas.length) return;
+    setStatusPosicoes(await carregarStatusPosicoesCaixas(todas));
+  }, [blocos]);
+
+  useEffect(() => {
+    void atualizarStatusPosicoes();
+    return ouvirStatusPosicoesCaixas(() => void atualizarStatusPosicoes());
+  }, [atualizarStatusPosicoes]);
+
+  const resumoFisico = useMemo(() => {
+    const valores = Object.values(statusPosicoes);
+    return {
+      livres: valores.filter((item) => item.status === "livre").length,
+      ocupadas: valores.filter((item) => item.status === "ocupada").length,
+      cheias: valores.filter((item) => item.status === "cheia").length,
+    };
+  }, [statusPosicoes]);
 
   useEffect(() => {
     if (!enderecoBuscado || !blocos.length) return;
@@ -180,13 +205,7 @@ function CaixasFechadas() {
         .then(() =>
           salvarEspacoCaixa(
             espaco,
-            {
-              sku: novo.sku,
-              descricao: novo.descricao,
-              validade: novo.validade,
-              status: novo.status,
-              responsavel: novo.responsavel,
-            },
+            { status: novo.status, responsavel: novo.responsavel },
             { acao, de: espaco.sku || null },
           ),
         )
@@ -296,6 +315,9 @@ function CaixasFechadas() {
         <span className="text-muted-foreground">
           {resumo.ocupados} de {resumo.total} espaços ocupados
         </span>
+        <span className="font-semibold text-success">{resumoFisico.livres} posições livres</span>
+        <span className="font-semibold text-warning-foreground">{resumoFisico.ocupadas} ocupadas</span>
+        <span className="font-semibold text-destructive">{resumoFisico.cheias} cheias/bloqueadas</span>
         <button
           type="button"
           onClick={() => setPainelValidade((v) => !v)}
@@ -401,6 +423,7 @@ function CaixasFechadas() {
                 selecionada={selecionada}
                 onSelecionar={tocar}
                 descricoes={descricoes}
+                statusPosicoes={statusPosicoes}
               />
               <div className="mt-3 flex justify-between gap-2">
                 <Button
@@ -439,6 +462,18 @@ function CaixasFechadas() {
           descricoes={descricoes}
           skuExiste={skuExiste}
           nomes={nomesResponsaveis}
+          statusOficiais={statusOficiais}
+          erroListas={erroListas}
+          statusFisico={statusPosicoes[posSel.endereco]?.status ?? "livre"}
+          onStatusFisico={async (status) => {
+            try {
+              await salvarStatusPosicaoCaixa(posSel, status);
+              await atualizarStatusPosicoes();
+              toast.success(`Posição marcada como ${rotuloStatusPosicaoCaixa[status].toLowerCase()}.`);
+            } catch (erro) {
+              toast.error(erro instanceof Error ? erro.message : "Falha ao alterar a posição.");
+            }
+          }}
           onAplicar={aplicar}
           onFechar={() => setAberta(null)}
           onProxima={() => avancar(posSel.endereco)}
