@@ -305,6 +305,9 @@ export const gravarEspacosCaixas = createServerFn({ method: "POST" })
       ...(Object.prototype.hasOwnProperty.call(a, "responsavel")
         ? { responsavel: String(a.responsavel ?? "") }
         : {}),
+      ...(Object.prototype.hasOwnProperty.call(a, "validade")
+        ? { validade: a.validade ? String(a.validade) : null }
+        : {}),
     })),
   }))
   .handler(async ({ data, context }) => {
