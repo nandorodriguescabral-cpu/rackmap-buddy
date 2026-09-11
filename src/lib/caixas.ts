@@ -1,8 +1,7 @@
 /**
- * Caixas Fechadas — mapa visual do Porta-Palete alimentado pela planilha online.
+ * Caixas Fechadas — mapa visual alimentado pela última planilha importada.
  *
- * Fonte oficial: a planilha do Google. O banco central guarda um espelho para
- * abrir a tela instantaneamente e o IndexedDB garante o uso offline. Toda
+ * O banco central e o IndexedDB são espelhos da fonte oficial atual. Toda
  * alteração entra numa fila persistente reenviada quando a internet volta.
  */
 import { del as idbDel, get as idbGet, set as idbSet } from "idb-keyval";
