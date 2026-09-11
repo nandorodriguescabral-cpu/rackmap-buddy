@@ -242,6 +242,17 @@ const semAcento = (valor: string) =>
  * conector devolva respostas vazias quando a tela dispara consultas paralelas.
  * Os textos retornam sem normalização, exatamente como estão na planilha.
  */
+function nomesSemRepeticao(lista: string[]): string[] {
+  const porChave = new Map<string, string>();
+  for (const nome of lista) {
+    const chave = semAcento(nome);
+    const atual = porChave.get(chave);
+    if (atual === undefined) porChave.set(chave, nome);
+    else if (atual === atual.toUpperCase() && nome !== nome.toUpperCase()) porChave.set(chave, nome);
+  }
+  return [...porChave.values()];
+}
+
 export const listarOpcoesCaixas = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async (): Promise<{
@@ -249,7 +260,7 @@ export const listarOpcoesCaixas = createServerFn({ method: "GET" })
     status: { disponivel: string; retirada: string } | null;
     erro: string | null;
   }> => {
-    const nomes = await valoresValidacao("F");
+    const nomes = nomesSemRepeticao(await valoresValidacao("F"));
     const opcoes = await valoresValidacao("E");
     const disponivel = opcoes.find((v) => semAcento(v).startsWith("DISPON"));
     const retirada = opcoes.find((v) => semAcento(v).startsWith("RETIR"));
