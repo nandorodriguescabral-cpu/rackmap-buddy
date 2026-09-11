@@ -315,7 +315,7 @@ function CaixasFechadas() {
         <span className="text-muted-foreground">
           {resumo.ocupados} de {resumo.total} espaços ocupados
         </span>
-        <span className="font-semibold text-success">{resumoFisico.livres} posições livres</span>
+        <span className="font-semibold text-success">{resumoFisico.livres} espaços livres</span>
         <span className="font-semibold text-warning-foreground">{resumoFisico.ocupadas} ocupadas</span>
         <span className="font-semibold text-destructive">{resumoFisico.cheias} cheias/bloqueadas</span>
         <button
