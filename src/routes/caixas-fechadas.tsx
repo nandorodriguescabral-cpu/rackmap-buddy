@@ -22,8 +22,10 @@ import { liberarAudio } from "@/lib/sons";
 import { useApp } from "@/lib/store";
 import {
   agruparCaixas,
+  aoMudarSyncCaixas,
   carregarCaixas,
   enviarPendentesCaixas,
+  estaRetirada,
   estadoValidade,
   iniciarSyncCaixas,
   ordemNatural,
@@ -32,14 +34,16 @@ import {
   rotuloValidade,
   salvarEspacoCaixa,
   sincronizarPlanilhaCaixas,
-  validadeParaIso,
+  STATUS_DISPONIVEL,
+  STATUS_RETIRADA,
   type BlocoCaixa,
   type EspacoCaixa,
+  type EstadoSync,
   type MudancaCaixa,
   type PosicaoCaixa,
 } from "@/lib/caixas";
+import { COLABORADORES } from "@/lib/colaboradores";
 import { gerarXlsxCaixas, nomeArquivoCaixas } from "@/lib/export-caixas";
-import { listarOpcoesCaixas } from "@/lib/caixas.functions";
 import {
   carregarStatusEspacosCaixas,
   contarEspacos,
@@ -49,6 +53,7 @@ import {
   type MapaStatusEspacos,
   type StatusFisicoCaixa,
 } from "@/lib/caixas-espacos";
+
 
 type Busca = { endereco?: string; edicao?: boolean };
 
