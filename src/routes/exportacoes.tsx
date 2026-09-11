@@ -1,11 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Download, FileSpreadsheet, Loader2, Share2 } from "lucide-react";
+import { Boxes, Download, FileSpreadsheet, Loader2, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/lib/store";
 import { registrarAuditoria } from "@/lib/auditoria";
+import { carregarCaixas } from "@/lib/caixas";
+import { gerarXlsxCaixas, nomeArquivoCaixas } from "@/lib/export-caixas";
 
 export const Route = createFileRoute("/exportacoes")({
   head: () => ({
@@ -27,7 +29,7 @@ export const Route = createFileRoute("/exportacoes")({
 
 function Exportacoes() {
   const { pronto, carregar, base, exportar, versoes } = useApp();
-  const [ocupado, setOcupado] = useState<"end" | null>(null);
+  const [ocupado, setOcupado] = useState<"end" | "caixas" | null>(null);
   const [arquivo, setArquivo] = useState<{ nome: string; url: string } | null>(null);
 
   useEffect(() => {
@@ -60,6 +62,30 @@ function Exportacoes() {
     }
   };
 
+  const exportarCaixasFechadas = async () => {
+    setOcupado("caixas");
+    try {
+      const espacos = await carregarCaixas();
+      if (!espacos.length) {
+        toast.error("Nenhuma caixa fechada no banco interno. Importe a planilha na aba Importação.");
+        return;
+      }
+      const nome = nomeArquivoCaixas();
+      const url = URL.createObjectURL(gerarXlsxCaixas(espacos));
+      registrarAuditoria({
+        tipo: "exportacao",
+        acao: "Exportação das Caixas Fechadas",
+        detalhes: { arquivo: nome, registros: espacos.length },
+      });
+      baixar({ nome, url });
+      toast.success("Planilha de Caixas Fechadas gerada com as alterações do sistema.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha ao exportar caixas fechadas");
+    } finally {
+      setOcupado(null);
+    }
+  };
+
   const compartilhar = async () => {
     if (!arquivo) return;
     const blob = await fetch(arquivo.url).then((r) => r.blob());
@@ -81,6 +107,19 @@ function Exportacoes() {
           <Button className="mt-3" onClick={() => void exportarEnderecamento()} disabled={ocupado !== null}>
             {ocupado === "end" ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}{" "}
             Exportar endereçamento
+          </Button>
+        </section>
+
+        <section className="rounded-xl border border-border bg-card p-4 shadow-sm">
+          <Boxes className="size-5 text-primary" />
+          <h2 className="mt-2 text-sm font-semibold">Caixas Fechadas</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Planilha no modelo oficial gerada a partir do banco interno, já com retiradas, reposições e demais
+            alterações feitas no sistema.
+          </p>
+          <Button className="mt-3" onClick={() => void exportarCaixasFechadas()} disabled={ocupado !== null}>
+            {ocupado === "caixas" ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}{" "}
+            Exportar caixas fechadas
           </Button>
         </section>
       </div>
