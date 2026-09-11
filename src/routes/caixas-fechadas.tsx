@@ -692,15 +692,16 @@ function CelulaCaixa({
   );
 }
 
-/** Painel de operação: 6 espaços com SKU + validade, bipagem e avanço. */
+/** Painel de operação: cada um dos espaços com validade, status próprio e retirada. */
 function PainelPosicaoCaixa({
   pos,
   edicao,
   nomes,
   statusOficiais,
   erroListas,
-  statusFisico,
-  onStatusFisico,
+  statusEspacos,
+  slotAberto,
+  onStatusEspaco,
   onAplicar,
   onFechar,
 }: {
@@ -710,9 +711,10 @@ function PainelPosicaoCaixa({
   nomes: string[];
   statusOficiais: { disponivel: string; retirada: string } | null;
   erroListas: string;
-  statusFisico: StatusFisicoCaixa;
-  onStatusFisico: (status: StatusFisicoCaixa) => Promise<void>;
-  onAplicar: (espaco: EspacoCaixa, mudanca: Partial<EspacoCaixa>, acao: string) => void;
+  statusEspacos: MapaStatusEspacos;
+  slotAberto: number | null;
+  onStatusEspaco: (espaco: EspacoCaixa, status: StatusFisicoCaixa) => void;
+  onAplicar: (espaco: EspacoCaixa, mudanca: MudancaCaixa, acao: string) => void;
   onFechar: () => void;
 }) {
   const ocupados = pos.espacos.filter((e) => e.sku).length;
@@ -727,7 +729,7 @@ function PainelPosicaoCaixa({
             {pos.endereco} — Rack {pos.rack} • Linha {pos.linha} • Coluna {pos.coluna}
           </p>
           <p className="text-[11px] text-muted-foreground">
-            {ocupados}/{pos.espacos.length} caixas • {rotuloStatusPosicaoCaixa[statusFisico]}
+            {ocupados}/{pos.espacos.length} caixas nesta posição
           </p>
         </div>
         <Button variant="ghost" size="icon" onClick={onFechar} aria-label="Fechar posição">
@@ -736,119 +738,165 @@ function PainelPosicaoCaixa({
       </div>
 
       {edicao && (
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        <div className="mt-2">
           <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
             <span className="shrink-0 font-semibold uppercase">Quem retirou?</span>
             <select
               value={quemRetirou}
               onChange={(ev) => setQuemRetirou(ev.target.value)}
               disabled={Boolean(erroListas) || !nomes.length}
-              className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs"
+              className="h-9 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs"
             >
               <option value="">Selecione quem retirou</option>
               {nomes.map((n, indice) => <option key={`${indice}-${n}`} value={n}>{n}</option>)}
             </select>
           </label>
-          <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
-            <span className="shrink-0 font-semibold uppercase">Status físico</span>
-            <select
-              value={statusFisico}
-              onChange={(evento) => void onStatusFisico(evento.target.value as StatusFisicoCaixa)}
-              className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs"
-            >
-              {(["livre", "ocupada", "cheia"] as const).map((status) => (
-                <option key={status} value={status}>{rotuloStatusPosicaoCaixa[status]}</option>
-              ))}
-            </select>
-          </label>
-          {erroListas && <p className="text-xs text-destructive sm:col-span-2">{erroListas}</p>}
+          {erroListas && <p className="mt-1 text-xs text-destructive">{erroListas}</p>}
         </div>
       )}
 
-      <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
+      <ul className="mt-2 max-h-[45vh] space-y-1.5 overflow-y-auto">
         {pos.espacos.map((e) => {
           const estado = estadoValidade(e.validade);
+          const fisico = statusEspacos[e.sheetRow] ?? "livre";
+          const retirado = e.status.toLowerCase().startsWith("retir");
           return (
             <li
               key={e.sheetRow}
               className={cn(
-                "flex items-center gap-2 rounded-lg border px-2 py-1.5",
+                "rounded-lg border px-2 py-1.5",
                 e.sku ? CORES[estado ?? "ok"] : "border-dashed border-border",
+                slotAberto === e.slot && "ring-2 ring-primary",
               )}
             >
-              <span className="w-4 shrink-0 text-center text-[10px] text-muted-foreground">
-                {e.slot}
-              </span>
-              <div className="min-w-0 flex-1">
-                {e.sku ? (
-                  <>
-                    <p className="flex items-center gap-1.5 font-mono text-sm font-semibold">
-                      {e.sku}
-                      {e.status.toLowerCase().startsWith("retir") && (
-                        <span className="rounded bg-muted px-1 text-[9px] font-semibold uppercase">
-                          retirado
-                        </span>
-                      )}
-                    </p>
-                    <p className="truncate text-[11px] text-muted-foreground">
-                      {e.descricao || "Produto"}
-                    </p>
-                  </>
-                ) : (
-                  <span className="text-[11px] text-muted-foreground">sem caixa</span>
+              <div className="flex items-center gap-2">
+                <span className="grid size-6 shrink-0 place-items-center rounded-md bg-secondary text-[10px] font-bold">
+                  {e.slot}
+                </span>
+                <div className="min-w-0 flex-1">
+                  {e.sku ? (
+                    <>
+                      <p className="flex items-center gap-1.5 font-mono text-sm font-semibold">
+                        {e.sku}
+                        {retirado && (
+                          <span className="rounded bg-muted px-1 text-[9px] font-semibold uppercase">
+                            retirado
+                          </span>
+                        )}
+                      </p>
+                      <p className="truncate text-[11px] text-muted-foreground">
+                        {e.descricao || "Produto"}
+                      </p>
+                    </>
+                  ) : (
+                    <span className="text-[11px] text-muted-foreground">sem caixa</span>
+                  )}
+                </div>
+                {e.sku && edicao && statusOficiais && (
+                  <Button
+                    size="sm"
+                    variant={retirado ? "secondary" : "default"}
+                    className="h-8 shrink-0 px-3 text-[11px]"
+                    onClick={() => {
+                      if (!retirado && !quemRetirou) {
+                        toast.error("Selecione quem retirou a caixa.");
+                        return;
+                      }
+                      onAplicar(
+                        e,
+                        {
+                          status: retirado ? statusOficiais.disponivel : statusOficiais.retirada,
+                          responsavel: retirado ? "" : quemRetirou,
+                        },
+                        retirado ? "Reposição em Caixas Fechadas" : "Retirada em Caixas Fechadas",
+                      );
+                    }}
+                  >
+                    {retirado ? "Repor" : "Retirar"}
+                  </Button>
                 )}
               </div>
 
-              {edicao ? (
-                <div className="flex shrink-0 items-center gap-1">
-                  <span className="font-mono text-[11px] text-muted-foreground">{rotuloValidade(e.validade)}</span>
-                  {e.sku && (
-                    <>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-7 px-2 text-[11px]"
-                        onClick={() => {
-                          const retirado = e.status.toLowerCase().startsWith("retir");
-                          if (!statusOficiais) {
-                            toast.error(erroListas || "As listas oficiais da planilha não estão disponíveis.");
-                            return;
-                          }
-                          if (!retirado && !quemRetirou) {
-                            toast.error("Selecione quem retirou a caixa.");
-                            return;
-                          }
-                          onAplicar(
-                            e,
-                            {
-                              status: retirado ? statusOficiais.disponivel : statusOficiais.retirada,
-                              // o nome gravado é exatamente o selecionado na lista
-                              responsavel: retirado ? "" : quemRetirou,
-                            },
-                            retirado
-                              ? "Reposição em Caixas Fechadas"
-                              : "Retirada em Caixas Fechadas",
-                          );
-                        }}
-                      >
-                        {e.status.toLowerCase().startsWith("retir") ? "Repor" : "Retirar"}
-                      </Button>
-                    </>
-                  )}
-                </div>
-              ) : (
-                <span className="shrink-0 font-mono text-[11px] font-semibold text-muted-foreground">
-                  {rotuloValidade(e.validade)}
-                </span>
-              )}
+              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                {edicao ? (
+                  <EditorValidade espaco={e} onAplicar={onAplicar} />
+                ) : (
+                  <span className="font-mono text-[11px] font-semibold text-muted-foreground">
+                    Validade {rotuloValidade(e.validade) || "—"}
+                  </span>
+                )}
+                <label className="ml-auto flex items-center gap-1 text-[10px] text-muted-foreground">
+                  <span className="font-semibold uppercase">Espaço</span>
+                  <select
+                    value={fisico}
+                    disabled={!edicao}
+                    onChange={(evento) =>
+                      onStatusEspaco(e, evento.target.value as StatusFisicoCaixa)
+                    }
+                    className="h-8 rounded-md border border-border bg-background px-1.5 text-[11px]"
+                  >
+                    {(["livre", "ocupada", "cheia"] as const).map((status) => (
+                      <option key={status} value={status}>{rotuloStatusEspacoCaixa[status]}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
             </li>
           );
         })}
       </ul>
 
       <p className="mt-2 text-[11px] text-muted-foreground">
-        Código, descrição, validade e endereço são somente leitura e permanecem conforme a planilha original.
+        Código, descrição e endereço permanecem exatamente como na planilha original. Cada operação
+        grava somente o campo alterado.
       </p>
     </div>
+  );
+}
+
+/** Edição da validade (mês/ano) de um espaço — grava só a coluna de validade. */
+function EditorValidade({
+  espaco,
+  onAplicar,
+}: {
+  espaco: EspacoCaixa;
+  onAplicar: (espaco: EspacoCaixa, mudanca: MudancaCaixa, acao: string) => void;
+}) {
+  const [texto, setTexto] = useState(rotuloValidade(espaco.validade));
+  useEffect(() => setTexto(rotuloValidade(espaco.validade)), [espaco.validade]);
+
+  const salvar = () => {
+    const limpo = texto.trim();
+    if (limpo === rotuloValidade(espaco.validade)) return;
+    if (!limpo) {
+      toast.error("Informe a validade no formato MM/AAAA.");
+      setTexto(rotuloValidade(espaco.validade));
+      return;
+    }
+    const iso = validadeParaIso(limpo);
+    if (!iso) {
+      toast.error("Validade inválida. Use MM/AAAA (ex.: 10/2026).");
+      setTexto(rotuloValidade(espaco.validade));
+      return;
+    }
+    onAplicar(espaco, { validade: iso }, "Alteração de validade em Caixas Fechadas");
+  };
+
+  return (
+    <span className="flex items-center gap-1">
+      <CalendarClock className="size-3.5 text-muted-foreground" />
+      <Input
+        value={texto}
+        inputMode="numeric"
+        placeholder="MM/AAAA"
+        aria-label={`Validade do espaço ${espaco.slot}`}
+        onChange={(ev) => setTexto(ev.target.value)}
+        onBlur={salvar}
+        onKeyDown={(ev) => {
+          if (ev.key === "Enter") ev.currentTarget.blur();
+        }}
+        className="h-8 w-24 font-mono text-xs"
+      />
+    </span>
   );
 }
