@@ -612,14 +612,14 @@ function LinhaCaixas({
   posicoes,
   selecionada,
   onSelecionar,
-  statusPosicoes,
+  statusEspacos,
 }: {
   linha: string;
   colunas: string[];
   posicoes: PosicaoCaixa[];
   selecionada: string | null;
-  onSelecionar: (endereco: string) => void;
-  statusPosicoes: Record<string, EstadoPosicaoCaixa>;
+  onSelecionar: (endereco: string, slot?: number) => void;
+  statusEspacos: MapaStatusEspacos;
 }) {
   return (
     <>
@@ -636,7 +636,7 @@ function LinhaCaixas({
             pos={pos}
             selecionada={selecionada === pos.endereco}
             onSelecionar={onSelecionar}
-            statusFisico={statusPosicoes[pos.endereco]?.status ?? "livre"}
+            statusEspacos={statusEspacos}
           />
         );
       })}
