@@ -33,7 +33,7 @@ import {
   resumoCaixas,
   rotuloValidade,
   salvarEspacoCaixa,
-  sincronizarPlanilhaCaixas,
+  
   STATUS_DISPONIVEL,
   STATUS_RETIRADA,
   type BlocoCaixa,
