@@ -418,7 +418,7 @@ function CaixasFechadas() {
                 bloco={bloco}
                 selecionada={selecionada}
                 onSelecionar={tocar}
-                statusPosicoes={statusPosicoes}
+                statusEspacos={statusEspacos}
               />
               <div className="mt-3 flex justify-between gap-2">
                 <Button
