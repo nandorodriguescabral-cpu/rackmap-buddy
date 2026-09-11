@@ -29,7 +29,7 @@ export const Route = createFileRoute("/exportacoes")({
 
 function Exportacoes() {
   const { pronto, carregar, base, exportar, versoes } = useApp();
-  const [ocupado, setOcupado] = useState<"end" | null>(null);
+  const [ocupado, setOcupado] = useState<"end" | "caixas" | null>(null);
   const [arquivo, setArquivo] = useState<{ nome: string; url: string } | null>(null);
 
   useEffect(() => {
