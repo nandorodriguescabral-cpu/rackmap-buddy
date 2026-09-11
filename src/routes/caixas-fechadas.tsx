@@ -457,18 +457,14 @@ function CaixasFechadas() {
           nomes={nomesResponsaveis}
           statusOficiais={statusOficiais}
           erroListas={erroListas}
-          statusFisico={statusPosicoes[posSel.endereco]?.status ?? "livre"}
-          onStatusFisico={async (status) => {
-            try {
-              await salvarStatusPosicaoCaixa(posSel, status);
-              await atualizarStatusPosicoes();
-              toast.success(`Posição marcada como ${rotuloStatusPosicaoCaixa[status].toLowerCase()}.`);
-            } catch (erro) {
-              toast.error(erro instanceof Error ? erro.message : "Falha ao alterar a posição.");
-            }
-          }}
+          statusEspacos={statusEspacos}
+          slotAberto={slotAberto}
+          onStatusEspaco={alterarStatusEspaco}
           onAplicar={aplicar}
-          onFechar={() => setAberta(null)}
+          onFechar={() => {
+            setAberta(null);
+            setSlotAberto(null);
+          }}
         />
       )}
     </AppShell>
