@@ -251,13 +251,16 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
                   <Menu className="size-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-80 p-3">
+              <SheetContent side="left" className="flex w-80 flex-col p-3">
                 <SheetTitle className="sr-only">Menu</SheetTitle>
                 <Marca />
-                <Navegacao aoNavegar={() => setAberto(false)} />
+                {/* área rolável: no celular o menu inteiro precisa ser alcançável */}
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                  <Navegacao aoNavegar={() => setAberto(false)} />
+                </div>
                 <button
                   onClick={() => void sair()}
-                  className="mt-4 flex items-center gap-2 px-3 text-xs text-muted-foreground hover:text-foreground"
+                  className="mt-3 flex shrink-0 items-center gap-2 px-3 pb-2 text-xs text-muted-foreground hover:text-foreground"
                 >
                   <LogOut className="size-3.5" /> Sair
                 </button>
