@@ -64,6 +64,13 @@
       "when": 1789076168219,
       "tag": "0008_status_fisico_posicoes_oficiais",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1789085309970,
+      "tag": "0009_caixas_fechadas_status_fisico_posicoes",
+      "breakpoints": true
     }
   ]
 }
