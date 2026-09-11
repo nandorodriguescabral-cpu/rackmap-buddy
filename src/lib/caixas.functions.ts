@@ -237,13 +237,12 @@ export const listarStatusCaixas = createServerFn({ method: "GET" })
 type Alteracao = {
   sheetRow: number;
   esperado: { sku: string; descricao: string; endereco: string };
-  validade?: string | null;
   status?: string;
   responsavel?: string;
 };
 
 /**
- * Altera somente C e/ou E:F da linha confirmada. Código, descrição e endereço
+ * Altera somente E:F da linha confirmada. Código, descrição e endereço
  * são relidos e validados antes da escrita e jamais são modificados.
  */
 export const gravarEspacosCaixas = createServerFn({ method: "POST" })
@@ -256,9 +255,6 @@ export const gravarEspacosCaixas = createServerFn({ method: "POST" })
         descricao: String(a.esperado?.descricao ?? ""),
         endereco: String(a.esperado?.endereco ?? ""),
       },
-      ...(Object.prototype.hasOwnProperty.call(a, "validade")
-        ? { validade: /^\d{4}-\d{2}-\d{2}$/.test(String(a.validade ?? "")) ? String(a.validade) : null }
-        : {}),
       ...(Object.prototype.hasOwnProperty.call(a, "status") ? { status: String(a.status ?? "") } : {}),
       ...(Object.prototype.hasOwnProperty.call(a, "responsavel")
         ? { responsavel: String(a.responsavel ?? "") }
@@ -288,8 +284,6 @@ export const gravarEspacosCaixas = createServerFn({ method: "POST" })
         throw new Error("O responsável escolhido não pertence à lista oficial da planilha.");
 
       const dados: { range: string; values: unknown[][] }[] = [];
-      if (a.validade !== undefined)
-        dados.push({ range: `${ABA}!C${a.sheetRow}`, values: [[isoParaSerial(a.validade)]] });
       if (a.status !== undefined || a.responsavel !== undefined)
         dados.push({
           range: `${ABA}!E${a.sheetRow}:F${a.sheetRow}`,
