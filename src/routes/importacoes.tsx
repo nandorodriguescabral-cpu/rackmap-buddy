@@ -84,8 +84,14 @@ function Importacoes() {
   const [confirmarApagar, setConfirmarApagar] = useState<FonteId | null>(null);
   const [historico, setHistorico] = useState<RegistroImportacao[]>([]);
 
+  const [previaCaixas, setPreviaCaixas] = useState<PreviaCaixas | null>(null);
+  const [bancoCaixas, setBancoCaixas] = useState<ResumoBancoCaixas | null>(null);
+  const [caixasOcupado, setCaixasOcupado] = useState("");
+
   const inputBase = useRef<HTMLInputElement>(null);
   const inputEstrutura = useRef<HTMLInputElement>(null);
+  const inputCaixas = useRef<HTMLInputElement>(null);
+  const inputBackup = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!pronto) void carregar();
