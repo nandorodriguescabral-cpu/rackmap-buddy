@@ -460,7 +460,6 @@ function CaixasFechadas() {
           pos={posSel}
           edicao={edicao}
           descricoes={descricoes}
-          skuExiste={skuExiste}
           nomes={nomesResponsaveis}
           statusOficiais={statusOficiais}
           erroListas={erroListas}
@@ -476,7 +475,6 @@ function CaixasFechadas() {
           }}
           onAplicar={aplicar}
           onFechar={() => setAberta(null)}
-          onProxima={() => avancar(posSel.endereco)}
         />
       )}
     </AppShell>
