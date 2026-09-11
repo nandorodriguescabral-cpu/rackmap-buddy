@@ -214,29 +214,54 @@ async function valoresValidacao(coluna: "E" | "F"): Promise<string[]> {
     const valor = String(linha?.[0] ?? "");
     if (valor.trim() && !unicos.includes(valor)) unicos.push(valor);
   }
+  if (unicos.length) return unicos;
+
+  // O conector pode responder uma faixa de coluna aberta sem `values` durante
+  // atualizações da planilha. Uma releitura da tabela inteira evita interpretar
+  // essa resposta transitória como se as listas oficiais tivessem sido apagadas.
+  const tabela = await chamar(
+    `/spreadsheets/${PLANILHA_ID}/values/${encodeURIComponent(`${ABA}!A2:F`)}?valueRenderOption=FORMATTED_VALUE`,
+  );
+  const indice = coluna === "E" ? 4 : 5;
+  for (const linha of ((tabela["values"] as unknown[][]) ?? [])) {
+    const valor = String(linha?.[indice] ?? "");
+    if (valor.trim() && !unicos.includes(valor)) unicos.push(valor);
+  }
   return unicos;
 }
 
-export const listarResponsaveisCaixas = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async (): Promise<{ nomes: string[] }> => {
-    const nomes = await valoresValidacao("F");
-    if (!nomes.length) throw new Error("A lista oficial de responsáveis não foi encontrada na planilha.");
-    return { nomes };
-  });
-
 const semAcento = (valor: string) =>
-  valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
+  valor
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^A-Z]/gi, "")
+    .toUpperCase();
 
-export const listarStatusCaixas = createServerFn({ method: "GET" })
+/**
+ * Carrega as duas listas em uma única operação sequencial. Isso evita que o
+ * conector devolva respostas vazias quando a tela dispara consultas paralelas.
+ * Os textos retornam sem normalização, exatamente como estão na planilha.
+ */
+export const listarOpcoesCaixas = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async (): Promise<{ disponivel: string; retirada: string }> => {
+  .handler(async (): Promise<{
+    nomes: string[];
+    status: { disponivel: string; retirada: string } | null;
+    erro: string | null;
+  }> => {
+    const nomes = await valoresValidacao("F");
     const opcoes = await valoresValidacao("E");
     const disponivel = opcoes.find((v) => semAcento(v).startsWith("DISPON"));
     const retirada = opcoes.find((v) => semAcento(v).startsWith("RETIR"));
+    const erros: string[] = [];
+    if (!nomes.length) erros.push("A lista oficial de responsáveis não foi encontrada na planilha.");
     if (!disponivel || !retirada)
-      throw new Error("Os status oficiais DISPONÍVEL e RETIRADA não foram encontrados na planilha.");
-    return { disponivel, retirada };
+      erros.push("Os status oficiais DISPONÍVEL e RETIRADA não foram encontrados na planilha.");
+    return {
+      nomes,
+      status: disponivel && retirada ? { disponivel, retirada } : null,
+      erro: erros.length ? erros.join(" ") : null,
+    };
   });
 
 /* ---------------- escrita ---------------- */
