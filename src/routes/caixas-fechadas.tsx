@@ -774,7 +774,7 @@ function PainelPosicaoCaixa({
       {edicao && (
         <div className="mt-2">
           <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
-            <span className="shrink-0 font-semibold uppercase">Responsável pela alteração</span>
+            <span className="shrink-0 font-semibold uppercase">Quem realizou a retirada?</span>
             <select
               value={responsavel}
               onChange={(ev) => setResponsavel(ev.target.value)}
@@ -837,17 +837,23 @@ function PainelPosicaoCaixa({
                     variant={retirado ? "secondary" : "default"}
                     className="h-8 shrink-0 px-3 text-[11px]"
                     onClick={() => {
+                      // reposição não registra responsável — o nome só existe na retirada
+                      if (retirado) {
+                        onAplicar(
+                          e,
+                          { status: STATUS_DISPONIVEL, responsavel: "" },
+                          "Reposição em Caixas Fechadas",
+                        );
+                        return;
+                      }
                       if (!responsavel) {
-                        toast.error("Selecione o responsável pela alteração.");
+                        toast.error("Selecione quem realizou a retirada.");
                         return;
                       }
                       onAplicar(
                         e,
-                        {
-                          status: retirado ? STATUS_DISPONIVEL : STATUS_RETIRADA,
-                          responsavel,
-                        },
-                        retirado ? "Reposição em Caixas Fechadas" : "Retirada em Caixas Fechadas",
+                        { status: STATUS_RETIRADA, responsavel },
+                        "Retirada em Caixas Fechadas",
                       );
                     }}
                   >
