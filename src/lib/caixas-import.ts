@@ -1,19 +1,19 @@
 /**
  * Caixas Fechadas — a planilha BAIXADA (.xlsx) é o banco de dados operacional.
  *
- * O arquivo é importado uma vez pela aba IMPORTAÇÃO; depois disso o sistema
- * trabalha somente sobre o banco interno. A planilha ONLINE não participa mais
- * de nenhuma operação.
- *
- * Ao reimportar, os registros são reconhecidos pela chave
- * endereço + espaço (e código), e as informações operacionais do sistema
- * (validade, status, responsável e status físico) são preservadas.
+ * A última planilha importada é sempre a fonte oficial. O banco e o IndexedDB
+ * são apenas espelhos rápidos dos dados desse arquivo.
  */
 import * as XLSX from "xlsx";
 import { get as idbGet, set as idbSet } from "idb-keyval";
 import { supabase } from "@/integrations/supabase/client";
 import type { EspacoCaixa } from "./caixas.functions";
 import { serialParaIso } from "./caixas.functions";
+import { substituirCacheCaixas } from "./caixas";
+import {
+  substituirCacheStatusEspacosCaixas,
+  type MapaStatusEspacos,
+} from "./caixas-espacos";
 
 const norm = (s: unknown) =>
   String(s ?? "")
@@ -37,6 +37,7 @@ export type PreviaCaixas = {
   espacos: EspacoCaixa[];
   novos: number;
   atualizados: number;
+  removidos: number;
   cols: ColunasCaixas;
   buffer: ArrayBuffer;
 };
@@ -82,20 +83,30 @@ export function lerPlanilhaCaixas(buffer: ArrayBuffer, nomeArquivo: string) {
   // aba de endereçamento = a que tem as colunas Código/Endereço
   let abaEnd = "";
   let linhas: unknown[][] = [];
+  let primeiraLinhaDados = 2;
   let cols = { codigo: -1, descricao: -1, validade: -1, endereco: -1, status: -1, resp: -1 };
   for (const nome of wb.SheetNames) {
     const dados = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[nome]!, {
       header: 1,
       raw: true,
       defval: null,
-      blankrows: false,
+      blankrows: true,
     });
-    const cabecalho = (dados[0] ?? []).map(norm);
+    const indiceCabecalho = dados.slice(0, 50).findIndex((linha) => {
+      const cabecalho = (linha ?? []).map(norm);
+      return (
+        cabecalho.indexOf("endereco") >= 0 &&
+        cabecalho.some((c) => c === "codigo" || c === "codigomaterial")
+      );
+    });
+    if (indiceCabecalho < 0) continue;
+    const cabecalho = (dados[indiceCabecalho] ?? []).map(norm);
     const iEndereco = cabecalho.indexOf("endereco");
     const iCodigo = cabecalho.findIndex((c) => c === "codigo" || c === "codigomaterial");
     if (iEndereco >= 0 && iCodigo >= 0) {
       abaEnd = nome;
-      linhas = dados.slice(1);
+      linhas = dados.slice(indiceCabecalho + 1);
+      primeiraLinhaDados = indiceCabecalho + 2;
       cols = {
         codigo: iCodigo,
         descricao: cabecalho.findIndex((c) => c.startsWith("descricao") || c === "nomematerial"),
@@ -141,7 +152,7 @@ export function lerPlanilhaCaixas(buffer: ArrayBuffer, nomeArquivo: string) {
     const bruta = cols.descricao >= 0 ? String(l?.[cols.descricao] ?? "").trim() : "";
     const descricao = bruta.startsWith("=") || !bruta ? (descricoes.get(sku) ?? "") : bruta;
     espacos.push({
-      sheetRow: i + 2,
+      sheetRow: primeiraLinhaDados + i,
       endereco,
       rack,
       linha,
@@ -170,7 +181,7 @@ const validadeDaCelula = (v: unknown): string | null => {
   return serialParaIso(v);
 };
 
-/** Compara o arquivo com o banco interno e devolve a prévia da importação. */
+/** Analisa a nova fonte oficial e informa quantas linhas serão substituídas. */
 export async function analisarPlanilhaCaixas(
   buffer: ArrayBuffer,
   nomeArquivo: string,
@@ -178,6 +189,7 @@ export async function analisarPlanilhaCaixas(
   const { aba, espacos, cols } = lerPlanilhaCaixas(buffer, nomeArquivo);
   const atuais = await lerBancoCaixas();
   const existentes = new Set(atuais.map((e) => chave(e.endereco, e.slot)));
+  const recebidos = new Set(espacos.map((e) => chave(e.endereco, e.slot)));
   let atualizados = 0;
   for (const e of espacos) if (existentes.has(chave(e.endereco, e.slot))) atualizados++;
   return {
@@ -188,6 +200,7 @@ export async function analisarPlanilhaCaixas(
     buffer,
     atualizados,
     novos: espacos.length - atualizados,
+    removidos: atuais.filter((e) => !recebidos.has(chave(e.endereco, e.slot))).length,
   };
 }
 
@@ -221,53 +234,107 @@ export async function lerBancoCaixas(): Promise<EspacoCaixa[]> {
   }));
 }
 
+const linhaBanco = (e: EspacoCaixa, agora: string) => ({
+  sheet_row: e.sheetRow,
+  endereco: e.endereco,
+  rack: e.rack,
+  linha: e.linha,
+  coluna: e.coluna,
+  slot: e.slot,
+  sku: e.sku,
+  descricao: e.descricao,
+  validade: e.validade,
+  status: e.status,
+  responsavel: e.responsavel,
+  updated_at: agora,
+});
+
+const gravarEmLotes = async (tabela: "caixas_fechadas" | "caixas_fechadas_espacos", registros: Record<string, unknown>[]) => {
+  for (let i = 0; i < registros.length; i += 500) {
+    const { error } = await supabase.from(tabela).insert(registros.slice(i, i + 500) as never);
+    if (error) throw new Error(error.message);
+  }
+};
+
 /**
- * Grava a planilha no banco interno.
- * Preserva validade, status e responsável dos registros que já existiam.
+ * Substitui integralmente o espelho operacional pela última planilha importada.
+ * Em caso de falha, restaura os registros anteriores e não troca o arquivo-modelo.
  */
 export async function importarBancoCaixas(
   previa: PreviaCaixas,
   aoProgredir?: (feitos: number, total: number) => void,
 ): Promise<number> {
   const atuais = await lerBancoCaixas();
-  const antigos = new Map(atuais.map((e) => [chave(e.endereco, e.slot), e]));
-  const agora = new Date().toISOString();
-
-  const registros = previa.espacos.map((e) => {
-    const anterior = antigos.get(chave(e.endereco, e.slot));
-    return {
-      sheet_row: e.sheetRow,
-      endereco: e.endereco,
-      rack: e.rack,
-      linha: e.linha,
-      coluna: e.coluna,
-      slot: e.slot,
-      sku: e.sku,
-      descricao: e.descricao,
-      // operacionais do sistema têm prioridade sobre o arquivo
-      validade: anterior?.validade ?? e.validade,
-      status: anterior?.status || e.status || "Disponivel",
-      responsavel: anterior?.responsavel ?? e.responsavel,
-      updated_at: agora,
-    };
-  });
-
-  for (let i = 0; i < registros.length; i += 500) {
-    const { error } = await supabase
-      .from("caixas_fechadas")
-      .upsert(registros.slice(i, i + 500) as never, { onConflict: "sheet_row" });
+  const fisicosAtuais: Record<string, unknown>[] = [];
+  for (let de = 0; ; ) {
+    const { data, error } = await supabase
+      .from("caixas_fechadas_espacos")
+      .select("*")
+      .order("sheet_row")
+      .range(de, de + 999);
     if (error) throw new Error(error.message);
-    aoProgredir?.(Math.min(i + 500, registros.length), registros.length);
+    if (!data?.length) break;
+    fisicosAtuais.push(...(data as Record<string, unknown>[]));
+    de += data.length;
+    if (data.length < 1000) break;
+  }
+  const agora = new Date().toISOString();
+  const registros = previa.espacos.map((e) => linhaBanco(e, agora));
+  const fisicosNovos = previa.espacos.map((e) => ({
+    sheet_row: e.sheetRow,
+    endereco: e.endereco,
+    rack: e.rack,
+    linha: e.linha,
+    coluna: e.coluna,
+    slot: e.slot,
+    status_fisico: e.sku ? "ocupada" : "livre",
+    updated_at: agora,
+  }));
+
+  try {
+    const { error: erroApagarFisicos } = await supabase
+      .from("caixas_fechadas_espacos")
+      .delete()
+      .gte("sheet_row", 0);
+    if (erroApagarFisicos) throw new Error(erroApagarFisicos.message);
+    const { error: erroApagarCaixas } = await supabase
+      .from("caixas_fechadas")
+      .delete()
+      .gte("sheet_row", 0);
+    if (erroApagarCaixas) throw new Error(erroApagarCaixas.message);
+
+    for (let i = 0; i < registros.length; i += 500) {
+      const { error } = await supabase
+        .from("caixas_fechadas")
+        .insert(registros.slice(i, i + 500) as never);
+      if (error) throw new Error(error.message);
+      aoProgredir?.(Math.min(i + 500, registros.length), registros.length);
+    }
+    await gravarEmLotes("caixas_fechadas_espacos", fisicosNovos);
+  } catch (erro) {
+    await supabase.from("caixas_fechadas_espacos").delete().gte("sheet_row", 0);
+    await supabase.from("caixas_fechadas").delete().gte("sheet_row", 0);
+    if (atuais.length) await gravarEmLotes("caixas_fechadas", atuais.map((e) => linhaBanco(e, agora)));
+    if (fisicosAtuais.length)
+      await gravarEmLotes("caixas_fechadas_espacos", fisicosAtuais);
+    throw erro;
   }
 
-  // guarda o arquivo original como molde da exportação operacional (Planilha 1)
-  await guardarModeloOperacional({
-    nomeArquivo: previa.nomeArquivo,
-    aba: previa.aba,
-    cols: previa.cols,
-    buffer: previa.buffer,
-    importadoEm: agora,
-  });
+  await Promise.all([
+    guardarModeloOperacional({
+      nomeArquivo: previa.nomeArquivo,
+      aba: previa.aba,
+      cols: previa.cols,
+      buffer: previa.buffer,
+      importadoEm: agora,
+    }),
+    substituirCacheCaixas(previa.espacos),
+    substituirCacheStatusEspacosCaixas(
+      Object.fromEntries(
+        fisicosNovos.map((item) => [item.sheet_row, item.status_fisico]),
+      ) as MapaStatusEspacos,
+    ),
+  ]);
 
   return registros.length;
 }

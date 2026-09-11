@@ -20,6 +20,11 @@ export const rotuloStatusEspacoCaixa: Record<StatusFisicoCaixa, string> = {
   cheia: "Cheia/bloqueada",
 };
 
+/** Substitui o espelho físico quando uma nova planilha vira a base oficial. */
+export async function substituirCacheStatusEspacosCaixas(mapa: MapaStatusEspacos) {
+  await idbSet(CACHE, mapa);
+}
+
 /** Lê o status de todos os espaços; inicializa apenas os que ainda não existem. */
 export async function carregarStatusEspacosCaixas(
   espacos: EspacoCaixa[],

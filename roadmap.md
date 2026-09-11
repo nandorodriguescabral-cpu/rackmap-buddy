@@ -10,3 +10,5 @@
 - [x] Reproduzir exatamente a lista de responsáveis e validar cada retirada na linha original.
 - [x] Persistir e sincronizar o status físico das posições de Caixas Fechadas.
 - [x] Validar os fluxos críticos de sincronização, retirada e contagem física.
+- [x] Fazer a última planilha importada substituir integralmente a base de Caixas Fechadas.
+- [x] Restaurar a edição de SKU por espaço e validar as duas exportações separadas.
