@@ -143,6 +143,12 @@ function CaixasFechadas() {
   const bloco = blocos.find((b) => b.rack === rackAtual) ?? blocos[0];
   const indice = blocos.findIndex((b) => b.rack === bloco?.rack);
   const resumo = useMemo(() => resumoCaixas(espacos), [espacos]);
+  const statusDisponivel =
+    espacos.find((e) => e.status.trim().toLowerCase().startsWith("dispon"))?.status ||
+    STATUS_DISPONIVEL;
+  const statusRetirado =
+    espacos.find((e) => e.status.trim().toLowerCase().startsWith("retir"))?.status ||
+    STATUS_RETIRADA;
   const descricoesPorSku = useMemo(() => {
     const mapa = new Map<string, string>();
     for (const espaco of espacos) {
@@ -477,6 +483,8 @@ function CaixasFechadas() {
           edicao={edicao}
           nomes={nomesResponsaveis}
           descricoesPorSku={descricoesPorSku}
+          statusDisponivel={statusDisponivel}
+          statusRetirado={statusRetirado}
 
           statusEspacos={statusEspacos}
           slotAberto={slotAberto}
@@ -747,6 +755,8 @@ function PainelPosicaoCaixa({
   edicao,
   nomes,
   descricoesPorSku,
+  statusDisponivel,
+  statusRetirado,
   statusEspacos,
   slotAberto,
   onStatusEspaco,
@@ -758,6 +768,8 @@ function PainelPosicaoCaixa({
   /** lista fixa de colaboradores do sistema */
   nomes: readonly string[];
   descricoesPorSku: ReadonlyMap<string, string>;
+  statusDisponivel: string;
+  statusRetirado: string;
   statusEspacos: MapaStatusEspacos;
   slotAberto: number | null;
   onStatusEspaco: (espaco: EspacoCaixa, status: StatusFisicoCaixa) => void;
@@ -854,7 +866,7 @@ function PainelPosicaoCaixa({
                       if (retirado) {
                         onAplicar(
                           e,
-                          { status: STATUS_DISPONIVEL, responsavel: "" },
+                          { status: statusDisponivel, responsavel: "" },
                           "Reposição em Caixas Fechadas",
                         );
                         return;
@@ -865,7 +877,7 @@ function PainelPosicaoCaixa({
                       }
                       onAplicar(
                         e,
-                        { status: STATUS_RETIRADA, responsavel },
+                        { status: statusRetirado, responsavel },
                         "Retirada em Caixas Fechadas",
                       );
                     }}

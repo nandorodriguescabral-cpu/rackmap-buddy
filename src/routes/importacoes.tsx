@@ -468,8 +468,8 @@ function Importacoes() {
           <FileSpreadsheet className="size-4" /> Importar banco de Caixas Fechadas
         </h3>
         <p className="mt-1 text-xs text-muted-foreground">
-          A planilha baixada (.xlsx) é o banco das Caixas Fechadas. Depois de importar, toda a
-          operação acontece dentro do sistema — a planilha online não é mais alterada.
+          A última planilha importada é a fonte oficial das Caixas Fechadas e substitui integralmente
+          a anterior. O arquivo original é preservado para a exportação atualizada.
         </p>
 
         <input
@@ -525,14 +525,15 @@ function Importacoes() {
             <p className="text-sm font-medium">
               {previaCaixas.nomeArquivo} · aba {previaCaixas.aba}
             </p>
-            <dl className="mt-2 grid grid-cols-3 gap-2 text-sm">
+            <dl className="mt-2 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
               <Item rotulo="Registros" valor={previaCaixas.espacos.length} />
               <Item rotulo="Novos" valor={previaCaixas.novos} />
-              <Item rotulo="Atualizados" valor={previaCaixas.atualizados} />
+              <Item rotulo="Substituídos" valor={previaCaixas.atualizados} />
+              <Item rotulo="Removidos" valor={previaCaixas.removidos} />
             </dl>
-            <p className="mt-2 text-[11px] text-muted-foreground">
-              Validade, status, responsável e status físico já registrados no sistema são
-              preservados.
+            <p className="mt-2 text-[11px] font-medium text-warning-foreground">
+              Ao confirmar, esta planilha substituirá a base anterior. Validade, status e responsável
+              serão carregados exatamente deste arquivo.
             </p>
             <div className="mt-3 flex gap-2">
               <Button variant="secondary" disabled={!!caixasOcupado} onClick={() => setPreviaCaixas(null)}>

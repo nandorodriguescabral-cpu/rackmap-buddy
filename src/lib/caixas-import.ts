@@ -37,6 +37,7 @@ export type PreviaCaixas = {
   espacos: EspacoCaixa[];
   novos: number;
   atualizados: number;
+  removidos: number;
   cols: ColunasCaixas;
   buffer: ArrayBuffer;
 };
@@ -188,6 +189,7 @@ export async function analisarPlanilhaCaixas(
   const { aba, espacos, cols } = lerPlanilhaCaixas(buffer, nomeArquivo);
   const atuais = await lerBancoCaixas();
   const existentes = new Set(atuais.map((e) => chave(e.endereco, e.slot)));
+  const recebidos = new Set(espacos.map((e) => chave(e.endereco, e.slot)));
   let atualizados = 0;
   for (const e of espacos) if (existentes.has(chave(e.endereco, e.slot))) atualizados++;
   return {
@@ -198,6 +200,7 @@ export async function analisarPlanilhaCaixas(
     buffer,
     atualizados,
     novos: espacos.length - atualizados,
+    removidos: atuais.filter((e) => !recebidos.has(chave(e.endereco, e.slot))).length,
   };
 }
 
