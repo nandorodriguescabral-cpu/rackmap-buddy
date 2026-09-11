@@ -10,6 +10,7 @@
  * (validade, status, responsável e status físico) são preservadas.
  */
 import * as XLSX from "xlsx";
+import { get as idbGet, set as idbSet } from "idb-keyval";
 import { supabase } from "@/integrations/supabase/client";
 import type { EspacoCaixa } from "./caixas.functions";
 import { serialParaIso } from "./caixas.functions";
