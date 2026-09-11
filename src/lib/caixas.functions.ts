@@ -200,7 +200,21 @@ async function valoresValidacao(coluna: "E" | "F"): Promise<string[]> {
       .map((linha) => String(linha?.[0] ?? ""))
       .filter((item) => item.trim());
   }
-  return valoresDiretos ?? [];
+  if (valoresDiretos?.length) return valoresDiretos;
+
+  // Algumas versões da planilha oficial não possuem regra de validação
+  // publicada nessas colunas. Nesse caso, a própria coluna continua sendo a
+  // única fonte válida: preservamos exatamente a grafia e a ordem da primeira
+  // ocorrência, sem ordenar, normalizar ou acrescentar nomes/status externos.
+  const dados = await chamar(
+    `/spreadsheets/${PLANILHA_ID}/values/${encodeURIComponent(`${ABA}!${coluna}2:${coluna}`)}?valueRenderOption=FORMATTED_VALUE`,
+  );
+  const unicos: string[] = [];
+  for (const linha of ((dados["values"] as unknown[][]) ?? [])) {
+    const valor = String(linha?.[0] ?? "");
+    if (valor.trim() && !unicos.includes(valor)) unicos.push(valor);
+  }
+  return unicos;
 }
 
 export const listarResponsaveisCaixas = createServerFn({ method: "GET" })
