@@ -98,6 +98,63 @@ function Importacoes() {
   }, [pronto, carregar]);
 
   useEffect(() => {
+    void resumoBancoCaixas().then(setBancoCaixas).catch(() => setBancoCaixas(null));
+  }, []);
+
+  const lerCaixas = async (file: File) => {
+    setCaixasOcupado("Lendo a planilha…");
+    try {
+      setPreviaCaixas(await analisarPlanilhaCaixas(await file.arrayBuffer(), file.name));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não consegui ler a planilha de caixas");
+    } finally {
+      setCaixasOcupado("");
+    }
+  };
+
+  const confirmarCaixas = async () => {
+    if (!previaCaixas) return;
+    setCaixasOcupado("Gravando…");
+    try {
+      const total = await importarBancoCaixas(previaCaixas, (f, t) =>
+        setCaixasOcupado(`Gravando… ${Math.round((f / t) * 100)}%`),
+      );
+      setPreviaCaixas(null);
+      setBancoCaixas(await resumoBancoCaixas());
+      toast.success(`${total.toLocaleString("pt-BR")} registros importados`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha ao importar o banco de caixas");
+    } finally {
+      setCaixasOcupado("");
+    }
+  };
+
+  const fazerBackup = async () => {
+    setCaixasOcupado("Gerando backup…");
+    try {
+      const total = await baixarBackupCaixas();
+      toast.success(`Backup com ${total.toLocaleString("pt-BR")} registros`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha ao gerar o backup");
+    } finally {
+      setCaixasOcupado("");
+    }
+  };
+
+  const restaurar = async (file: File) => {
+    setCaixasOcupado("Restaurando…");
+    try {
+      const total = await restaurarBackupCaixas(await file.text());
+      setBancoCaixas(await resumoBancoCaixas());
+      toast.success(`${total.toLocaleString("pt-BR")} registros restaurados`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha ao restaurar o backup");
+    } finally {
+      setCaixasOcupado("");
+    }
+  };
+
+  useEffect(() => {
     void historicoImportacoes().then(setHistorico);
     void recarregarFontes();
   }, [recarregarFontes]);
