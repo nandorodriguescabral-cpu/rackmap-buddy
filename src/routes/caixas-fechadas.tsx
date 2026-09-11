@@ -956,20 +956,3 @@ function EditorValidade({
     </span>
   );
 }
-
-      <CalendarClock className="size-3.5 text-muted-foreground" />
-      <Input
-        value={texto}
-        inputMode="numeric"
-        placeholder="MM/AAAA"
-        aria-label={`Validade do espaço ${espaco.slot}`}
-        onChange={(ev) => setTexto(ev.target.value)}
-        onBlur={salvar}
-        onKeyDown={(ev) => {
-          if (ev.key === "Enter") ev.currentTarget.blur();
-        }}
-        className="h-8 w-24 font-mono text-xs"
-      />
-    </span>
-  );
-}
