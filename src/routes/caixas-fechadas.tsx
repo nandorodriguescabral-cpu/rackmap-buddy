@@ -39,13 +39,14 @@ import {
 import { gerarXlsxCaixas, nomeArquivoCaixas } from "@/lib/export-caixas";
 import { listarOpcoesCaixas } from "@/lib/caixas.functions";
 import {
-  carregarStatusPosicoesCaixas,
-  ouvirStatusPosicoesCaixas,
-  rotuloStatusPosicaoCaixa,
-  salvarStatusPosicaoCaixa,
-  type EstadoPosicaoCaixa,
+  carregarStatusEspacosCaixas,
+  contarEspacos,
+  ouvirStatusEspacosCaixas,
+  rotuloStatusEspacoCaixa,
+  salvarStatusEspacoCaixa,
+  type MapaStatusEspacos,
   type StatusFisicoCaixa,
-} from "@/lib/caixas-posicoes";
+} from "@/lib/caixas-espacos";
 
 type Busca = { endereco?: string; edicao?: boolean };
 
