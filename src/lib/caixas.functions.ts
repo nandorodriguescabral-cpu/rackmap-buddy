@@ -57,7 +57,7 @@ async function chamar(caminho: string, init?: RequestInit) {
 const EPOCH = Date.UTC(1899, 11, 30);
 const DIA = 86400000;
 
-/** Serial do Sheets -> "AAAA-MM-01". */
+/** Serial/valor exibido do Sheets -> data ISO, sem alterar a célula de origem. */
 export function serialParaIso(v: unknown): string | null {
   if (typeof v === "number" && v > 1000) {
     const d = new Date(EPOCH + v * DIA);
@@ -98,12 +98,11 @@ function interpretar(linhas: unknown[][]): EspacoCaixa[] {
   const espacos: EspacoCaixa[] = [];
   const contador = new Map<string, number>();
   linhas.forEach((linha, i) => {
-    const endereco = String(linha?.[3] ?? "").trim();
-    if (!endereco) return;
+    const endereco = String(linha?.[3] ?? "");
+    if (!endereco.trim()) return;
     const slot = (contador.get(endereco) ?? 0) + 1;
     contador.set(endereco, slot);
     const { rack, linha: l, coluna } = partesEndereco(endereco);
-    const bruto = String(linha?.[0] ?? "").replace(/\D/g, "");
     espacos.push({
       sheetRow: i + 2, // a leitura começa na linha 2 da planilha
       endereco,
@@ -111,11 +110,11 @@ function interpretar(linhas: unknown[][]): EspacoCaixa[] {
       linha: l,
       coluna,
       slot,
-      sku: bruto ? bruto.slice(-5).padStart(5, "0") : "",
-      descricao: String(linha?.[1] ?? "").trim(),
+      sku: String(linha?.[0] ?? ""),
+      descricao: String(linha?.[1] ?? ""),
       validade: serialParaIso(linha?.[2]),
-      status: String(linha?.[4] ?? "").trim() || "Disponivel",
-      responsavel: String(linha?.[5] ?? "").trim(),
+      status: String(linha?.[4] ?? ""),
+      responsavel: String(linha?.[5] ?? ""),
     });
   });
   return espacos;
@@ -126,7 +125,7 @@ export const sincronizarCaixas = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async (): Promise<{ espacos: EspacoCaixa[] }> => {
     const dados = await chamar(
-      `/spreadsheets/${PLANILHA_ID}/values/${ABA}!A2:F5000?valueRenderOption=UNFORMATTED_VALUE`,
+      `/spreadsheets/${PLANILHA_ID}/values/${encodeURIComponent(`${ABA}!A2:F`)}?valueRenderOption=FORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING`,
     );
     const espacos = interpretar((dados["values"] as unknown[][]) ?? []);
     if (!espacos.length) return { espacos };
@@ -163,138 +162,171 @@ export const sincronizarCaixas = createServerFn({ method: "POST" })
  * Nada é criado nem alterado: apenas leitura. Se a validação apontar para um
  * intervalo (ex.: `=Nomes!$A$2:$A$9`), esse intervalo é lido na íntegra.
  */
-export const listarResponsaveisCaixas = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async (): Promise<{ nomes: string[] }> => {
-    const meta = await chamar(
-      `/spreadsheets/${PLANILHA_ID}?ranges=${encodeURIComponent(`${ABA}!F2:F1000`)}` +
-        `&includeGridData=true&fields=${encodeURIComponent(
-          "sheets(data(rowData(values(dataValidation))))",
-        )}`,
-    );
+async function valoresValidacao(coluna: "E" | "F"): Promise<string[]> {
+  const meta = await chamar(
+    `/spreadsheets/${PLANILHA_ID}?ranges=${encodeURIComponent(`${ABA}!${coluna}2:${coluna}`)}` +
+      `&includeGridData=true&fields=${encodeURIComponent(
+        "sheets(data(rowData(values(dataValidation))))",
+      )}`,
+  );
 
-    const nomes: string[] = [];
-    const push = (v: unknown) => {
-      const t = String(v ?? "").trim();
-      if (t && !t.startsWith("=") && !nomes.some((n) => n.toUpperCase() === t.toUpperCase()))
-        nomes.push(t);
-    };
-
-    const sheets = (meta["sheets"] as Record<string, unknown>[] | undefined) ?? [];
-    const intervalos = new Set<string>();
-    for (const sheet of sheets) {
-      for (const bloco of (sheet["data"] as Record<string, unknown>[] | undefined) ?? []) {
-        for (const linha of (bloco["rowData"] as Record<string, unknown>[] | undefined) ?? []) {
-          for (const cel of (linha["values"] as Record<string, unknown>[] | undefined) ?? []) {
-            const dv = cel["dataValidation"] as Record<string, unknown> | undefined;
-            const cond = dv?.["condition"] as Record<string, unknown> | undefined;
-            if (!cond) continue;
-            const tipo = String(cond["type"] ?? "");
-            const valores = (cond["values"] as Record<string, unknown>[] | undefined) ?? [];
-            for (const v of valores) {
-              const bruto = String(v["userEnteredValue"] ?? "").trim();
-              if (!bruto) continue;
-              if (tipo === "ONE_OF_RANGE" || bruto.startsWith("="))
-                intervalos.add(bruto.replace(/^=/, ""));
-              else push(bruto);
+  const valores: string[] = [];
+  const adicionar = (valor: unknown) => {
+    const texto = String(valor ?? "");
+    if (texto.trim() && !valores.includes(texto)) valores.push(texto);
+  };
+  const intervalos: string[] = [];
+  const sheets = (meta["sheets"] as Record<string, unknown>[] | undefined) ?? [];
+  for (const sheet of sheets) {
+    for (const bloco of (sheet["data"] as Record<string, unknown>[] | undefined) ?? []) {
+      for (const linha of (bloco["rowData"] as Record<string, unknown>[] | undefined) ?? []) {
+        for (const celula of (linha["values"] as Record<string, unknown>[] | undefined) ?? []) {
+          const validacao = celula["dataValidation"] as Record<string, unknown> | undefined;
+          const condicao = validacao?.["condition"] as Record<string, unknown> | undefined;
+          if (!condicao) continue;
+          const tipo = String(condicao["type"] ?? "");
+          const itens = (condicao["values"] as Record<string, unknown>[] | undefined) ?? [];
+          for (const item of itens) {
+            const original = String(item["userEnteredValue"] ?? "");
+            if (!original) continue;
+            if (tipo === "ONE_OF_RANGE" || original.startsWith("=")) {
+              const intervalo = original.replace(/^=/, "");
+              if (intervalo && !intervalos.includes(intervalo)) intervalos.push(intervalo);
+            } else {
+              adicionar(original);
             }
           }
         }
       }
     }
+  }
 
-    for (const intervalo of intervalos) {
-      try {
-        const dados = await chamar(
-          `/spreadsheets/${PLANILHA_ID}/values/${encodeURIComponent(intervalo)}`,
-        );
-        for (const linha of ((dados["values"] as unknown[][]) ?? [])) push(linha?.[0]);
-      } catch (e) {
-        console.error("[caixas] lista de responsáveis:", e);
-      }
-    }
+  for (const intervalo of intervalos) {
+    const dados = await chamar(
+      `/spreadsheets/${PLANILHA_ID}/values/${encodeURIComponent(intervalo)}?valueRenderOption=FORMATTED_VALUE`,
+    );
+    for (const linha of ((dados["values"] as unknown[][]) ?? [])) adicionar(linha?.[0]);
+  }
+  return valores;
+}
 
-    return { nomes: nomes.sort((a, b) => a.localeCompare(b, "pt-BR")) };
+export const listarResponsaveisCaixas = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async (): Promise<{ nomes: string[] }> => {
+    const nomes = await valoresValidacao("F");
+    if (!nomes.length) throw new Error("A lista oficial de responsáveis não foi encontrada na planilha.");
+    return { nomes };
+  });
+
+const semAcento = (valor: string) =>
+  valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
+
+export const listarStatusCaixas = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async (): Promise<{ disponivel: string; retirada: string }> => {
+    const opcoes = await valoresValidacao("E");
+    const disponivel = opcoes.find((v) => semAcento(v).startsWith("DISPON"));
+    const retirada = opcoes.find((v) => semAcento(v).startsWith("RETIR"));
+    if (!disponivel || !retirada)
+      throw new Error("Os status oficiais DISPONÍVEL e RETIRADA não foram encontrados na planilha.");
+    return { disponivel, retirada };
   });
 
 /* ---------------- escrita ---------------- */
 
 type Alteracao = {
   sheetRow: number;
-  sku: string;
-  descricao: string;
-  validade: string | null;
-  status: string;
-  responsavel: string;
+  esperado: { sku: string; descricao: string; endereco: string };
+  validade?: string | null;
+  status?: string;
+  responsavel?: string;
 };
 
 /**
- * Grava um ou mais espaços na planilha (colunas A:C e E:F — o endereço na
- * coluna D nunca é tocado) e atualiza o espelho no banco central.
+ * Altera somente C e/ou E:F da linha confirmada. Código, descrição e endereço
+ * são relidos e validados antes da escrita e jamais são modificados.
  */
 export const gravarEspacosCaixas = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { alteracoes: Alteracao[] }) => ({
     alteracoes: (input.alteracoes ?? []).slice(0, 200).map((a) => ({
       sheetRow: Math.max(2, Math.floor(Number(a.sheetRow) || 0)),
-      sku: String(a.sku ?? "").replace(/\D/g, "").slice(0, 5),
-      descricao: String(a.descricao ?? "").slice(0, 300),
-      validade: /^\d{4}-\d{2}-\d{2}$/.test(String(a.validade ?? "")) ? String(a.validade) : null,
-      status: String(a.status ?? "Disponivel").slice(0, 40) || "Disponivel",
-      responsavel: String(a.responsavel ?? "").slice(0, 80),
+      esperado: {
+        sku: String(a.esperado?.sku ?? ""),
+        descricao: String(a.esperado?.descricao ?? ""),
+        endereco: String(a.esperado?.endereco ?? ""),
+      },
+      ...(Object.prototype.hasOwnProperty.call(a, "validade")
+        ? { validade: /^\d{4}-\d{2}-\d{2}$/.test(String(a.validade ?? "")) ? String(a.validade) : null }
+        : {}),
+      ...(Object.prototype.hasOwnProperty.call(a, "status") ? { status: String(a.status ?? "") } : {}),
+      ...(Object.prototype.hasOwnProperty.call(a, "responsavel")
+        ? { responsavel: String(a.responsavel ?? "") }
+        : {}),
     })),
   }))
   .handler(async ({ data, context }) => {
     const alteracoes = data.alteracoes.filter((a) => a.sheetRow >= 2);
     if (!alteracoes.length) return { gravados: 0 };
 
-    // A coluna B (Descrição) é uma FÓRMULA protegida na planilha: nunca é escrita.
-    // Código/status/responsável vão como texto puro (RAW) para preservar zeros à
-    // esquerda; a validade vai como data real (USER_ENTERED) para a planilha
-    // interpretar 01/MM/AAAA em vez de gravar o número de série.
-    const dadosRaw = alteracoes.flatMap((a) => [
-      { range: `${ABA}!A${a.sheetRow}`, values: [[a.sku]] },
-      {
-        range: `${ABA}!E${a.sheetRow}:F${a.sheetRow}`,
-        values: [[a.status, a.responsavel]],
-      },
-    ]);
-    const dadosData = alteracoes.map((a) => ({
-      range: `${ABA}!C${a.sheetRow}`,
-      // dia real escolhido no calendário (DD/MM/AAAA)
-      values: [
-        [
-          a.validade
-            ? `${a.validade.slice(8, 10)}/${a.validade.slice(5, 7)}/${a.validade.slice(0, 4)}`
-            : "",
-        ],
-      ],
-    }));
-
-    await chamar(`/spreadsheets/${PLANILHA_ID}/values:batchUpdate`, {
-      method: "POST",
-      body: JSON.stringify({ valueInputOption: "RAW", data: dadosRaw }),
-    });
-    await chamar(`/spreadsheets/${PLANILHA_ID}/values:batchUpdate`, {
-      method: "POST",
-      body: JSON.stringify({ valueInputOption: "USER_ENTERED", data: dadosData }),
-    });
-
-
+    const nomes = await valoresValidacao("F");
+    const statusOficiais = await valoresValidacao("E");
     const agora = new Date().toISOString();
     for (const a of alteracoes) {
-      const { error } = await context.supabase
-        .from("caixas_fechadas")
-        .update({
-          sku: a.sku,
-          descricao: a.descricao,
-          validade: a.validade,
-          status: a.status,
-          responsavel: a.responsavel,
-          updated_by: context.userId,
-          updated_at: agora,
-        } as never)
-        .eq("sheet_row", a.sheetRow);
+      const atual = await chamar(
+        `/spreadsheets/${PLANILHA_ID}/values/${encodeURIComponent(`${ABA}!A${a.sheetRow}:F${a.sheetRow}`)}?valueRenderOption=FORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING`,
+      );
+      const linha = ((atual["values"] as unknown[][] | undefined) ?? [])[0] ?? [];
+      if (
+        String(linha[0] ?? "") !== a.esperado.sku ||
+        String(linha[1] ?? "") !== a.esperado.descricao ||
+        String(linha[3] ?? "") !== a.esperado.endereco
+      ) throw new Error("A linha da caixa mudou na planilha. Sincronize e tente novamente.");
+      if (a.status !== undefined && !statusOficiais.includes(a.status))
+        throw new Error("O status escolhido não pertence à lista oficial da planilha.");
+      if (a.responsavel && !nomes.includes(a.responsavel))
+        throw new Error("O responsável escolhido não pertence à lista oficial da planilha.");
+
+      const dados: { range: string; values: unknown[][] }[] = [];
+      if (a.validade !== undefined)
+        dados.push({ range: `${ABA}!C${a.sheetRow}`, values: [[isoParaSerial(a.validade)]] });
+      if (a.status !== undefined || a.responsavel !== undefined)
+        dados.push({
+          range: `${ABA}!E${a.sheetRow}:F${a.sheetRow}`,
+          values: [[a.status ?? String(linha[4] ?? ""), a.responsavel ?? String(linha[5] ?? "")]],
+        });
+      if (dados.length) await chamar(`/spreadsheets/${PLANILHA_ID}/values:batchUpdate`, {
+        method: "POST",
+        body: JSON.stringify({ valueInputOption: "RAW", data: dados }),
+      });
+
+      const confirmado = await chamar(
+        `/spreadsheets/${PLANILHA_ID}/values/${encodeURIComponent(`${ABA}!A${a.sheetRow}:F${a.sheetRow}`)}?valueRenderOption=FORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING`,
+      );
+      const valor = ((confirmado["values"] as unknown[][] | undefined) ?? [])[0] ?? [];
+      if (a.status !== undefined && String(valor[4] ?? "") !== a.status)
+        throw new Error("A planilha não confirmou a alteração de status.");
+      if (a.responsavel !== undefined && String(valor[5] ?? "") !== a.responsavel)
+        throw new Error("A planilha não confirmou o responsável selecionado.");
+
+      const confirmadoInterpretado = interpretar([valor])[0];
+      if (!confirmadoInterpretado) throw new Error("A linha confirmada não pôde ser relida.");
+      confirmadoInterpretado.sheetRow = a.sheetRow;
+      const { error } = await context.supabase.from("caixas_fechadas").upsert({
+        sheet_row: confirmadoInterpretado.sheetRow,
+        endereco: confirmadoInterpretado.endereco,
+        rack: confirmadoInterpretado.rack,
+        linha: confirmadoInterpretado.linha,
+        coluna: confirmadoInterpretado.coluna,
+        slot: confirmadoInterpretado.slot,
+        sku: confirmadoInterpretado.sku,
+        descricao: confirmadoInterpretado.descricao,
+        validade: confirmadoInterpretado.validade,
+        status: confirmadoInterpretado.status,
+        responsavel: confirmadoInterpretado.responsavel,
+        updated_by: context.userId,
+        updated_at: agora,
+      } as never, { onConflict: "sheet_row" });
       if (error) throw new Error(error.message);
     }
     return { gravados: alteracoes.length };
