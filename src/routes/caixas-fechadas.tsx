@@ -734,106 +734,26 @@ function PainelPosicaoCaixa({
   pos,
   edicao,
   descricoes,
-  skuExiste,
   nomes,
+  statusOficiais,
+  erroListas,
+  statusFisico,
+  onStatusFisico,
   onAplicar,
   onFechar,
-  onProxima,
 }: {
   pos: PosicaoCaixa;
   edicao: boolean;
   descricoes: Map<string, string>;
-  skuExiste: (sku: string) => boolean;
   /** nomes oficiais da planilha para o campo "Quem retirou?" */
   nomes: string[];
+  statusOficiais: { disponivel: string; retirada: string } | null;
+  erroListas: string;
+  statusFisico: StatusFisicoCaixa;
+  onStatusFisico: (status: StatusFisicoCaixa) => Promise<void>;
   onAplicar: (espaco: EspacoCaixa, mudanca: Partial<EspacoCaixa>, acao: string) => void;
   onFechar: () => void;
-  onProxima: () => void;
 }) {
-  const [ativo, setAtivo] = useState<number | null>(null);
-  const [valor, setValor] = useState("");
-  const campo = useRef<HTMLInputElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const sessaoBipagem = useRef(false);
-
-  const focar = useCallback(() => {
-    if (!edicao || !sessaoBipagem.current) return;
-    requestAnimationFrame(() => campo.current?.focus({ preventScroll: true }));
-  }, [edicao]);
-
-  useEffect(() => {
-    // Abrir uma posição apenas revela seus seis espaços. A bipagem só começa
-    // depois de um toque explícito no espaço de SKU.
-    sessaoBipagem.current = false;
-    setAtivo(null);
-    setValor("");
-  }, [pos.endereco]);
-
-  useEffect(() => {
-    setValor("");
-    focar();
-  }, [ativo, focar]);
-
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
-
-  const gravar = (bruto: string) => {
-    if (timer.current) clearTimeout(timer.current);
-    const espaco = pos.espacos.find((e) => e.slot === ativo);
-    setValor("");
-    if (!espaco) return;
-    const sku = extrairSku(bruto);
-    if (!sku || sku.length !== 5) {
-      somErro();
-      toast.error("✕ SKU não identificado no código lido");
-      focar();
-      return;
-    }
-    if (!skuExiste(sku)) {
-      somErro();
-      toast.error(`✕ SKU ${sku} não encontrado na Base Geral`);
-      focar();
-      return;
-    }
-    if (espaco.sku && espaco.sku !== sku) somAtencao();
-    else somSucesso();
-    onAplicar(
-      espaco,
-      {
-        sku,
-        descricao: descricoes.get(sku) || espaco.descricao,
-        status: "Disponivel",
-        // bipagem não mexe no responsável: ele só entra na retirada
-        responsavel: espaco.responsavel,
-      },
-      espaco.sku ? "Troca de SKU em Caixas Fechadas" : "Endereçamento em Caixas Fechadas",
-    );
-    toast.success(`✓ ${sku} → ${pos.endereco} • espaço ${ativo}`, { duration: 900 });
-    // agora a validade deste espaço
-    requestAnimationFrame(() =>
-      document.getElementById(`val-${espaco.sheetRow}`)?.focus({ preventScroll: true }),
-    );
-  };
-
-  const digitar = (v: string) => {
-    const limpo = v.replace(/\D/g, "").slice(0, 30);
-    setValor(limpo);
-    if (timer.current) clearTimeout(timer.current);
-    if (limpo.length >= 5) timer.current = setTimeout(() => gravar(limpo), 280);
-  };
-
-  const proximoEspaco = () => {
-    const prox = pos.espacos.find((e) => ativo === null || e.slot > ativo);
-    if (prox) setAtivo(prox.slot);
-    else onProxima();
-  };
-
-  const iniciarBipagem = (slot: number) => {
-    liberarAudio();
-    sessaoBipagem.current = true;
-    setAtivo(slot);
-    setValor("");
-  };
-
   const ocupados = pos.espacos.filter((e) => e.sku).length;
   /** quem retirou fisicamente a caixa — escolhido manualmente, nunca a conta logada */
   const [quemRetirou, setQuemRetirou] = useState("");
@@ -846,7 +766,7 @@ function PainelPosicaoCaixa({
             {pos.endereco} — Rack {pos.rack} • Linha {pos.linha} • Coluna {pos.coluna}
           </p>
           <p className="text-[11px] text-muted-foreground">
-            {ocupados}/{pos.espacos.length} espaços ocupados
+            {ocupados}/{pos.espacos.length} caixas • {rotuloStatusPosicaoCaixa[statusFisico]}
           </p>
         </div>
         <Button variant="ghost" size="icon" onClick={onFechar} aria-label="Fechar posição">
@@ -855,43 +775,49 @@ function PainelPosicaoCaixa({
       </div>
 
       {edicao && (
-        <label className="mt-2 flex items-center gap-2 text-[11px] text-muted-foreground">
-          <span className="shrink-0 font-semibold uppercase">Quem retirou?</span>
-          <select
-            value={quemRetirou}
-            onChange={(ev) => setQuemRetirou(ev.target.value)}
-            className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs"
-          >
-            <option value="">Selecionar nome</option>
-            {nomes.map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
+            <span className="shrink-0 font-semibold uppercase">Quem retirou?</span>
+            <select
+              value={quemRetirou}
+              onChange={(ev) => setQuemRetirou(ev.target.value)}
+              disabled={Boolean(erroListas) || !nomes.length}
+              className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs"
+            >
+              <option value="">Selecione quem retirou</option>
+              {nomes.map((n, indice) => <option key={`${indice}-${n}`} value={n}>{n}</option>)}
+            </select>
+          </label>
+          <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
+            <span className="shrink-0 font-semibold uppercase">Status físico</span>
+            <select
+              value={statusFisico}
+              onChange={(evento) => void onStatusFisico(evento.target.value as StatusFisicoCaixa)}
+              className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs"
+            >
+              {(["livre", "ocupada", "cheia"] as const).map((status) => (
+                <option key={status} value={status}>{rotuloStatusPosicaoCaixa[status]}</option>
+              ))}
+            </select>
+          </label>
+          {erroListas && <p className="text-xs text-destructive sm:col-span-2">{erroListas}</p>}
+        </div>
       )}
 
       <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
         {pos.espacos.map((e) => {
           const estado = estadoValidade(e.validade);
-          const editandoEste = edicao && e.slot === ativo && !e.sku;
           return (
             <li
               key={e.sheetRow}
               className={cn(
                 "flex items-center gap-2 rounded-lg border px-2 py-1.5",
                 e.sku ? CORES[estado ?? "ok"] : "border-dashed border-border",
-                edicao && e.slot === ativo && "ring-2 ring-primary",
               )}
             >
-              <button
-                type="button"
-                onClick={() => edicao && iniciarBipagem(e.slot)}
-                className="w-4 shrink-0 text-center text-[10px] text-muted-foreground"
-              >
+              <span className="w-4 shrink-0 text-center text-[10px] text-muted-foreground">
                 {e.slot}
-              </button>
+              </span>
               <div className="min-w-0 flex-1">
                 {e.sku ? (
                   <>
@@ -907,43 +833,14 @@ function PainelPosicaoCaixa({
                       {descricoes.get(e.sku) || e.descricao || "Produto"}
                     </p>
                   </>
-                ) : editandoEste ? (
-                  <input
-                    ref={campo}
-                    value={valor}
-                    onChange={(ev) => digitar(ev.target.value)}
-                    onKeyDown={(ev) => {
-                      if (ev.key === "Enter") {
-                        ev.preventDefault();
-                        gravar(valor);
-                      }
-                    }}
-                    inputMode="numeric"
-                    placeholder="Digitar ou bipar SKU"
-                    className="h-8 w-full bg-transparent font-mono text-sm outline-none placeholder:text-muted-foreground/70"
-                  />
                 ) : (
-                  <button
-                    type="button"
-                    disabled={!edicao}
-                    onClick={() => iniciarBipagem(e.slot)}
-                    className="w-full py-1 text-left text-[11px] text-muted-foreground disabled:cursor-default"
-                  >
-                    {edicao ? "livre — tocar para bipar" : "livre"}
-                  </button>
+                  <span className="text-[11px] text-muted-foreground">sem caixa</span>
                 )}
               </div>
 
               {edicao ? (
                 <div className="flex shrink-0 items-center gap-1">
-                  <CampoValidade
-                    id={`val-${e.sheetRow}`}
-                    valor={e.validade}
-                    onSalvar={(iso) => {
-                      onAplicar(e, { validade: iso }, "Validade em Caixas Fechadas");
-                      proximoEspaco();
-                    }}
-                  />
+                  <span className="font-mono text-[11px] text-muted-foreground">{rotuloValidade(e.validade)}</span>
                   {e.sku && (
                     <>
                       <Button
@@ -952,6 +849,10 @@ function PainelPosicaoCaixa({
                         className="h-7 px-2 text-[11px]"
                         onClick={() => {
                           const retirado = e.status.toLowerCase().startsWith("retir");
+                          if (!statusOficiais) {
+                            toast.error(erroListas || "As listas oficiais da planilha não estão disponíveis.");
+                            return;
+                          }
                           if (!retirado && !quemRetirou) {
                             toast.error("Selecione quem retirou a caixa.");
                             return;
@@ -959,7 +860,7 @@ function PainelPosicaoCaixa({
                           onAplicar(
                             e,
                             {
-                              status: retirado ? "Disponivel" : "Retirado",
+                              status: retirado ? statusOficiais.disponivel : statusOficiais.retirada,
                               // o nome gravado é exatamente o selecionado na lista
                               responsavel: retirado ? "" : quemRetirou,
                             },
@@ -970,29 +871,6 @@ function PainelPosicaoCaixa({
                         }}
                       >
                         {e.status.toLowerCase().startsWith("retir") ? "Repor" : "Retirar"}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-7 text-destructive"
-                        aria-label={`Liberar espaço ${e.slot}`}
-                        onClick={() => {
-                          somAtencao();
-                          onAplicar(
-                            e,
-                            {
-                              sku: "",
-                              descricao: "",
-                              validade: null,
-                              status: "Disponivel",
-                              responsavel: "",
-                            },
-                            "Liberação de espaço em Caixas Fechadas",
-                          );
-                          iniciarBipagem(e.slot);
-                        }}
-                      >
-                        <X className="size-3.5" />
                       </Button>
                     </>
                   )}
@@ -1007,83 +885,9 @@ function PainelPosicaoCaixa({
         })}
       </ul>
 
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <p className="text-[11px] text-muted-foreground">
-          {!edicao
-            ? "Modo visualização — toque em EDITANDO no topo para endereçar."
-            : "Bipe o SKU, informe a validade (MM/AAAA) e o próximo espaço já fica pronto."}
-        </p>
-        {edicao && (
-          <Button variant="secondary" onMouseDown={(ev) => ev.preventDefault()} onClick={proximoEspaco}>
-            <SkipForward className="size-4" /> Próximo
-          </Button>
-        )}
-      </div>
+      <p className="mt-2 text-[11px] text-muted-foreground">
+        Código, descrição, validade e endereço são somente leitura e permanecem conforme a planilha original.
+      </p>
     </div>
-  );
-}
-
-/** Validade por calendário: dia, mês e ano são escolhidos, sem digitação. */
-function CampoValidade({
-  id,
-  valor,
-  onSalvar,
-}: {
-  id: string;
-  valor: string | null;
-  onSalvar: (iso: string | null) => void;
-}) {
-  const [aberto, setAberto] = useState(false);
-  const data = valor ? new Date(`${valor}T12:00:00`) : undefined;
-  const iso = (d: Date) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-
-  return (
-    <Popover open={aberto} onOpenChange={setAberto}>
-      <PopoverTrigger asChild>
-        <button
-          id={id}
-          type="button"
-          onMouseDown={(e) => e.preventDefault()}
-          className={cn(
-            "flex h-7 w-24 items-center justify-center gap-1 rounded-md border border-border bg-background px-1 font-mono text-[11px] font-semibold",
-            !valor && "text-muted-foreground",
-          )}
-        >
-          <CalendarIcon className="size-3 shrink-0" />
-          {valor ? `${valor.slice(8, 10)}/${valor.slice(5, 7)}/${valor.slice(0, 4)}` : "validade"}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="end">
-        <Calendar
-          mode="single"
-          captionLayout="dropdown"
-          startMonth={new Date(new Date().getFullYear() - 3, 0)}
-          endMonth={new Date(new Date().getFullYear() + 10, 11)}
-          defaultMonth={data ?? new Date()}
-          {...(data ? { selected: data } : {})}
-          onSelect={(d?: Date) => {
-            if (!d) return;
-            setAberto(false);
-            onSalvar(iso(d));
-          }}
-        />
-        <div className="flex justify-between gap-2 border-t border-border p-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setAberto(false);
-              onSalvar(null);
-            }}
-          >
-            Limpar
-          </Button>
-          <Button variant="secondary" size="sm" onClick={() => setAberto(false)}>
-            Fechar
-          </Button>
-        </div>
-      </PopoverContent>
-    </Popover>
   );
 }
