@@ -96,7 +96,7 @@ export async function carregarCaixas(): Promise<EspacoCaixa[]> {
     }
     await idbSet(K_CACHE, espacos);
     void enviarPendentesCaixas();
-    return espacos;
+    return espacos ?? [];
   } catch {
     return local;
   }
@@ -117,7 +117,9 @@ export async function sincronizarPlanilhaCaixas(): Promise<EspacoCaixa[]> {
 
 /* ---------------- fila offline ---------------- */
 
-type Pendencia = Pick<EspacoCaixa, "sku" | "descricao" | "validade" | "status" | "responsavel">;
+type Pendencia = Pick<EspacoCaixa, "status" | "responsavel"> & {
+  esperado: Pick<EspacoCaixa, "sku" | "descricao" | "endereco" | "slot">;
+};
 type Fila = Record<number, Pendencia>;
 
 let enviando = false;
@@ -125,22 +127,23 @@ let ligado = false;
 
 const lerFila = async (): Promise<Fila> => ((await idbGet(K_FILA)) as Fila | undefined) ?? {};
 
-export async function enviarPendentesCaixas(): Promise<void> {
-  if (enviando) return;
-  if (typeof navigator !== "undefined" && !navigator.onLine) return;
+export async function enviarPendentesCaixas(): Promise<EspacoCaixa[]> {
+  if (enviando) return [];
+  if (typeof navigator !== "undefined" && !navigator.onLine) return [];
   const fila = await lerFila();
   const linhas = Object.keys(fila);
-  if (!linhas.length) return;
+  if (!linhas.length) return [];
   enviando = true;
   try {
     const alteracoes = linhas.map((row) => ({ sheetRow: Number(row), ...fila[Number(row)]! }));
-    await gravarEspacosCaixas({ data: { alteracoes } });
+    const { espacos } = await gravarEspacosCaixas({ data: { alteracoes } });
     const atual = await lerFila();
     for (const row of linhas) {
       const n = Number(row);
       if (JSON.stringify(atual[n]) === JSON.stringify(fila[n])) delete atual[n];
     }
     await idbSet(K_FILA, atual);
+    return espacos ?? [];
   } finally {
     enviando = false;
   }
@@ -157,7 +160,7 @@ export function iniciarSyncCaixas() {
 /** Grava um espaço: cache imediato, fila persistente e envio em segundo plano. */
 export async function salvarEspacoCaixa(
   espaco: EspacoCaixa,
-  mudanca: Partial<Pendencia>,
+  mudanca: Pick<EspacoCaixa, "status" | "responsavel">,
   contexto: { acao: string; de?: string | null },
 ): Promise<EspacoCaixa> {
   const novo: EspacoCaixa = { ...espaco, ...mudanca };
@@ -170,11 +173,14 @@ export async function salvarEspacoCaixa(
 
   const fila = await lerFila();
   fila[espaco.sheetRow] = {
-    sku: novo.sku,
-    descricao: novo.descricao,
-    validade: novo.validade,
     status: novo.status,
     responsavel: novo.responsavel,
+    esperado: {
+      sku: espaco.sku,
+      descricao: espaco.descricao,
+      endereco: espaco.endereco,
+      slot: espaco.slot,
+    },
   };
   await idbSet(K_FILA, fila);
 
@@ -187,8 +193,14 @@ export async function salvarEspacoCaixa(
     detalhes: { validade: novo.validade, status: novo.status, responsavel: novo.responsavel },
   });
 
-  await enviarPendentesCaixas();
-  return novo;
+  const confirmados = await enviarPendentesCaixas();
+  const confirmado = confirmados.find((item) => item.sheetRow === espaco.sheetRow) ?? novo;
+  const cacheConfirmado = ((await idbGet(K_CACHE)) as EspacoCaixa[] | undefined) ?? [];
+  await idbSet(
+    K_CACHE,
+    cacheConfirmado.map((item) => item.sheetRow === espaco.sheetRow ? confirmado : item),
+  );
+  return confirmado;
 }
 
 /* ---------------- estrutura visual ---------------- */
