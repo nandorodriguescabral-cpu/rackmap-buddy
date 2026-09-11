@@ -110,8 +110,7 @@ function CaixasFechadas() {
   const [painelValidade, setPainelValidade] = useState(false);
   const [statusEspacos, setStatusEspacos] = useState<MapaStatusEspacos>({});
   const [slotAberto, setSlotAberto] = useState<number | null>(null);
-  const [statusOficiais, setStatusOficiais] = useState<{ disponivel: string; retirada: string } | null>(null);
-  const [erroListas, setErroListas] = useState("");
+  const [sync, setSync] = useState<EstadoSync>("sincronizado");
   const gravacoes = useRef<Promise<unknown>>(Promise.resolve());
   const espacosRef = useRef<EspacoCaixa[]>([]);
   espacosRef.current = espacos;
@@ -120,6 +119,8 @@ function CaixasFechadas() {
     if (!pronto) void carregar();
   }, [pronto, carregar]);
 
+  useEffect(() => aoMudarSyncCaixas(setSync), []);
+
   useEffect(() => {
     iniciarSyncCaixas();
     void carregarCaixas().then((e) => {
@@ -127,30 +128,16 @@ function CaixasFechadas() {
       setCarregando(false);
     });
     return () => {
-      void enviarPendentesCaixas();
+      void enviarPendentesCaixas().catch(() => {});
     };
   }, []);
 
   /**
-   * Lista oficial de responsáveis — vem da própria planilha online.
-   * A CONTA LOGADA NÃO DEFINE QUEM RETIROU: o nome é escolhido na retirada.
+   * Lista fixa de colaboradores do sistema.
+   * A CONTA LOGADA NUNCA define o responsável: o nome é escolhido manualmente.
    */
-  const [nomesPlanilha, setNomesPlanilha] = useState<string[]>([]);
-  useEffect(() => {
-    void listarOpcoesCaixas()
-      .then((opcoes) => {
-        setNomesPlanilha(opcoes.nomes);
-        setStatusOficiais(opcoes.status);
-        setErroListas(opcoes.erro ?? "");
-      })
-      .catch((erro: unknown) => {
-        setNomesPlanilha([]);
-        setStatusOficiais(null);
-        setErroListas(erro instanceof Error ? erro.message : "Não foi possível ler as listas oficiais.");
-      });
-  }, []);
+  const nomesResponsaveis = COLABORADORES as readonly string[];
 
-  const nomesResponsaveis = nomesPlanilha;
 
   const blocos = useMemo(() => agruparCaixas(espacos), [espacos]);
   const bloco = blocos.find((b) => b.rack === rackAtual) ?? blocos[0];
