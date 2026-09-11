@@ -182,7 +182,6 @@ function CaixasFechadas() {
   const aplicar = useCallback(
     (espaco: EspacoCaixa, mudanca: Partial<EspacoCaixa>, acao: string) => {
       const novo = { ...espaco, ...mudanca };
-      setEspacos((lista) => lista.map((e) => (e.sheetRow === espaco.sheetRow ? novo : e)));
       gravacoes.current = gravacoes.current
         .then(() =>
           salvarEspacoCaixa(
