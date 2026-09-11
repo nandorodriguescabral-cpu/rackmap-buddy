@@ -334,6 +334,12 @@ export const gravarEspacosCaixas = createServerFn({ method: "POST" })
         throw new Error("O responsável escolhido não pertence à lista oficial da planilha.");
 
       const dados: { range: string; values: unknown[][] }[] = [];
+      // Validade: apenas a célula C, mantendo o formato de data da planilha.
+      if (a.validade !== undefined)
+        dados.push({
+          range: `${ABA}!C${a.sheetRow}`,
+          values: [[isoParaSerial(a.validade)]],
+        });
       if (a.status !== undefined || a.responsavel !== undefined)
         dados.push({
           range: `${ABA}!E${a.sheetRow}:F${a.sheetRow}`,
@@ -352,6 +358,8 @@ export const gravarEspacosCaixas = createServerFn({ method: "POST" })
         throw new Error("A planilha não confirmou a alteração de status.");
       if (a.responsavel !== undefined && String(valor[5] ?? "") !== a.responsavel)
         throw new Error("A planilha não confirmou o responsável selecionado.");
+      if (a.validade !== undefined && serialParaIso(valor[2]) !== (a.validade || null))
+        throw new Error("A planilha não confirmou a alteração de validade.");
 
       const confirmadoInterpretado = interpretar([valor])[0];
       if (!confirmadoInterpretado) throw new Error("A linha confirmada não pôde ser relida.");
