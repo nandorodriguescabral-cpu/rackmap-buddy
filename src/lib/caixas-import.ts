@@ -155,7 +155,7 @@ export function lerPlanilhaCaixas(buffer: ArrayBuffer, nomeArquivo: string) {
     });
   });
 
-  return { aba: abaEnd, nomeArquivo, espacos };
+  return { aba: abaEnd, nomeArquivo, espacos, cols };
 }
 
 const codigoTexto = (v: unknown) => {
