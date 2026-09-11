@@ -21,10 +21,12 @@ import {
   PanelsTopLeft,
   ArrowLeftRight,
   UserCog,
-
+  Sun,
+  Moon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
+import { aplicarTema, lerTema, salvarTema, type Tema } from "@/lib/tema";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import {
