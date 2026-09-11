@@ -96,7 +96,7 @@ export async function carregarCaixas(): Promise<EspacoCaixa[]> {
     }
     await idbSet(K_CACHE, espacos);
     void enviarPendentesCaixas();
-    return espacos;
+    return espacos ?? [];
   } catch {
     return local;
   }
@@ -147,7 +147,6 @@ export async function enviarPendentesCaixas(): Promise<EspacoCaixa[]> {
   } finally {
     enviando = false;
   }
-  return [];
 }
 
 /** Liga o reenvio automático da fila (volta da internet / foco na aba). */
