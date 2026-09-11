@@ -37,7 +37,7 @@ import {
   type PosicaoCaixa,
 } from "@/lib/caixas";
 import { gerarXlsxCaixas, nomeArquivoCaixas } from "@/lib/export-caixas";
-import { listarResponsaveisCaixas, listarStatusCaixas } from "@/lib/caixas.functions";
+import { listarOpcoesCaixas } from "@/lib/caixas.functions";
 import {
   carregarStatusPosicoesCaixas,
   ouvirStatusPosicoesCaixas,
@@ -126,11 +126,11 @@ function CaixasFechadas() {
    */
   const [nomesPlanilha, setNomesPlanilha] = useState<string[]>([]);
   useEffect(() => {
-    void Promise.all([listarResponsaveisCaixas(), listarStatusCaixas()])
-      .then(([responsaveis, status]) => {
-        setNomesPlanilha(responsaveis.nomes);
-        setStatusOficiais(status);
-        setErroListas("");
+    void listarOpcoesCaixas()
+      .then((opcoes) => {
+        setNomesPlanilha(opcoes.nomes);
+        setStatusOficiais(opcoes.status);
+        setErroListas(opcoes.erro ?? "");
       })
       .catch((erro: unknown) => {
         setNomesPlanilha([]);
