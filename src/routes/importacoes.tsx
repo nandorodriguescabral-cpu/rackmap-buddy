@@ -28,6 +28,15 @@ import {
 import { analisarEstrutura, type PreviaEstrutura } from "@/lib/estrutura";
 import { registrarMovimentacoes } from "@/lib/movimentacao";
 import { NOME_FONTE, type FonteId } from "@/lib/fontes";
+import {
+  analisarPlanilhaCaixas,
+  baixarBackupCaixas,
+  importarBancoCaixas,
+  restaurarBackupCaixas,
+  resumoBancoCaixas,
+  type PreviaCaixas,
+  type ResumoBancoCaixas,
+} from "@/lib/caixas-import";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/importacoes")({
