@@ -32,8 +32,10 @@ import {
   rotuloValidade,
   salvarEspacoCaixa,
   sincronizarPlanilhaCaixas,
+  validadeParaIso,
   type BlocoCaixa,
   type EspacoCaixa,
+  type MudancaCaixa,
   type PosicaoCaixa,
 } from "@/lib/caixas";
 import { gerarXlsxCaixas, nomeArquivoCaixas } from "@/lib/export-caixas";
