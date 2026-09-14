@@ -79,8 +79,24 @@ export const Route = createFileRoute("/caixas-fechadas")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: CaixasFechadas,
+  component: CaixasFechadasInterditado,
 });
+
+/** Módulo temporariamente interditado: estrutura preservada, acesso bloqueado. */
+function CaixasFechadasInterditado() {
+  return (
+    <AppShell titulo="Caixas Fechadas">
+      <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-card p-10 text-center">
+        <AlertTriangle className="h-10 w-10 text-warning" />
+        <h1 className="text-lg font-semibold">Módulo interditado</h1>
+        <p className="max-w-sm text-sm text-muted-foreground">
+          As Caixas Fechadas estão temporariamente indisponíveis. Todos os dados e
+          a estrutura do módulo continuam preservados.
+        </p>
+      </div>
+    </AppShell>
+  );
+}
 
 const CORES: Record<string, string> = {
   vencido: "border-destructive bg-destructive/15",
