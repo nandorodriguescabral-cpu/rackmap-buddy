@@ -523,10 +523,23 @@ export const useApp = create<State>((set, get) => ({
   },
 
   exportar: async () => {
+    // 1. tudo que foi bipado neste aparelho vai para o banco antes de exportar
+    const online = typeof navigator === "undefined" || navigator.onLine;
+    if (online) {
+      try {
+        await enviarFila();
+      } catch {
+        // sem rede: exporta com o que já está no aparelho
+      }
+      // 2. puxa o mapa atual do banco, para não exportar uma versão antiga
+      await get().sincronizarDaNuvem();
+    }
+
     const s = get();
     if (!s.base) return null;
-    // usa o arquivo local; se este dispositivo não tiver, busca o original na nuvem
-    const buf = (await idbGet<ArrayBuffer>(K_FILE)) ?? (await baixarOriginal());
+    // 3. o arquivo-modelo é sempre o último importado (guardado na nuvem);
+    //    o cache do aparelho só entra em cena quando não há rede.
+    const buf = (online ? await baixarOriginal() : null) ?? (await idbGet<ArrayBuffer>(K_FILE));
     if (!buf) return null;
 
     const changes = s.posicoes
