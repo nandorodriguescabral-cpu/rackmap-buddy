@@ -85,7 +85,7 @@ export const Route = createFileRoute("/caixas-fechadas")({
 /** Módulo temporariamente interditado: estrutura preservada, acesso bloqueado. */
 function CaixasFechadasInterditado() {
   return (
-    <AppShell titulo="Caixas Fechadas">
+    <AppShell title="Caixas Fechadas">
       <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-card p-10 text-center">
         <AlertTriangle className="h-10 w-10 text-warning" />
         <h1 className="text-lg font-semibold">Módulo interditado</h1>
