@@ -5,7 +5,7 @@ import type { OpcoesBipagem, Rack, ResultadoBipagem } from "@/lib/store";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { somAtencao, somErro, somSucesso } from "@/lib/sons";
-import { skusDaPosicao, rotuloCodigos, MAX_SKUS_POSICAO } from "@/lib/sku";
+import { skusDaPosicao, rotuloCodigos } from "@/lib/sku";
 import { enderecoCurtoPartes, rotuloRua } from "@/lib/endereco";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { capacidadePosicoes, statusFisico, type StatusFisico } from "@/lib/status-posicao";
@@ -198,6 +198,7 @@ function FragmentRow({
               .map((sku) => descPorSku.get(sku) ?? "")
               .filter(Boolean)
               .join(" • ")}
+            descPorSku={descPorSku}
             naBaseGeral={skusDaPosicao(pos.codigo).every((sku) => descPorSku.has(sku))}
             status={statusFisico(pos)}
             edicao={edicao}
@@ -229,6 +230,7 @@ function Celula({
   label,
   codigo,
   descricao,
+  descPorSku,
   naBaseGeral,
   status,
   edicao,
@@ -246,6 +248,7 @@ function Celula({
   label: string;
   codigo: string | null;
   descricao: string;
+  descPorSku: Map<string, string>;
   naBaseGeral: boolean;
   status: StatusFisico;
   edicao: boolean;
@@ -272,10 +275,10 @@ function Celula({
     definirStatusPosicao(id, bloqueada ? "livre" : "cheia");
     toast.success(bloqueada ? "Posição liberada" : "Posição marcada como CHEIA", { duration: 1200 });
   };
-  // Uma posição aceita até 2 SKUs. O ";" é apenas o separador técnico.
+  // Uma posição aceita quantos SKUs forem necessários. O ";" é só o separador.
   const skus = skusDaPosicao(codigo);
   const rotulo = rotuloCodigos(codigo);
-  const cheia = skus.length >= MAX_SKUS_POSICAO;
+  const [listaAberta, setListaAberta] = useState(false);
   const [dup, setDup] = useState<{ sku: string; de: string; para: string } | null>(null);
   const ref = useRef<HTMLInputElement>(null);
   const editando = edicao && selecionada;
@@ -459,11 +462,9 @@ function Celula({
           placeholder={
             corrigindo !== null
               ? "corrigindo…"
-              : cheia
-                ? `${rotulo} (cheia)`
-                : skus.length === 1
-                  ? `${skus[0]};…`
-                  : "-----"
+              : skus.length
+                ? `+ código (${skus.length})`
+                : "-----"
           }
           className={cn(
             "w-full bg-transparent text-center text-lg font-bold text-foreground outline-none placeholder:text-sm placeholder:text-muted-foreground/60",
@@ -483,44 +484,55 @@ function Celula({
             </button>
           </div>
         )}
-        {/* Códigos já gravados: tocar edita caractere a caractere; ✕ remove só ele. */}
+        {/* Lista recolhível: tocar no código edita; ✕ remove só ele. */}
         {corrigindo === null && skus.length > 0 && (
-          <ul className="space-y-0.5">
-            {skus.map((s) => (
-              <li key={s} className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    setCorrigindo(s);
-                    setValor(s);
-                    requestAnimationFrame(() => {
-                      ref.current?.focus();
-                      ref.current?.select();
-                    });
-                  }}
-                  className="min-w-0 flex-1 truncate text-left text-sm font-bold text-primary underline decoration-dotted"
-                >
-                  {s}
-                </button>
-                <button
-                  type="button"
-                  aria-label={`Remover SKU ${s}`}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    moverSku(s, id, null, "remocao");
-                    setValor("");
-                  }}
-                  className="text-[10px] font-bold text-destructive"
-                >
-                  ✕
-                </button>
-              </li>
-            ))}
-            {skus.length === 1 && (
-              <li className="text-xs font-medium text-muted-foreground">bipe o 2º código</li>
+          <>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setListaAberta((v) => !v)}
+              className="flex w-full items-center justify-between rounded bg-secondary/60 px-1 py-0.5 text-[10px] font-bold uppercase"
+            >
+              <span>{skus.length} código{skus.length > 1 ? "s" : ""}</span>
+              <span>{listaAberta ? "▲" : "▼"}</span>
+            </button>
+            {listaAberta && (
+              <ul className="mt-0.5 max-h-28 space-y-0.5 overflow-y-auto">
+                {skus.map((s) => (
+                  <li key={s} className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        setCorrigindo(s);
+                        setValor(s);
+                        requestAnimationFrame(() => {
+                          ref.current?.focus();
+                          ref.current?.select();
+                        });
+                      }}
+                      className="min-w-0 flex-1 truncate text-left text-sm font-bold text-primary underline decoration-dotted"
+                      title={descPorSku.get(s) ?? ""}
+                    >
+                      {s}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Remover SKU ${s}`}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        moverSku(s, id, null, "remocao");
+                        setValor("");
+                      }}
+                      className="text-[10px] font-bold text-destructive"
+                    >
+                      ✕
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
-          </ul>
+          </>
         )}
         <div className="flex items-center justify-between gap-1 px-0.5">
           <span className="text-[9px] text-muted-foreground">{label}</span>
@@ -611,7 +623,12 @@ function Celula({
       {codigo ? (
         <>
           <p className="mt-1 flex items-center gap-1 text-lg leading-tight font-bold">
-            {rotulo}
+            {skus[0] ?? rotulo}
+            {skus.length > 1 && (
+              <span className="rounded bg-secondary px-1 text-[10px] font-bold text-muted-foreground">
+                +{skus.length - 1}
+              </span>
+            )}
           </p>
           <p className="mt-1 line-clamp-2 text-xs leading-snug text-muted-foreground">
             {descricao || (naBaseGeral ? "Produto" : "—")}
@@ -632,6 +649,32 @@ function Celula({
         </p>
       )}
     </button>
+    {skus.length > 1 && (
+      <div className="mt-1">
+        <button
+          type="button"
+          onClick={() => setListaAberta((v) => !v)}
+          className="flex w-full items-center justify-between rounded bg-secondary/60 px-1.5 py-0.5 text-[10px] font-bold uppercase"
+        >
+          <span>{skus.length} códigos</span>
+          <span>{listaAberta ? "▲" : "▼"}</span>
+        </button>
+        {listaAberta && (
+          <ul className="mt-0.5 max-h-28 space-y-0.5 overflow-y-auto rounded bg-background/60 p-1">
+            {skus.map((s) => (
+              <li key={s} className="leading-tight">
+                <span className="font-mono text-xs font-bold">{s}</span>
+                {descPorSku.get(s) && (
+                  <span className="block truncate text-[10px] text-muted-foreground">
+                    {descPorSku.get(s)}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    )}
     {edicao && !codigo && (
       <button
         type="button"

@@ -58,9 +58,10 @@ export const pareceCodigoCompleto = (v: string) => v.replace(/\D/g, "").length >
  * ------------------------------------------------------------------ */
 
 export const SEPARADOR_SKU = ";";
-export const MAX_SKUS_POSICAO = 2;
+/** Sem limite: uma posição pode receber quantos códigos forem necessários. */
+export const MAX_SKUS_POSICAO = Number.POSITIVE_INFINITY;
 
-/** Lê o valor armazenado e devolve apenas os SKUs válidos (0, 1 ou 2). */
+/** Lê o valor armazenado e devolve todos os SKUs válidos da posição. */
 export function skusDaPosicao(codigo: string | null | undefined): string[] {
   if (!codigo) return [];
   const skus: string[] = [];

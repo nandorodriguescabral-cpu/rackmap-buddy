@@ -5,7 +5,7 @@ import { nomeArquivoExportado, patchWorkbook } from "./xlsx-io";
 import { K, baixarOriginal, puxarDaNuvem } from "./cloud";
 import { aoMudarFila, enfileirar, enviarFila, iniciarSync } from "./sync";
 import { supabase } from "@/integrations/supabase/client";
-import { extrairSku, skusDaPosicao, codigoArmazenado, rotuloCodigos, MAX_SKUS_POSICAO } from "./sku";
+import { extrairSku, skusDaPosicao, codigoArmazenado, rotuloCodigos } from "./sku";
 import { carregarMateriais, type Material } from "./materiais";
 import { registrarAuditoria } from "./auditoria";
 import { confirmarEstrutura, type PreviaEstrutura } from "./estrutura";
@@ -295,8 +295,6 @@ export const useApp = create<State>((set, get) => ({
     const skusDestino = skusDaPosicao(destinoAtual?.codigo);
     if (skusDestino.includes(codigo))
       return { ok: false, sku: codigo, msg: "Este SKU já está nesta posição." };
-    if (skusDestino.length >= MAX_SKUS_POSICAO)
-      return { ok: false, sku: codigo, msg: "Posição já possui 2 códigos." };
 
 
     // DUPLICIDADE: o SKU já possui endereço. Nada é alterado até a confirmação.
@@ -458,7 +456,7 @@ export const useApp = create<State>((set, get) => ({
     if (paraId && !destino) return false;
     if (destino) {
       const atuais = skusDaPosicao(destino.codigo);
-      if (!atuais.includes(sku) && atuais.length >= MAX_SKUS_POSICAO) return false;
+      void atuais; // sem limite de códigos por posição
     }
     const posicoes = s.posicoes.map((p) => {
       if (deId && p.id === deId)
