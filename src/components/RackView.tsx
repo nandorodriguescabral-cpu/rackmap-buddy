@@ -462,11 +462,9 @@ function Celula({
           placeholder={
             corrigindo !== null
               ? "corrigindo…"
-              : cheia
-                ? `${rotulo} (cheia)`
-                : skus.length === 1
-                  ? `${skus[0]};…`
-                  : "-----"
+              : skus.length
+                ? `+ código (${skus.length})`
+                : "-----"
           }
           className={cn(
             "w-full bg-transparent text-center text-lg font-bold text-foreground outline-none placeholder:text-sm placeholder:text-muted-foreground/60",
