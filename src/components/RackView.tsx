@@ -5,7 +5,7 @@ import type { OpcoesBipagem, Rack, ResultadoBipagem } from "@/lib/store";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { somAtencao, somErro, somSucesso } from "@/lib/sons";
-import { skusDaPosicao, rotuloCodigos, MAX_SKUS_POSICAO } from "@/lib/sku";
+import { skusDaPosicao, rotuloCodigos } from "@/lib/sku";
 import { enderecoCurtoPartes, rotuloRua } from "@/lib/endereco";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { capacidadePosicoes, statusFisico, type StatusFisico } from "@/lib/status-posicao";
@@ -198,6 +198,7 @@ function FragmentRow({
               .map((sku) => descPorSku.get(sku) ?? "")
               .filter(Boolean)
               .join(" • ")}
+            descPorSku={descPorSku}
             naBaseGeral={skusDaPosicao(pos.codigo).every((sku) => descPorSku.has(sku))}
             status={statusFisico(pos)}
             edicao={edicao}
@@ -229,6 +230,7 @@ function Celula({
   label,
   codigo,
   descricao,
+  descPorSku,
   naBaseGeral,
   status,
   edicao,
@@ -246,6 +248,7 @@ function Celula({
   label: string;
   codigo: string | null;
   descricao: string;
+  descPorSku: Map<string, string>;
   naBaseGeral: boolean;
   status: StatusFisico;
   edicao: boolean;
@@ -272,10 +275,10 @@ function Celula({
     definirStatusPosicao(id, bloqueada ? "livre" : "cheia");
     toast.success(bloqueada ? "Posição liberada" : "Posição marcada como CHEIA", { duration: 1200 });
   };
-  // Uma posição aceita até 2 SKUs. O ";" é apenas o separador técnico.
+  // Uma posição aceita quantos SKUs forem necessários. O ";" é só o separador.
   const skus = skusDaPosicao(codigo);
   const rotulo = rotuloCodigos(codigo);
-  const cheia = skus.length >= MAX_SKUS_POSICAO;
+  const [listaAberta, setListaAberta] = useState(false);
   const [dup, setDup] = useState<{ sku: string; de: string; para: string } | null>(null);
   const ref = useRef<HTMLInputElement>(null);
   const editando = edicao && selecionada;
