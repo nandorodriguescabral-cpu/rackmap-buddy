@@ -649,6 +649,32 @@ function Celula({
         </p>
       )}
     </button>
+    {skus.length > 1 && (
+      <div className="mt-1">
+        <button
+          type="button"
+          onClick={() => setListaAberta((v) => !v)}
+          className="flex w-full items-center justify-between rounded bg-secondary/60 px-1.5 py-0.5 text-[10px] font-bold uppercase"
+        >
+          <span>{skus.length} códigos</span>
+          <span>{listaAberta ? "▲" : "▼"}</span>
+        </button>
+        {listaAberta && (
+          <ul className="mt-0.5 max-h-28 space-y-0.5 overflow-y-auto rounded bg-background/60 p-1">
+            {skus.map((s) => (
+              <li key={s} className="leading-tight">
+                <span className="font-mono text-xs font-bold">{s}</span>
+                {descPorSku.get(s) && (
+                  <span className="block truncate text-[10px] text-muted-foreground">
+                    {descPorSku.get(s)}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    )}
     {edicao && !codigo && (
       <button
         type="button"
