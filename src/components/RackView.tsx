@@ -623,7 +623,12 @@ function Celula({
       {codigo ? (
         <>
           <p className="mt-1 flex items-center gap-1 text-lg leading-tight font-bold">
-            {rotulo}
+            {skus[0] ?? rotulo}
+            {skus.length > 1 && (
+              <span className="rounded bg-secondary px-1 text-[10px] font-bold text-muted-foreground">
+                +{skus.length - 1}
+              </span>
+            )}
           </p>
           <p className="mt-1 line-clamp-2 text-xs leading-snug text-muted-foreground">
             {descricao || (naBaseGeral ? "Produto" : "—")}
