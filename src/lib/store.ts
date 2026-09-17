@@ -295,8 +295,6 @@ export const useApp = create<State>((set, get) => ({
     const skusDestino = skusDaPosicao(destinoAtual?.codigo);
     if (skusDestino.includes(codigo))
       return { ok: false, sku: codigo, msg: "Este SKU já está nesta posição." };
-    if (skusDestino.length >= MAX_SKUS_POSICAO)
-      return { ok: false, sku: codigo, msg: "Posição já possui 2 códigos." };
 
 
     // DUPLICIDADE: o SKU já possui endereço. Nada é alterado até a confirmação.
