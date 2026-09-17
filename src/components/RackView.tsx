@@ -484,44 +484,55 @@ function Celula({
             </button>
           </div>
         )}
-        {/* Códigos já gravados: tocar edita caractere a caractere; ✕ remove só ele. */}
+        {/* Lista recolhível: tocar no código edita; ✕ remove só ele. */}
         {corrigindo === null && skus.length > 0 && (
-          <ul className="space-y-0.5">
-            {skus.map((s) => (
-              <li key={s} className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    setCorrigindo(s);
-                    setValor(s);
-                    requestAnimationFrame(() => {
-                      ref.current?.focus();
-                      ref.current?.select();
-                    });
-                  }}
-                  className="min-w-0 flex-1 truncate text-left text-sm font-bold text-primary underline decoration-dotted"
-                >
-                  {s}
-                </button>
-                <button
-                  type="button"
-                  aria-label={`Remover SKU ${s}`}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    moverSku(s, id, null, "remocao");
-                    setValor("");
-                  }}
-                  className="text-[10px] font-bold text-destructive"
-                >
-                  ✕
-                </button>
-              </li>
-            ))}
-            {skus.length === 1 && (
-              <li className="text-xs font-medium text-muted-foreground">bipe o 2º código</li>
+          <>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setListaAberta((v) => !v)}
+              className="flex w-full items-center justify-between rounded bg-secondary/60 px-1 py-0.5 text-[10px] font-bold uppercase"
+            >
+              <span>{skus.length} código{skus.length > 1 ? "s" : ""}</span>
+              <span>{listaAberta ? "▲" : "▼"}</span>
+            </button>
+            {listaAberta && (
+              <ul className="mt-0.5 max-h-28 space-y-0.5 overflow-y-auto">
+                {skus.map((s) => (
+                  <li key={s} className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        setCorrigindo(s);
+                        setValor(s);
+                        requestAnimationFrame(() => {
+                          ref.current?.focus();
+                          ref.current?.select();
+                        });
+                      }}
+                      className="min-w-0 flex-1 truncate text-left text-sm font-bold text-primary underline decoration-dotted"
+                      title={descPorSku.get(s) ?? ""}
+                    >
+                      {s}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Remover SKU ${s}`}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        moverSku(s, id, null, "remocao");
+                        setValor("");
+                      }}
+                      className="text-[10px] font-bold text-destructive"
+                    >
+                      ✕
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
-          </ul>
+          </>
         )}
         <div className="flex items-center justify-between gap-1 px-0.5">
           <span className="text-[9px] text-muted-foreground">{label}</span>
