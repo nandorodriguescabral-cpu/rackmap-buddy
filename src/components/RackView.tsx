@@ -98,7 +98,7 @@ export function RackView({
                 <AlertDialogCancel>Cancelar</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={() => {
-                    limparRack(rack.rack);
+                    limparRack(rack.rack, rack.estacao);
                     toast.success(`Rack ${rack.rack} limpo`);
                   }}
                 >
