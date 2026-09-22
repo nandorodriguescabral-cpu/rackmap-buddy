@@ -399,11 +399,13 @@ export const useApp = create<State>((set, get) => ({
     });
   },
 
-  limparRack: (rack) => {
+  limparRack: (rack, estacao) => {
     const s = get();
-    const alvos = s.posicoes.filter((p) => p.rack === rack && p.codigo);
+    const doRack = (p: { rack: number; estacao: string }) =>
+      p.rack === rack && (estacao === undefined || p.estacao === estacao);
+    const alvos = s.posicoes.filter((p) => doRack(p) && p.codigo);
     if (!alvos.length) return;
-    const posicoes = s.posicoes.map((p) => (p.rack === rack ? { ...p, codigo: null } : p));
+    const posicoes = s.posicoes.map((p) => (doRack(p) ? { ...p, codigo: null } : p));
     const alteracoes = [
       ...s.alteracoes,
       ...alvos.map((p) => ({ id: uid(), codigo: p.codigo!, de: p.id, para: null, dataHora: agora() })),
