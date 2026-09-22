@@ -86,7 +86,7 @@ type State = {
   limparPosicao: (posId: string) => void;
   /** capacidade física da posição oficial (não altera SKU nem endereço) */
   definirStatusPosicao: (posId: string, status: StatusFisico) => void;
-  limparRack: (rack: number) => void;
+  limparRack: (rack: number, estacao?: string) => void;
   desfazer: () => void;
   /**
    * Move um SKU de um endereço para outro (relocação / reversão de histórico).
