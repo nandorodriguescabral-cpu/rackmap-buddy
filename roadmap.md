@@ -12,6 +12,6 @@
 - [x] Validar os fluxos críticos de sincronização, retirada e contagem física.
 - [x] Fazer a última planilha importada substituir integralmente a base de Caixas Fechadas.
 - [x] Restaurar a edição de SKU por espaço e validar as duas exportações separadas.
-- [ ] Fixar o tamanho das posições do mapa oficial.
-- [ ] Criar a janela de endereçamento com produtos recolhíveis e navegação entre posições e linhas.
-- [ ] Validar o fluxo contínuo de endereçamento no celular e no computador.
+- [x] Fixar o tamanho das posições do mapa oficial.
+- [x] Criar a janela de endereçamento com produtos recolhíveis e navegação entre posições e linhas.
+- [x] Validar o fluxo contínuo de endereçamento no celular e no computador.
