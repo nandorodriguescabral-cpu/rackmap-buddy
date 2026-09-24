@@ -193,8 +193,8 @@ export function RackView({
               alteradas={alteradas}
               descPorSku={descPorSku}
               onSelecionar={onSelecionar}
-              onLayoutInterno={onLayoutInterno}
-              comLayout={comLayout}
+              {...(onLayoutInterno ? { onLayoutInterno } : {})}
+              {...(comLayout ? { comLayout } : {})}
             />
           ))}
         </div>
@@ -307,7 +307,7 @@ function FragmentRow({
             alterada={alteradas.has(posicao.id)}
             temLayout={comLayout?.has(posicao.id) ?? false}
             onSelecionar={onSelecionar}
-            onLayoutInterno={onLayoutInterno}
+            {...(onLayoutInterno ? { onLayoutInterno } : {})}
           />
         );
       })}
@@ -595,16 +595,17 @@ function EditorPosicao({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+      <div className="grid gap-2 text-sm sm:flex sm:flex-wrap sm:items-center sm:justify-between">
         <span className={cn("font-semibold uppercase", bloqueada ? "text-warning" : "text-muted-foreground")}>
           {bloqueada ? "Posição cheia" : skus.length ? "Posição ocupada" : "Posição livre"}
         </span>
         {edicao && (
-          <div className="flex gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:flex">
             {!posicao.codigo && (
               <Button
                 variant="outline"
                 size="sm"
+                className="w-full sm:w-auto"
                 onClick={() => {
                   definirStatusPosicao(posicao.id, bloqueada ? "livre" : "cheia");
                   toast.success(bloqueada ? "Posição liberada" : "Posição marcada como CHEIA");
@@ -614,7 +615,7 @@ function EditorPosicao({
               </Button>
             )}
             {posicao.codigo && (
-              <Button variant="outline" size="sm" className="text-destructive" onClick={() => limparPosicao(posicao.id)}>
+              <Button variant="outline" size="sm" className="w-full text-destructive sm:w-auto" onClick={() => limparPosicao(posicao.id)}>
                 Limpar posição
               </Button>
             )}
