@@ -193,8 +193,8 @@ export function RackView({
               alteradas={alteradas}
               descPorSku={descPorSku}
               onSelecionar={onSelecionar}
-              onLayoutInterno={onLayoutInterno}
-              comLayout={comLayout}
+              {...(onLayoutInterno ? { onLayoutInterno } : {})}
+              {...(comLayout ? { comLayout } : {})}
             />
           ))}
         </div>
@@ -307,7 +307,7 @@ function FragmentRow({
             alterada={alteradas.has(posicao.id)}
             temLayout={comLayout?.has(posicao.id) ?? false}
             onSelecionar={onSelecionar}
-            onLayoutInterno={onLayoutInterno}
+            {...(onLayoutInterno ? { onLayoutInterno } : {})}
           />
         );
       })}
