@@ -523,13 +523,15 @@ function EditorPosicao({
     const resultado = substituirSku(posicao.id, corrigindo, valor);
     if (resultado.ok) {
       somSucesso();
+      onAceitou?.(resultado.sku ?? valor);
       toast.success(`Código corrigido — SKU ${resultado.sku ?? ""}`, { duration: 1200 });
       setCorrigindo(null);
-      setValor("");
+      focarCampo();
       return;
     }
     somErro();
     setErro(true);
+    focarCampo();
     toast.error(resultado.msg ?? "Código inválido");
   };
 
@@ -650,7 +652,15 @@ function EditorPosicao({
         )}
       </div>
 
-      <AlertDialog open={Boolean(dup)} onOpenChange={(aberta) => !aberta && setDup(null)}>
+      <AlertDialog
+        open={Boolean(dup)}
+        onOpenChange={(aberta) => {
+          if (!aberta) {
+            setDup(null);
+            focarCampo();
+          }
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="text-warning">Produto já endereçado</AlertDialogTitle>
