@@ -222,6 +222,10 @@ export function RackView({
               descPorSku={descPorSku}
               definirCodigo={definirCodigo}
               limparPosicao={limparPosicao}
+              valorInicial={ultimoAceito.current}
+              onAceitou={(codigo) => {
+                ultimoAceito.current = codigo;
+              }}
               onAvancar={() => onAvancar(posicaoSelecionada.id)}
             />
 
@@ -423,6 +427,8 @@ function EditorPosicao({
   descPorSku,
   definirCodigo,
   limparPosicao,
+  valorInicial,
+  onAceitou,
   onAvancar,
 }: {
   posicao: Position;
@@ -430,9 +436,12 @@ function EditorPosicao({
   descPorSku: Map<string, string>;
   definirCodigo: (id: string, codigo: string, opcoes?: OpcoesBipagem) => ResultadoBipagem;
   limparPosicao: (id: string) => void;
+  /** Último código aceito: permanece exibido (selecionado) para a próxima bipagem substituir. */
+  valorInicial?: string;
+  onAceitou?: (codigo: string) => void;
   onAvancar: () => void;
 }) {
-  const [valor, setValor] = useState("");
+  const [valor, setValor] = useState(valorInicial ?? "");
   const [erro, setErro] = useState(false);
   const [listaAberta, setListaAberta] = useState(true);
   const [corrigindo, setCorrigindo] = useState<string | null>(null);
@@ -444,6 +453,19 @@ function EditorPosicao({
   const definirStatusPosicao = useApp((s) => s.definirStatusPosicao);
   const skus = skusDaPosicao(posicao.codigo);
   const bloqueada = statusFisico(posicao) === "cheia";
+
+  /** Mantém o campo sempre em foco e com o texto selecionado: a próxima bipagem substitui o conteúdo. */
+  const focarCampo = () => {
+    requestAnimationFrame(() => {
+      inputRef.current?.focus({ preventScroll: true });
+      inputRef.current?.select();
+    });
+  };
+
+  useEffect(() => {
+    focarCampo();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
