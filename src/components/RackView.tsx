@@ -77,6 +77,8 @@ export function RackView({
     for (const material of materiais) mapa.set(material.sku, material.descricao);
     return mapa;
   }, [produtos, materiais]);
+  // Último código bipado com sucesso — permanece exibido no campo da próxima posição aberta.
+  const ultimoAceito = useRef("");
 
   const alteradas = new Set(alteracoes.flatMap((a) => [a.de, a.para].filter(Boolean) as string[]));
   const capacidade = useMemo(() => capacidadePosicoes(rack.posicoes), [rack.posicoes]);
@@ -222,6 +224,10 @@ export function RackView({
               descPorSku={descPorSku}
               definirCodigo={definirCodigo}
               limparPosicao={limparPosicao}
+              valorInicial={ultimoAceito.current}
+              onAceitou={(codigo) => {
+                ultimoAceito.current = codigo;
+              }}
               onAvancar={() => onAvancar(posicaoSelecionada.id)}
             />
 
@@ -423,6 +429,8 @@ function EditorPosicao({
   descPorSku,
   definirCodigo,
   limparPosicao,
+  valorInicial,
+  onAceitou,
   onAvancar,
 }: {
   posicao: Position;
@@ -430,9 +438,12 @@ function EditorPosicao({
   descPorSku: Map<string, string>;
   definirCodigo: (id: string, codigo: string, opcoes?: OpcoesBipagem) => ResultadoBipagem;
   limparPosicao: (id: string) => void;
+  /** Último código aceito: permanece exibido (selecionado) para a próxima bipagem substituir. */
+  valorInicial?: string;
+  onAceitou?: (codigo: string) => void;
   onAvancar: () => void;
 }) {
-  const [valor, setValor] = useState("");
+  const [valor, setValor] = useState(valorInicial ?? "");
   const [erro, setErro] = useState(false);
   const [listaAberta, setListaAberta] = useState(true);
   const [corrigindo, setCorrigindo] = useState<string | null>(null);
@@ -445,6 +456,19 @@ function EditorPosicao({
   const skus = skusDaPosicao(posicao.codigo);
   const bloqueada = statusFisico(posicao) === "cheia";
 
+  /** Mantém o campo sempre em foco e com o texto selecionado: a próxima bipagem substitui o conteúdo. */
+  const focarCampo = () => {
+    requestAnimationFrame(() => {
+      inputRef.current?.focus({ preventScroll: true });
+      inputRef.current?.select();
+    });
+  };
+
+  useEffect(() => {
+    focarCampo();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
   }, []);
@@ -455,7 +479,7 @@ function EditorPosicao({
     const resultado = definirCodigo(posicao.id, bruto, { confirmarRealocacao });
     if (resultado.duplicado) {
       somAtencao();
-      setValor("");
+      focarCampo();
       registrarAuditoria({
         tipo: "enderecamento",
         acao: "DUPLICIDADE DETECTADA (Linha de Separação)",
@@ -468,18 +492,21 @@ function EditorPosicao({
     }
     if (resultado.ok) {
       resultado.atencao ? somAtencao() : somSucesso();
-      setValor("");
+      onAceitou?.(resultado.sku ?? bruto);
       if (resultado.atencao) {
         toast.warning(`SKU ${resultado.sku} realocado`, { description: `De ${resultado.de} para ${resultado.para}` });
       } else {
         toast.success(`Código aceito — SKU ${resultado.sku ?? ""}`, { duration: 1200 });
       }
+      // sem limpar o campo e sem perder o foco: a próxima posição abre com o texto selecionado,
+      // pronto para a próxima bipagem substituir.
+      focarCampo();
       onAvancar();
       return;
     }
     somErro();
     setErro(true);
-    setValor("");
+    focarCampo();
     toast.error(resultado.msg ?? "Código inválido");
   };
 
@@ -496,13 +523,15 @@ function EditorPosicao({
     const resultado = substituirSku(posicao.id, corrigindo, valor);
     if (resultado.ok) {
       somSucesso();
+      onAceitou?.(resultado.sku ?? valor);
       toast.success(`Código corrigido — SKU ${resultado.sku ?? ""}`, { duration: 1200 });
       setCorrigindo(null);
-      setValor("");
+      focarCampo();
       return;
     }
     somErro();
     setErro(true);
+    focarCampo();
     toast.error(resultado.msg ?? "Código inválido");
   };
 
@@ -623,7 +652,15 @@ function EditorPosicao({
         )}
       </div>
 
-      <AlertDialog open={Boolean(dup)} onOpenChange={(aberta) => !aberta && setDup(null)}>
+      <AlertDialog
+        open={Boolean(dup)}
+        onOpenChange={(aberta) => {
+          if (!aberta) {
+            setDup(null);
+            focarCampo();
+          }
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="text-warning">Produto já endereçado</AlertDialogTitle>
