@@ -77,6 +77,8 @@ export function RackView({
     for (const material of materiais) mapa.set(material.sku, material.descricao);
     return mapa;
   }, [produtos, materiais]);
+  // Último código bipado com sucesso — permanece exibido no campo da próxima posição aberta.
+  const ultimoAceito = useRef("");
 
   const alteradas = new Set(alteracoes.flatMap((a) => [a.de, a.para].filter(Boolean) as string[]));
   const capacidade = useMemo(() => capacidadePosicoes(rack.posicoes), [rack.posicoes]);
