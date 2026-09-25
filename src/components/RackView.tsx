@@ -479,7 +479,7 @@ function EditorPosicao({
     const resultado = definirCodigo(posicao.id, bruto, { confirmarRealocacao });
     if (resultado.duplicado) {
       somAtencao();
-      setValor("");
+      focarCampo();
       registrarAuditoria({
         tipo: "enderecamento",
         acao: "DUPLICIDADE DETECTADA (Linha de Separação)",
@@ -492,18 +492,21 @@ function EditorPosicao({
     }
     if (resultado.ok) {
       resultado.atencao ? somAtencao() : somSucesso();
-      setValor("");
+      onAceitou?.(resultado.sku ?? bruto);
       if (resultado.atencao) {
         toast.warning(`SKU ${resultado.sku} realocado`, { description: `De ${resultado.de} para ${resultado.para}` });
       } else {
         toast.success(`Código aceito — SKU ${resultado.sku ?? ""}`, { duration: 1200 });
       }
+      // sem limpar o campo e sem perder o foco: a próxima posição abre com o texto selecionado,
+      // pronto para a próxima bipagem substituir.
+      focarCampo();
       onAvancar();
       return;
     }
     somErro();
     setErro(true);
-    setValor("");
+    focarCampo();
     toast.error(resultado.msg ?? "Código inválido");
   };
 
