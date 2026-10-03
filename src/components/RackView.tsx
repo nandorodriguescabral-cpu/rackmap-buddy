@@ -484,14 +484,12 @@ function EditorPosicao({
     }
     if (resultado.ok) {
       resultado.atencao ? somAtencao() : somSucesso();
-      onAceitou?.(resultado.sku ?? bruto);
       if (resultado.atencao) {
         toast.warning(`SKU ${resultado.sku} realocado`, { description: `De ${resultado.de} para ${resultado.para}` });
       } else {
         toast.success(`Código aceito — SKU ${resultado.sku ?? ""}`, { duration: 1200 });
       }
-      // sem limpar o campo e sem perder o foco: a próxima posição abre com o texto selecionado,
-      // pronto para a próxima bipagem substituir.
+      // mantém o foco: ao avançar, a próxima posição abre com o campo vazio e selecionado.
       focarCampo();
       onAvancar();
       return;
@@ -515,7 +513,6 @@ function EditorPosicao({
     const resultado = substituirSku(posicao.id, corrigindo, valor);
     if (resultado.ok) {
       somSucesso();
-      onAceitou?.(resultado.sku ?? valor);
       toast.success(`Código corrigido — SKU ${resultado.sku ?? ""}`, { duration: 1200 });
       setCorrigindo(null);
       focarCampo();
