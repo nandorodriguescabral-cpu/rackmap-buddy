@@ -425,8 +425,6 @@ function EditorPosicao({
   descPorSku,
   definirCodigo,
   limparPosicao,
-  valorInicial,
-  onAceitou,
   onAvancar,
 }: {
   posicao: Position;
@@ -434,12 +432,10 @@ function EditorPosicao({
   descPorSku: Map<string, string>;
   definirCodigo: (id: string, codigo: string, opcoes?: OpcoesBipagem) => ResultadoBipagem;
   limparPosicao: (id: string) => void;
-  /** Último código aceito: permanece exibido (selecionado) para a próxima bipagem substituir. */
-  valorInicial?: string;
-  onAceitou?: (codigo: string) => void;
   onAvancar: () => void;
 }) {
-  const [valor, setValor] = useState(valorInicial ?? "");
+  // Cada posição abre com o campo vazio e focado, pronto para receber o próximo código.
+  const [valor, setValor] = useState("");
   const [erro, setErro] = useState(false);
   const [listaAberta, setListaAberta] = useState(true);
   const [corrigindo, setCorrigindo] = useState<string | null>(null);
