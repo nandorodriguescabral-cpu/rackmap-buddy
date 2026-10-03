@@ -77,8 +77,6 @@ export function RackView({
     for (const material of materiais) mapa.set(material.sku, material.descricao);
     return mapa;
   }, [produtos, materiais]);
-  // Último código bipado com sucesso — permanece exibido no campo da próxima posição aberta.
-  const ultimoAceito = useRef("");
 
   const alteradas = new Set(alteracoes.flatMap((a) => [a.de, a.para].filter(Boolean) as string[]));
   const capacidade = useMemo(() => capacidadePosicoes(rack.posicoes), [rack.posicoes]);
@@ -103,9 +101,11 @@ export function RackView({
       destino = ordem[indice + (sentido === "proxima" ? 1 : -1)];
     } else {
       const novaLinha = rack.linhas[linhaIndice + (sentido === "linha-proxima" ? 1 : -1)];
-      if (novaLinha !== undefined && colunaIndice >= 0) {
+      // "Próxima linha" sempre vai para a coluna A (início) da linha seguinte.
+      const colunaAlvo = sentido === "linha-proxima" ? rack.colunas[0] : rack.colunas[colunaIndice];
+      if (novaLinha !== undefined && colunaAlvo !== undefined && (colunaIndice >= 0 || sentido === "linha-proxima")) {
         destino = rack.posicoes.find(
-          (posicao) => posicao.linha === novaLinha && posicao.coluna === rack.colunas[colunaIndice],
+          (posicao) => posicao.linha === novaLinha && posicao.coluna === colunaAlvo,
         );
       }
     }
@@ -224,10 +224,6 @@ export function RackView({
               descPorSku={descPorSku}
               definirCodigo={definirCodigo}
               limparPosicao={limparPosicao}
-              valorInicial={ultimoAceito.current}
-              onAceitou={(codigo) => {
-                ultimoAceito.current = codigo;
-              }}
               onAvancar={() => onAvancar(posicaoSelecionada.id)}
             />
 
@@ -429,8 +425,6 @@ function EditorPosicao({
   descPorSku,
   definirCodigo,
   limparPosicao,
-  valorInicial,
-  onAceitou,
   onAvancar,
 }: {
   posicao: Position;
@@ -438,12 +432,10 @@ function EditorPosicao({
   descPorSku: Map<string, string>;
   definirCodigo: (id: string, codigo: string, opcoes?: OpcoesBipagem) => ResultadoBipagem;
   limparPosicao: (id: string) => void;
-  /** Último código aceito: permanece exibido (selecionado) para a próxima bipagem substituir. */
-  valorInicial?: string;
-  onAceitou?: (codigo: string) => void;
   onAvancar: () => void;
 }) {
-  const [valor, setValor] = useState(valorInicial ?? "");
+  // Cada posição abre com o campo vazio e focado, pronto para receber o próximo código.
+  const [valor, setValor] = useState("");
   const [erro, setErro] = useState(false);
   const [listaAberta, setListaAberta] = useState(true);
   const [corrigindo, setCorrigindo] = useState<string | null>(null);
@@ -492,14 +484,12 @@ function EditorPosicao({
     }
     if (resultado.ok) {
       resultado.atencao ? somAtencao() : somSucesso();
-      onAceitou?.(resultado.sku ?? bruto);
       if (resultado.atencao) {
         toast.warning(`SKU ${resultado.sku} realocado`, { description: `De ${resultado.de} para ${resultado.para}` });
       } else {
         toast.success(`Código aceito — SKU ${resultado.sku ?? ""}`, { duration: 1200 });
       }
-      // sem limpar o campo e sem perder o foco: a próxima posição abre com o texto selecionado,
-      // pronto para a próxima bipagem substituir.
+      // mantém o foco: ao avançar, a próxima posição abre com o campo vazio e selecionado.
       focarCampo();
       onAvancar();
       return;
@@ -523,7 +513,6 @@ function EditorPosicao({
     const resultado = substituirSku(posicao.id, corrigindo, valor);
     if (resultado.ok) {
       somSucesso();
-      onAceitou?.(resultado.sku ?? valor);
       toast.success(`Código corrigido — SKU ${resultado.sku ?? ""}`, { duration: 1200 });
       setCorrigindo(null);
       focarCampo();
