@@ -77,8 +77,6 @@ export function RackView({
     for (const material of materiais) mapa.set(material.sku, material.descricao);
     return mapa;
   }, [produtos, materiais]);
-  // Último código bipado com sucesso — permanece exibido no campo da próxima posição aberta.
-  const ultimoAceito = useRef("");
 
   const alteradas = new Set(alteracoes.flatMap((a) => [a.de, a.para].filter(Boolean) as string[]));
   const capacidade = useMemo(() => capacidadePosicoes(rack.posicoes), [rack.posicoes]);
@@ -103,9 +101,11 @@ export function RackView({
       destino = ordem[indice + (sentido === "proxima" ? 1 : -1)];
     } else {
       const novaLinha = rack.linhas[linhaIndice + (sentido === "linha-proxima" ? 1 : -1)];
-      if (novaLinha !== undefined && colunaIndice >= 0) {
+      // "Próxima linha" sempre vai para a coluna A (início) da linha seguinte.
+      const colunaAlvo = sentido === "linha-proxima" ? rack.colunas[0] : rack.colunas[colunaIndice];
+      if (novaLinha !== undefined && colunaAlvo !== undefined && (colunaIndice >= 0 || sentido === "linha-proxima")) {
         destino = rack.posicoes.find(
-          (posicao) => posicao.linha === novaLinha && posicao.coluna === rack.colunas[colunaIndice],
+          (posicao) => posicao.linha === novaLinha && posicao.coluna === colunaAlvo,
         );
       }
     }
@@ -224,10 +224,6 @@ export function RackView({
               descPorSku={descPorSku}
               definirCodigo={definirCodigo}
               limparPosicao={limparPosicao}
-              valorInicial={ultimoAceito.current}
-              onAceitou={(codigo) => {
-                ultimoAceito.current = codigo;
-              }}
               onAvancar={() => onAvancar(posicaoSelecionada.id)}
             />
 
