@@ -237,6 +237,13 @@ export const useApp = create<State>((set, get) => ({
     set({ sincronizando: true });
     try {
       const remoto = await puxarDaNuvem();
+      // alterações deste aparelho ainda na fila vencem a cópia do banco:
+      // sem isso um envio em andamento (ex.: durante a exportação) fazia o
+      // mapa voltar a um estado antigo e os códigos "sumiam" (ex.: PDV).
+      const pend = new Map((await posicoesPendentes()).map((p) => [p.id, p]));
+      const posicoesRemotas = pend.size
+        ? remoto.posicoes.map((p) => pend.get(p.id) ?? p)
+        : remoto.posicoes;
       const s = get();
       // sem estrutura ativa o mapa fica vazio — nunca reaproveita dado antigo
       const base: BaseData | null = remoto.base
@@ -244,11 +251,11 @@ export const useApp = create<State>((set, get) => ({
             ...(s.base ?? { posicoes: [], produtos: [], importadoEm: new Date().toISOString() }),
             ...remoto.base,
           }
-        : remoto.posicoes.length
+        : posicoesRemotas.length
           ? s.base
           : null;
-      set({ base, posicoes: remoto.posicoes, ultimaSync: new Date().toISOString() });
-      await idbSet(K_BASE, { base, posicoes: remoto.posicoes, produtos: get().produtos });
+      set({ base, posicoes: posicoesRemotas, ultimaSync: new Date().toISOString() });
+      await idbSet(K_BASE, { base, posicoes: posicoesRemotas, produtos: get().produtos });
       if (!(await idbGet<ArrayBuffer>(K_FILE))) await baixarOriginal();
     } catch {
       // offline ou banco indisponível: segue com o cache local, sem perder nada

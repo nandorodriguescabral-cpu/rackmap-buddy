@@ -38,6 +38,18 @@ export function aoMudarFila(fn: (pendentes: number) => void) {
 
 export const pendentes = () => fila.length;
 
+/** Estado local ainda não confirmado pelo banco — nunca pode ser trocado pela cópia remota. */
+export async function posicoesPendentes(): Promise<Position[]> {
+  await carregar();
+  return fila.map((i) => i.pos);
+}
+
+/** Espera um envio em andamento terminar e tenta enviar o que restou. */
+export async function enviarFilaAguardando(): Promise<void> {
+  for (let i = 0; i < 40 && enviando; i++) await new Promise((r) => setTimeout(r, 150));
+  await enviarFila();
+}
+
 /** Descarta a fila pendente (usado quando uma planilha é apagada). */
 export async function limparFila() {
   fila = [];
