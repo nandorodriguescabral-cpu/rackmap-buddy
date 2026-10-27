@@ -3,7 +3,7 @@ import { get as idbGet, set as idbSet } from "idb-keyval";
 import type { Alteracao, BaseData, Position, Produto, StatusFisico, Versao } from "./types";
 import { nomeArquivoExportado, patchWorkbook } from "./xlsx-io";
 import { K, baixarOriginal, puxarDaNuvem } from "./cloud";
-import { aoMudarFila, enfileirar, enviarFila, iniciarSync } from "./sync";
+import { aoMudarFila, enfileirar, enviarFila, enviarFilaAguardando, iniciarSync, posicoesPendentes } from "./sync";
 import { supabase } from "@/integrations/supabase/client";
 import { extrairSku, skusDaPosicao, codigoArmazenado, rotuloCodigos } from "./sku";
 import { carregarMateriais, type Material } from "./materiais";
@@ -237,6 +237,13 @@ export const useApp = create<State>((set, get) => ({
     set({ sincronizando: true });
     try {
       const remoto = await puxarDaNuvem();
+      // alterações deste aparelho ainda na fila vencem a cópia do banco:
+      // sem isso um envio em andamento (ex.: durante a exportação) fazia o
+      // mapa voltar a um estado antigo e os códigos "sumiam" (ex.: PDV).
+      const pend = new Map((await posicoesPendentes()).map((p) => [p.id, p]));
+      const posicoesRemotas = pend.size
+        ? remoto.posicoes.map((p) => pend.get(p.id) ?? p)
+        : remoto.posicoes;
       const s = get();
       // sem estrutura ativa o mapa fica vazio — nunca reaproveita dado antigo
       const base: BaseData | null = remoto.base
@@ -244,11 +251,11 @@ export const useApp = create<State>((set, get) => ({
             ...(s.base ?? { posicoes: [], produtos: [], importadoEm: new Date().toISOString() }),
             ...remoto.base,
           }
-        : remoto.posicoes.length
+        : posicoesRemotas.length
           ? s.base
           : null;
-      set({ base, posicoes: remoto.posicoes, ultimaSync: new Date().toISOString() });
-      await idbSet(K_BASE, { base, posicoes: remoto.posicoes, produtos: get().produtos });
+      set({ base, posicoes: posicoesRemotas, ultimaSync: new Date().toISOString() });
+      await idbSet(K_BASE, { base, posicoes: posicoesRemotas, produtos: get().produtos });
       if (!(await idbGet<ArrayBuffer>(K_FILE))) await baixarOriginal();
     } catch {
       // offline ou banco indisponível: segue com o cache local, sem perder nada
@@ -527,7 +534,7 @@ export const useApp = create<State>((set, get) => ({
     const online = typeof navigator === "undefined" || navigator.onLine;
     if (online) {
       try {
-        await enviarFila();
+        await enviarFilaAguardando();
       } catch {
         // sem rede: exporta com o que já está no aparelho
       }
