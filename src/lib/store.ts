@@ -3,7 +3,7 @@ import { get as idbGet, set as idbSet } from "idb-keyval";
 import type { Alteracao, BaseData, Position, Produto, StatusFisico, Versao } from "./types";
 import { nomeArquivoExportado, patchWorkbook } from "./xlsx-io";
 import { K, baixarOriginal, puxarDaNuvem } from "./cloud";
-import { aoMudarFila, enfileirar, enviarFila, iniciarSync } from "./sync";
+import { aoMudarFila, enfileirar, enviarFila, enviarFilaAguardando, iniciarSync, posicoesPendentes } from "./sync";
 import { supabase } from "@/integrations/supabase/client";
 import { extrairSku, skusDaPosicao, codigoArmazenado, rotuloCodigos } from "./sku";
 import { carregarMateriais, type Material } from "./materiais";
