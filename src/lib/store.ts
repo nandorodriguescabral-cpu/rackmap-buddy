@@ -534,7 +534,7 @@ export const useApp = create<State>((set, get) => ({
     const online = typeof navigator === "undefined" || navigator.onLine;
     if (online) {
       try {
-        await enviarFila();
+        await enviarFilaAguardando();
       } catch {
         // sem rede: exporta com o que já está no aparelho
       }
