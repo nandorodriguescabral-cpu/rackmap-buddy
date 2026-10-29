@@ -8,3 +8,7 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Parse pasted SKU batches in `enderecamento-massa.ts` and commit one final position through the existing offline queue, so validation precedes all writes.
+- Use `skusDaPosicao` for all position-to-product indexes and counts; barcode extraction is only for scanning, never stored SKU lists.
+- Export from an immutable map snapshot without pulling remote state or clearing history, so file generation cannot regress live addressing.

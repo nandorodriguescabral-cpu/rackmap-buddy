@@ -1,5 +1,9 @@
 # Roadmap
 
+- [ ] Corrigir normalização, PDV, persistência e contagem individual de SKUs.
+- [ ] Implementar endereçamento em massa com prévia e bloqueio de conflitos.
+- [ ] Verificar exportação repetida sem alterar endereços e executar testes de persistência.
+
 - [x] Melhorar a visualização responsiva e rolável dos racks oficiais.
 - [x] Criar Endereçamento Dinâmico isolado, com racks configuráveis, bipagem e persistência local.
 - [x] Aplicar Inter em toda a aplicação sem alterar o layout aprovado.
