@@ -37,6 +37,9 @@ export function normalizarSku(valor: unknown): string {
  * Códigos com até 5 dígitos são normalizados como estão (digitação manual).
  */
 export function extrairSku(entrada: string): string | null {
+  // SKU textual com zeros explícitos não é um código de barras completo.
+  const texto = entrada.trim();
+  if (/^0\d{4,}$/.test(texto)) return normalizarSku(texto);
   const d = (entrada ?? "").replace(/[\u200B-\u200D\uFEFF\u00A0]/g, "").replace(/\D/g, "");
   if (!d) return null;
   if (d.length <= 5) return normalizarSku(d);
