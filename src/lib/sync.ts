@@ -76,7 +76,8 @@ export function enfileirar(posicoes: Position[]) {
     fila = fila.filter((i) => i.pos.id !== pos.id); // mantém apenas o último estado
     fila.push({ pos, em });
   }
-  void gravar();
+  // Mescla primeiro a fila offline já existente antes de gravar novos bipes.
+  void carregar().then(gravar);
   avisar();
   void enviarFila();
 }
