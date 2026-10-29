@@ -11,6 +11,7 @@ import { liberarAudio, somErro, somSucesso } from "@/lib/sons";
 import { cn } from "@/lib/utils";
 import { listarLayouts } from "@/lib/layout-interno";
 import { capacidadePosicoes } from "@/lib/status-posicao";
+import { EnderecamentoMassa } from "@/components/EnderecamentoMassa";
 
 type MapaSearch = { modo?: "visualizacao" | "edicao"; pos?: string };
 
@@ -152,6 +153,7 @@ function Mapa() {
           </Button>
         </div>
 
+        {edicao && <div className="mt-2"><EnderecamentoMassa /></div>}
         {estacoes.length > 1 && (
           <div className="mt-2 flex gap-1 overflow-x-auto">
             {estacoes.map((e) => (

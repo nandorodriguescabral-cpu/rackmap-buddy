@@ -1,5 +1,10 @@
 # Roadmap
 
+- [x] Corrigir normalização, PDV, persistência e contagem individual de SKUs.
+- [x] Implementar endereçamento em massa com prévia e bloqueio de conflitos.
+- [x] Verificar exportação repetida sem alterar endereços e executar testes de persistência.
+- [ ] Validar gravação de lote real na nuvem: falta autorização para adicionar códigos de teste aos endereços operacionais; testes isolados executados.
+
 - [x] Melhorar a visualização responsiva e rolável dos racks oficiais.
 - [x] Criar Endereçamento Dinâmico isolado, com racks configuráveis, bipagem e persistência local.
 - [x] Aplicar Inter em toda a aplicação sem alterar o layout aprovado.

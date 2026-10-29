@@ -116,6 +116,7 @@ export function indicadoresPosicoes(posicoes: Position[]): IndicadoresPosicoes {
 export function indicadoresPorRua(posicoes: Position[], materiais: Material[]): IndicadorRua[] {
   const estoques = mapaEstoque(materiais);
   const mapa = new Map<string, IndicadorRua>();
+  const skusPorRua = new Map<string, Set<string>>();
   for (const p of posicoes) {
     const rua = p.estacao?.trim() || "Sem rua";
     const r =
@@ -133,7 +134,10 @@ export function indicadoresPorRua(posicoes: Position[], materiais: Material[]): 
     r.total += 1;
     if (p.codigo) {
       r.ocupadas += 1;
-      if (temEstoque(p.codigo, estoques)) r.produtosComEstoque += 1;
+      const skus = skusPorRua.get(rua) ?? new Set<string>();
+      for (const sku of skusDaPosicao(p.codigo)) if (temEstoque(sku, estoques)) skus.add(sku);
+      skusPorRua.set(rua, skus);
+      r.produtosComEstoque = skus.size;
     } else if (statusFisico(p) === "cheia") r.cheias += 1;
     mapa.set(rua, r);
   }

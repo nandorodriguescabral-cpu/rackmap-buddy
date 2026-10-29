@@ -8,7 +8,7 @@
  * Regras:
  *  - converte para string e remove espaços (inclusive invisíveis / NBSP);
  *  - corrige células numéricas do Excel ("12345.0", "1.2345e+4");
- *  - mantém apenas dígitos (os códigos do estoque são numéricos);
+ *  - rejeita listas e caracteres inválidos, sem concatenar códigos;
  *  - padroniza em 5 dígitos com zeros à esquerda ("1234" -> "01234"),
  *    preservando "01234" quando esse é o valor real da planilha.
  */
@@ -21,9 +21,8 @@ export function normalizarSku(valor: unknown): string {
   // célula numérica do Excel: "12345.0" ou notação científica
   if (/^\d+(\.0+)?$/.test(s)) s = s.replace(/\.0+$/, "");
   else if (/^\d(\.\d+)?e\+?\d+$/i.test(s)) s = BigInt(Math.round(Number(s))).toString();
-  const d = s.replace(/\D/g, "");
-  if (!d) return "";
-  return d.length >= 5 ? d.slice(-5) : d.padStart(5, "0");
+  if (!/^\d+$/.test(s)) return "";
+  return s.length >= 5 ? s : s.padStart(5, "0");
 }
 
 /**
@@ -38,6 +37,9 @@ export function normalizarSku(valor: unknown): string {
  * Códigos com até 5 dígitos são normalizados como estão (digitação manual).
  */
 export function extrairSku(entrada: string): string | null {
+  // SKU textual com zeros explícitos não é um código de barras completo.
+  const texto = entrada.trim();
+  if (/^0\d{4,}$/.test(texto)) return normalizarSku(texto);
   const d = (entrada ?? "").replace(/[\u200B-\u200D\uFEFF\u00A0]/g, "").replace(/\D/g, "");
   if (!d) return null;
   if (d.length <= 5) return normalizarSku(d);
@@ -74,9 +76,9 @@ export function skusDaPosicao(codigo: string | null | undefined): string[] {
 
 /** Formato de armazenamento: "12345;" com 1 SKU, "12345;67890" com 2. */
 export function codigoArmazenado(skus: string[]): string | null {
-  const lista = skus.filter(Boolean).slice(0, MAX_SKUS_POSICAO);
+  const lista = [...new Set(skus.map(normalizarSku).filter(Boolean))];
   if (!lista.length) return null;
-  return lista.length === 1 ? `${lista[0]}${SEPARADOR_SKU}` : lista.join(SEPARADOR_SKU);
+  return lista.join(SEPARADOR_SKU);
 }
 
 /** Texto exibido/exportado: sem o separador solto no fim. */
