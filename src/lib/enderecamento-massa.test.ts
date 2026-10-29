@@ -22,7 +22,7 @@ describe("Regras de endereçamento", () => {
     expect(prepararLote("21345\n45678\n12345", pos(null).id, [pos("12345;54321")], []).codigo).toBe("12345;54321;21345;45678");
   });
   test("D: PDV conta cada SKU, sem contar o repetido duas vezes", () => {
-    const materiais = dez.map((sku) => ({ sku, descricao: "Produto", estoque: 1 }));
+    const materiais = dez.map((sku) => ({ sku, descricao: "Produto", estoque: 1, extra: {} }));
     expect(indicadoresProdutos(materiais, [pos(dez.join(";")), pos("12345", "PDV|1-1-B")]).emEstoqueEnderecados).toBe(10);
     expect(indicadoresPorRua([pos(dez.join(";")), pos("12345", "PDV|1-1-B")], materiais)[0]?.produtosComEstoque).toBe(10);
   });
