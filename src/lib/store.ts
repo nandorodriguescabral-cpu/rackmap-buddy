@@ -3,13 +3,14 @@ import { get as idbGet, set as idbSet } from "idb-keyval";
 import type { Alteracao, BaseData, Position, Produto, StatusFisico, Versao } from "./types";
 import { nomeArquivoExportado, patchWorkbook } from "./xlsx-io";
 import { K, baixarOriginal, puxarDaNuvem } from "./cloud";
-import { aoMudarFila, enfileirar, enviarFila, enviarFilaAguardando, iniciarSync, posicoesPendentes } from "./sync";
+import { aoMudarFila, enfileirar, enfileirarPersistente, enviarFila, iniciarSync, posicoesPendentes } from "./sync";
 import { supabase } from "@/integrations/supabase/client";
 import { extrairSku, skusDaPosicao, codigoArmazenado, rotuloCodigos } from "./sku";
 import { carregarMateriais, type Material } from "./materiais";
 import { registrarAuditoria } from "./auditoria";
 import { confirmarEstrutura, type PreviaEstrutura } from "./estrutura";
 import { apagarFonte, carregarFontes, fontesEmMemoria, type FonteId, type Fontes } from "./fontes";
+import { prepararLote } from "./enderecamento-massa";
 
 const K_BASE = K.BASE;
 const K_ALT = K.ALT;
@@ -83,6 +84,7 @@ type State = {
   aplicarEstrutura: (previa: PreviaEstrutura, onPasso?: (t: string) => void) => Promise<void>;
   setSelecionada: (id: string | null) => void;
   definirCodigo: (posId: string, codigo: string, opcoes?: OpcoesBipagem) => ResultadoBipagem;
+  enderecarEmMassa: (posId: string, texto: string) => Promise<{ ok: boolean; quantidade: number; msg?: string }>;
   limparPosicao: (posId: string) => void;
   /** capacidade física da posição oficial (não altera SKU nem endereço) */
   definirStatusPosicao: (posId: string, status: StatusFisico) => void;
@@ -164,7 +166,7 @@ export const useApp = create<State>((set, get) => ({
       const materiais = await carregarMateriais();
       // A Base Geral de Produtos é a origem dos SKUs/descrições — não repetimos
       // o download da tabela de produtos na sincronização do mapa.
-      const porSku = new Map(get().posicoes.filter((p) => p.codigo).map((p) => [p.codigo!, p.id]));
+      const porSku = new Map(get().posicoes.flatMap((p) => skusDaPosicao(p.codigo).map((sku) => [sku, p.id] as const)));
       const produtos: Produto[] = materiais.map((m) => ({
         codigo: m.sku,
         descricao: m.descricao,
@@ -241,9 +243,9 @@ export const useApp = create<State>((set, get) => ({
       // sem isso um envio em andamento (ex.: durante a exportação) fazia o
       // mapa voltar a um estado antigo e os códigos "sumiam" (ex.: PDV).
       const pend = new Map((await posicoesPendentes()).map((p) => [p.id, p]));
-      const posicoesRemotas = pend.size
-        ? remoto.posicoes.map((p) => pend.get(p.id) ?? p)
-        : remoto.posicoes;
+      const posicoesRemotas = remoto.posicoes.map((p) => pend.get(p.id) ?? p);
+      const idsRemotos = new Set(remoto.posicoes.map((p) => p.id));
+      for (const p of pend.values()) if (!idsRemotos.has(p.id)) posicoesRemotas.push(p);
       const s = get();
       // sem estrutura ativa o mapa fica vazio — nunca reaproveita dado antigo
       const base: BaseData | null = remoto.base
@@ -284,6 +286,30 @@ export const useApp = create<State>((set, get) => ({
 
   setSelecionada: (id) => set({ posSelecionada: id }),
 
+  enderecarEmMassa: async (posId, texto) => {
+    const s = get();
+    const lote = prepararLote(texto, posId, s.posicoes, [...s.produtos.map((p) => p.codigo), ...s.materiais.map((m) => m.sku)]);
+    if (!lote.destinoExiste) return { ok: false, quantidade: 0, msg: "Posição inexistente." };
+    if (lote.invalidos.length || !lote.validos.length) return { ok: false, quantidade: 0, msg: "Corrija os códigos inválidos antes de salvar." };
+    if (lote.conflitos.length) return { ok: false, quantidade: 0, msg: "Existem códigos em outras posições. Nenhum endereço foi alterado." };
+    if (lote.naoEncontrados.length && !s.config.permitirCodigosNovos) return { ok: false, quantidade: 0, msg: "Há códigos não encontrados no cadastro. Nenhum endereço foi alterado." };
+    if (!lote.novos.length) return { ok: false, quantidade: 0, msg: "Todos os códigos já estão nesta posição." };
+    const posicoes = s.posicoes.map((p) => p.id === posId ? { ...p, codigo: lote.codigo } : p);
+    const destino = posicoes.find((p) => p.id === posId);
+    if (!destino) return { ok: false, quantidade: 0, msg: "Posição inexistente." };
+    const alteracoes = [...s.alteracoes, ...lote.novos.map((codigo) => ({ id: uid(), codigo, de: null, para: posId, dataHora: agora() }))];
+    const produtos = s.produtos.map((p) => lote.validos.includes(p.codigo) ? { ...p, posicaoId: posId } : p);
+    for (const sku of lote.novos) if (!produtos.some((p) => p.codigo === sku)) produtos.push({ codigo: sku, descricao: s.materiais.find((m) => m.sku === sku)?.descricao ?? "", posicaoId: posId });
+    // Um único valor final na fila: nunca salvar os códigos um por um.
+    // A fila durável precede a publicação na interface.
+    await enfileirarPersistente([destino], false);
+    set({ posicoes, alteracoes, produtos });
+    await persistir({ ...get(), posicoes, alteracoes, produtos });
+    void enviarFila();
+    for (const sku of lote.novos) registrarAuditoria({ tipo: "enderecamento", acao: "Endereçamento em massa", sku, de: null, para: enderecoCompleto(destino) });
+    return { ok: true, quantidade: lote.novos.length };
+  },
+
   definirCodigo: (posId, entrada, opcoes) => {
     const s = get();
     // o leitor pode enviar o código completo: guardamos apenas o SKU de 5 dígitos
@@ -299,6 +325,7 @@ export const useApp = create<State>((set, get) => ({
     const anterior =
       s.posicoes.find((p) => p.id !== posId && skusDaPosicao(p.codigo).includes(codigo)) ?? null;
     const destinoAtual = s.posicoes.find((p) => p.id === posId);
+    if (!destinoAtual) return { ok: false, msg: "Posição inexistente." };
     const skusDestino = skusDaPosicao(destinoAtual?.codigo);
     if (skusDestino.includes(codigo))
       return { ok: false, sku: codigo, msg: "Este SKU já está nesta posição." };
@@ -530,20 +557,10 @@ export const useApp = create<State>((set, get) => ({
   },
 
   exportar: async () => {
-    // 1. tudo que foi bipado neste aparelho vai para o banco antes de exportar
-    const online = typeof navigator === "undefined" || navigator.onLine;
-    if (online) {
-      try {
-        await enviarFilaAguardando();
-      } catch {
-        // sem rede: exporta com o que já está no aparelho
-      }
-      // 2. puxa o mapa atual do banco, para não exportar uma versão antiga
-      await get().sincronizarDaNuvem();
-    }
-
+    // Captura imutável: exportar nunca puxa nem sobrescreve o mapa atual.
     const s = get();
     if (!s.base) return null;
+    const online = typeof navigator === "undefined" || navigator.onLine;
     // 3. o arquivo-modelo é sempre o último importado (guardado na nuvem);
     //    o cache do aparelho só entra em cena quando não há rede.
     const buf = (online ? await baixarOriginal() : null) ?? (await idbGet<ArrayBuffer>(K_FILE));
@@ -565,8 +582,8 @@ export const useApp = create<State>((set, get) => ({
       alteracoes: s.alteracoes,
     };
     const versoes = [versao, ...s.versoes];
-    set({ versoes, alteracoes: [] });
-    await persistir({ ...s, versoes, alteracoes: [] });
+    set({ versoes });
+    await idbSet(K_VER, versoes);
     return { nome, url: URL.createObjectURL(blob) };
   },
 

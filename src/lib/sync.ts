@@ -17,15 +17,26 @@ let carregada = false;
 let enviando = false;
 let ligado = false;
 let ouvintes: ((pendentes: number) => void)[] = [];
+let carregamento: Promise<void> | null = null;
+let escrita = Promise.resolve();
 
 const avisar = () => ouvintes.forEach((f) => f(fila.length));
-const gravar = () => idbSet(K.FILA, fila);
+const gravar = () => {
+  const copia = [...fila];
+  escrita = escrita.catch(() => {}).then(() => idbSet(K.FILA, copia));
+  return escrita;
+};
 
 async function carregar() {
   if (carregada) return;
-  fila = ((await idbGet(K.FILA)) as ItemFila[] | undefined) ?? [];
-  carregada = true;
-  avisar();
+  if (!carregamento) carregamento = (async () => {
+    const salva = ((await idbGet(K.FILA)) as ItemFila[] | undefined) ?? [];
+    const ids = new Set(fila.map((i) => i.pos.id));
+    fila = [...salva.filter((i) => !ids.has(i.pos.id)), ...fila];
+    carregada = true;
+    avisar();
+  })();
+  await carregamento;
 }
 
 export function aoMudarFila(fn: (pendentes: number) => void) {
@@ -70,6 +81,16 @@ export function enfileirar(posicoes: Position[]) {
   void enviarFila();
 }
 
+export async function enfileirarPersistente(posicoes: Position[], enviar = true) {
+  await carregar();
+  const anterior = fila;
+  const ids = new Set(posicoes.map((p) => p.id));
+  fila = [...fila.filter((i) => !ids.has(i.pos.id)), ...posicoes.map((pos) => ({ pos, em: new Date().toISOString() }))];
+  try { await gravar(); } catch (e) { fila = anterior; throw e; }
+  avisar();
+  if (enviar) void enviarFila();
+}
+
 /** Envia o que estiver pendente. Em caso de falha, a fila é preservada. */
 export async function enviarFila(): Promise<{ enviados: number; erro?: string }> {
   await carregar();
@@ -81,8 +102,9 @@ export async function enviarFila(): Promise<{ enviados: number; erro?: string }>
   try {
     const { error } = await supabase.from("posicoes").upsert(lote.map((i) => linhaPosicao(i.pos)));
     if (error) throw new Error(error.message);
-    const ids = new Set(lote.map((i) => i.pos.id));
-    fila = fila.filter((i) => !ids.has(i.pos.id) || i.em > (lote.find((l) => l.pos.id === i.pos.id)?.em ?? ""));
+    // Identidade do item, não horário em milissegundos: dois bipes podem ter o mesmo horário.
+    const confirmados = new Set(lote);
+    fila = fila.filter((i) => !confirmados.has(i));
     await gravar();
     avisar();
     return { enviados: lote.length };
