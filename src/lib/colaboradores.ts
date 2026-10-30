@@ -6,17 +6,17 @@
  */
 export const COLABORADORES = [
   "Fernando",
-  "João",
   "André",
   "Vinícius",
+  "João",
   "Eduarda",
   "Edyane",
-  "Gislaine",
-  "Letícia",
-  "Gabi",
   "Pamela",
+  "Jenifer",
   "Vitória",
-  "Carol",
+  "Malu",
+  "Gislaine",
+  "Leticia",
 ] as const;
 
 export type Colaborador = (typeof COLABORADORES)[number];

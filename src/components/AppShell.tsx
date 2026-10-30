@@ -43,7 +43,7 @@ const nav = [
   { to: "/enderecamento-dinamico", label: "Endereçamento Dinâmico", icon: PanelsTopLeft, cor: "text-primary", admin: false },
   { to: "/pesquisa", label: "Pesquisa", icon: Search, cor: "text-warning", admin: false },
   { to: "/layout-interno", label: "Layout Interno", icon: Grid3X3, cor: "text-success", admin: false },
-  
+  { to: "/caixas-fechadas", label: "Porta-Palete", icon: PackageCheck, cor: "text-warning", admin: false },
   { to: "/movimentacao", label: "Movimentação", icon: ArrowLeftRight, cor: "text-primary", admin: false },
   { to: "/importacoes", label: "Importações", icon: Upload, cor: "text-warning", admin: false },
   { to: "/historico", label: "Histórico", icon: History, cor: "text-success", admin: false },

@@ -20,3 +20,5 @@
 - [x] Fixar o tamanho das posições do mapa oficial.
 - [x] Criar a janela de endereçamento com produtos recolhíveis e navegação entre posições e linhas.
 - [x] Validar o fluxo contínuo de endereçamento no celular e no computador.
+
+- [x] Reativar Porta-Palete com nova planilha (códigos, descrição, validade, situação, responsável)

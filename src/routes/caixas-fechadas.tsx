@@ -64,13 +64,13 @@ export const Route = createFileRoute("/caixas-fechadas")({
   }),
   head: () => ({
     meta: [
-      { title: "Caixas Fechadas — VD ROCCO" },
+      { title: "Porta-Palete — VD ROCCO" },
       {
         name: "description",
         content:
           "Mapa visual das caixas fechadas: 6 racks, 25 posições por rack e 6 espaços por posição, com bipagem e controle de validade em tempo real.",
       },
-      { property: "og:title", content: "Caixas Fechadas — VD ROCCO" },
+      { property: "og:title", content: "Porta-Palete — VD ROCCO" },
       {
         property: "og:description",
         content: "Endereçamento e controle de validade das caixas fechadas.",
@@ -79,7 +79,7 @@ export const Route = createFileRoute("/caixas-fechadas")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: CaixasFechadasInterditado,
+  component: CaixasFechadas,
 });
 
 /** Módulo temporariamente interditado: estrutura preservada, acesso bloqueado. */
@@ -114,6 +114,7 @@ function corEspaco(e: EspacoCaixa) {
 function CaixasFechadas() {
   const { endereco: enderecoBuscado, edicao: edicaoBuscada } = Route.useSearch();
   const { pronto, carregar } = useApp();
+  const produtos = useApp((s) => s.produtos);
   const [espacos, setEspacos] = useState<EspacoCaixa[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [sincronizando, setSincronizando] = useState(false);
@@ -167,12 +168,13 @@ function CaixasFechadas() {
     STATUS_RETIRADA;
   const descricoesPorSku = useMemo(() => {
     const mapa = new Map<string, string>();
+    for (const p of produtos) if (p.codigo && p.descricao) mapa.set(p.codigo.trim(), p.descricao);
     for (const espaco of espacos) {
       const sku = espaco.sku.trim();
       if (sku && espaco.descricao && !mapa.has(sku)) mapa.set(sku, espaco.descricao);
     }
     return mapa;
-  }, [espacos]);
+  }, [espacos, produtos]);
 
   /** Capacidade física de CADA espaço; carrega uma vez e depois só recebe deltas. */
   const totalEspacos = espacos.length;
@@ -299,7 +301,7 @@ function CaixasFechadas() {
   const posSel = bloco?.posicoes.find((p) => p.endereco === aberta) ?? null;
 
   return (
-    <AppShell title="Caixas Fechadas">
+    <AppShell title="Porta-Palete">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2" onPointerDown={liberarAudio}>
         <div className="relative min-w-0 flex-1">
           <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -425,7 +427,7 @@ function CaixasFechadas() {
           <AlertTriangle className="mx-auto size-8 text-muted-foreground" />
           <p className="mt-3 text-sm font-medium">Nenhum espaço carregado ainda</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Importe a planilha das Caixas Fechadas na aba Importação de Dados.
+            Importe a planilha do Porta-Palete na aba Importações.
           </p>
           <Button className="mt-4" onClick={() => void sincronizar()} disabled={sincronizando}>
             {sincronizando ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
@@ -961,6 +963,14 @@ function EditorSku({
   useEffect(() => setSku(espaco.sku), [espaco.sku]);
   const valor = sku.trim();
   const mudou = valor !== espaco.sku;
+  const salvar = () => {
+    const descricao = valor ? descricaoConhecida(valor) : "";
+    onAplicar(
+      espaco,
+      { sku: valor, descricao },
+      valor ? "Alteração de SKU no Porta-Palete" : "Remoção de SKU no Porta-Palete",
+    );
+  };
 
   return (
     <div className="mt-2 flex items-center gap-2">
@@ -969,7 +979,22 @@ function EditorSku({
         <Input
           value={sku}
           inputMode="numeric"
+          data-bipagem-slot={espaco.slot}
+          autoFocus={espaco.slot === 1 && !espaco.sku}
           onChange={(evento) => setSku(evento.target.value)}
+          onKeyDown={(evento) => {
+            if (evento.key !== "Enter") return;
+            evento.preventDefault();
+            if (mudou) salvar();
+            // bipagem contínua: vai para o próximo espaço, vazio e em foco
+            const proximo = document.querySelector<HTMLInputElement>(
+              `[data-bipagem-slot="${espaco.slot + 1}"]`,
+            );
+            if (proximo) {
+              proximo.focus({ preventScroll: false });
+              proximo.select();
+            }
+          }}
           className="h-8 font-mono text-xs"
           placeholder="SKU"
         />
@@ -979,14 +1004,7 @@ function EditorSku({
         variant="outline"
         className="h-8 shrink-0 px-3 text-[11px]"
         disabled={!mudou}
-        onClick={() => {
-          const descricao = valor ? descricaoConhecida(valor) : "";
-          onAplicar(
-            espaco,
-            { sku: valor, descricao },
-            valor ? "Alteração de SKU em Caixas Fechadas" : "Remoção de SKU em Caixas Fechadas",
-          );
-        }}
+        onClick={salvar}
       >
         Salvar SKU
       </Button>

@@ -84,6 +84,7 @@ export function lerPlanilhaCaixas(buffer: ArrayBuffer, nomeArquivo: string) {
   let abaEnd = "";
   let linhas: unknown[][] = [];
   let primeiraLinhaDados = 2;
+  let deslocCol = 0;
   let cols = { codigo: -1, descricao: -1, validade: -1, endereco: -1, status: -1, resp: -1 };
   for (const nome of wb.SheetNames) {
     const dados = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[nome]!, {
@@ -96,25 +97,28 @@ export function lerPlanilhaCaixas(buffer: ArrayBuffer, nomeArquivo: string) {
       const cabecalho = (linha ?? []).map(norm);
       return (
         cabecalho.indexOf("endereco") >= 0 &&
-        cabecalho.some((c) => c === "codigo" || c === "codigomaterial")
+        cabecalho.some((c) => c === "codigo" || c === "codigos" || c === "codigomaterial")
       );
     });
     if (indiceCabecalho < 0) continue;
+    // a planilha pode começar fora da célula A1 (ex.: B2): ajusta para colunas/linhas reais
+    const inicio = XLSX.utils.decode_range(wb.Sheets[nome]!["!ref"] ?? "A1").s;
     const cabecalho = (dados[indiceCabecalho] ?? []).map(norm);
     const iEndereco = cabecalho.indexOf("endereco");
-    const iCodigo = cabecalho.findIndex((c) => c === "codigo" || c === "codigomaterial");
+    const iCodigo = cabecalho.findIndex((c) => c === "codigo" || c === "codigos" || c === "codigomaterial");
     if (iEndereco >= 0 && iCodigo >= 0) {
       abaEnd = nome;
       linhas = dados.slice(indiceCabecalho + 1);
-      primeiraLinhaDados = indiceCabecalho + 2;
+      primeiraLinhaDados = inicio.r + indiceCabecalho + 2;
       cols = {
         codigo: iCodigo,
         descricao: cabecalho.findIndex((c) => c.startsWith("descricao") || c === "nomematerial"),
         validade: cabecalho.indexOf("validade"),
         endereco: iEndereco,
-        status: cabecalho.indexOf("status"),
+        status: cabecalho.findIndex((c) => c === "status" || c === "situacao"),
         resp: cabecalho.findIndex((c) => c.startsWith("responsavel")),
       };
+      deslocCol = inicio.c;
       break;
     }
   }
@@ -166,7 +170,17 @@ export function lerPlanilhaCaixas(buffer: ArrayBuffer, nomeArquivo: string) {
     });
   });
 
-  return { aba: abaEnd, nomeArquivo, espacos, cols };
+  // colunas absolutas da planilha (A = 0), usadas na exportação célula a célula
+  const abs = (i: number) => (i >= 0 ? i + deslocCol : -1);
+  const colsAbs = {
+    codigo: abs(cols.codigo),
+    descricao: abs(cols.descricao),
+    validade: abs(cols.validade),
+    endereco: abs(cols.endereco),
+    status: abs(cols.status),
+    resp: abs(cols.resp),
+  };
+  return { aba: abaEnd, nomeArquivo, espacos, cols: colsAbs };
 }
 
 const codigoTexto = (v: unknown) => {
