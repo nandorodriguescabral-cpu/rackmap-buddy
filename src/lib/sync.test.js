@@ -6,6 +6,7 @@ mock.module("./cloud", () => ({ K: { FILA: "fila" }, linhaPosicao: (p) => p }));
 mock.module("@/integrations/supabase/client", () => ({ supabase: { from: () => ({ upsert: () => new Promise((resolve) => { acknowledge = resolve; }) }) } }));
 const sync = await import("./sync");
 test("Bipes durante envio não são removidos pela confirmação do lote anterior", async () => {
+  Object.defineProperty(globalThis, "navigator", { value: { onLine: true }, configurable: true });
   const p = { id: "PDV|1-1-A", codigo: "12345" };
   await sync.enfileirarPersistente([p], false);
   const envio = sync.enviarFila();
