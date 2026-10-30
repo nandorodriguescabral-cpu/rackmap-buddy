@@ -96,13 +96,13 @@ export function lerPlanilhaCaixas(buffer: ArrayBuffer, nomeArquivo: string) {
       const cabecalho = (linha ?? []).map(norm);
       return (
         cabecalho.indexOf("endereco") >= 0 &&
-        cabecalho.some((c) => c === "codigo" || c === "codigomaterial")
+        cabecalho.some((c) => c === "codigo" || c === "codigos" || c === "codigomaterial")
       );
     });
     if (indiceCabecalho < 0) continue;
     const cabecalho = (dados[indiceCabecalho] ?? []).map(norm);
     const iEndereco = cabecalho.indexOf("endereco");
-    const iCodigo = cabecalho.findIndex((c) => c === "codigo" || c === "codigomaterial");
+    const iCodigo = cabecalho.findIndex((c) => c === "codigo" || c === "codigos" || c === "codigomaterial");
     if (iEndereco >= 0 && iCodigo >= 0) {
       abaEnd = nome;
       linhas = dados.slice(indiceCabecalho + 1);
@@ -112,7 +112,7 @@ export function lerPlanilhaCaixas(buffer: ArrayBuffer, nomeArquivo: string) {
         descricao: cabecalho.findIndex((c) => c.startsWith("descricao") || c === "nomematerial"),
         validade: cabecalho.indexOf("validade"),
         endereco: iEndereco,
-        status: cabecalho.indexOf("status"),
+        status: cabecalho.findIndex((c) => c === "status" || c === "situacao"),
         resp: cabecalho.findIndex((c) => c.startsWith("responsavel")),
       };
       break;

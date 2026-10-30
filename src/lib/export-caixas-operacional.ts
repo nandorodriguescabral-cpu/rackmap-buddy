@@ -32,7 +32,7 @@ const colIndexFromRef = (ref: string) => {
   return n;
 };
 
-type Alteracao = { ref: string; texto?: string | null; numero?: number };
+type Alteracao = { ref: string; texto?: string | null; numero?: number; pularFormula?: boolean };
 
 /** Reescreve apenas as células indicadas dentro do XML original da aba. */
 function aplicarNoXml(xmlOriginal: string, alteracoes: Alteracao[]) {
@@ -64,6 +64,7 @@ function aplicarNoXml(xmlOriginal: string, alteracoes: Alteracao[]) {
     };
 
     if (match) {
+      if (a.pularFormula && /<(\w+:)?f[\s>/]/.test(match[2] ?? "")) continue;
       xml = xml.replace(cellRe, celula(manterAtributos(match[1] ?? "")));
       continue;
     }
@@ -128,7 +129,7 @@ export async function gerarPlanilhaOperacional(espacos: EspacoCaixa[]): Promise<
       "Importe a planilha de Caixas Fechadas na aba Importação de Dados antes de exportar.",
     );
 
-  const { codigo, validade, status, resp } = modelo.cols;
+  const { codigo, descricao, validade, status, resp } = modelo.cols;
 
   // descobre se a coluna de validade é data/número no arquivo original
   let validadeNumerica = false;
@@ -150,6 +151,12 @@ export async function gerarPlanilhaOperacional(espacos: EspacoCaixa[]): Promise<
     const linha = e.sheetRow;
     if (linha < 2) continue;
     if (codigo >= 0) alteracoes.push({ ref: `${colLetter(codigo)}${linha}`, texto: e.sku || null });
+    if (descricao >= 0)
+      alteracoes.push({
+        ref: `${colLetter(descricao)}${linha}`,
+        texto: e.sku ? e.descricao || null : null,
+        pularFormula: true,
+      });
     if (validade >= 0) {
       const ref = `${colLetter(validade)}${linha}`;
       if (!e.validade) alteracoes.push({ ref, texto: null });
