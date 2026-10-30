@@ -105,7 +105,7 @@ export async function carregarCaixas(): Promise<EspacoCaixa[]> {
 /* ---------------- status internos ---------------- */
 
 export const STATUS_DISPONIVEL = "Disponivel";
-export const STATUS_RETIRADA = "Retirada";
+export const STATUS_RETIRADA = "Retirado";
 
 export const estaRetirada = (status: string) =>
   (status ?? "").trim().toLowerCase().startsWith("retir");
