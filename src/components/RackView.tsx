@@ -212,7 +212,7 @@ export function RackView({
       <Dialog open={Boolean(selecionadaNesteRack)} onOpenChange={(aberta) => !aberta && onSelecionar(null)}>
         {posicaoSelecionada && selecionadaNesteRack && (
           <DialogContent
-            className="max-h-[92dvh] w-[calc(100%-1rem)] max-w-2xl overflow-y-auto rounded-lg p-4 sm:p-6 [&+*]:backdrop-blur-sm"
+            className="rack-position-dialog max-h-[92dvh] w-[calc(100%-1rem)] max-w-2xl overflow-y-auto rounded-2xl p-4 shadow-2xl sm:p-6 [&+*]:backdrop-blur-sm"
             onOpenAutoFocus={(evento) => evento.preventDefault()}
           >
             <DialogHeader className="pr-8 text-left">
@@ -532,7 +532,7 @@ function EditorPosicao({
   };
 
   return (
-    <div className="space-y-3">
+    <div className="rack-editor-content space-y-3">
       {edicao && (
         <div className={cn("rounded-md border-2 bg-card p-3", erro ? "border-destructive" : "border-primary")}> 
           <label htmlFor={`codigo-${posicao.id}`} className="mb-1 block text-xs font-bold text-muted-foreground uppercase">
