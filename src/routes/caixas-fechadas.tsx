@@ -270,6 +270,20 @@ function CaixasFechadas() {
       .slice(0, 40);
   }, [espacos, busca]);
 
+  // Sugestão FEFO: SKU exato, caixa disponível e validade cadastrada mais próxima.
+  const sugestaoRetirada = useMemo(() => {
+    const skuPesquisado = busca.replace(/\D/g, "");
+    if (!skuPesquisado) return null;
+    return espacos
+      .filter(
+        (e) =>
+          e.sku.replace(/\D/g, "") === skuPesquisado &&
+          Boolean(e.validade) &&
+          !estaRetirada(e.status),
+      )
+      .sort((a, b) => (a.validade ?? "").localeCompare(b.validade ?? ""))[0] ?? null;
+  }, [espacos, busca]);
+
   const irPara = (endereco: string) => {
     const alvo = blocos.find((b) => b.posicoes.some((p) => p.endereco === endereco));
     setTermo("");
@@ -370,6 +384,19 @@ function CaixasFechadas() {
 
       {painelValidade && <PainelValidade espacos={espacos} onIr={irPara} />}
 
+      {sugestaoRetirada && (
+        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-primary/40 bg-primary/5 p-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-bold uppercase tracking-wide text-primary">Sugestão de retirada · FEFO</p>
+            <p className="mt-0.5 font-semibold">Posição {sugestaoRetirada.endereco} · espaço {sugestaoRetirada.slot}</p>
+            <p className="text-xs text-muted-foreground">
+              Validade mais próxima: {rotuloValidade(sugestaoRetirada.validade)}
+            </p>
+          </div>
+          <Button size="sm" onClick={() => irPara(sugestaoRetirada.endereco)}>Abrir posição</Button>
+        </div>
+      )}
+
       {resultados.length > 0 && (
         <ul className="mt-3 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
           {resultados.map((e) => (
@@ -377,7 +404,10 @@ function CaixasFechadas() {
               <button
                 type="button"
                 onClick={() => irPara(e.endereco)}
-                className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-accent"
+                className={cn(
+                  "flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-accent",
+                  sugestaoRetirada?.sheetRow === e.sheetRow && "bg-primary/5",
+                )}
               >
                 <span className="font-mono text-sm font-semibold">{e.sku || "—"}</span>
                 <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
@@ -391,6 +421,11 @@ function CaixasFechadas() {
                 <span className="shrink-0 text-[11px] font-medium text-primary">
                   {e.endereco} • {e.slot}
                 </span>
+                {sugestaoRetirada?.sheetRow === e.sheetRow && (
+                  <span className="shrink-0 rounded-md bg-primary px-2 py-1 text-[9px] font-bold text-primary-foreground">
+                    RETIRAR
+                  </span>
+                )}
               </button>
             </li>
           ))}
