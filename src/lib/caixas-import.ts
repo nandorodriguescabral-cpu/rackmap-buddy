@@ -268,19 +268,20 @@ export async function analisarPlanilhaCaixas(
   // A planilha é autoridade quando traz um SKU. Quando a célula vem vazia,
   // preservamos o cadastro operacional para que uma planilha em branco não
   // apague códigos já registrados e a exportação consiga preenchê-los.
-  const espacos = espacosPlanilha.map((recebido) => {
-    if (recebido.sku) return recebido;
-    const atual = atuaisPorEndereco.get(chave(recebido.endereco, recebido.slot));
-    if (!atual?.sku) return recebido;
-    return {
-      ...recebido,
-      sku: atual.sku,
-      descricao: atual.descricao || recebido.descricao,
-      validade: atual.validade,
-      status: atual.status,
-      responsavel: atual.responsavel,
-    };
-  });
+  const espacos = codigosImportados.length
+    ? espacosPlanilha
+    : espacosPlanilha.map((recebido) => {
+        const atual = atuaisPorEndereco.get(chave(recebido.endereco, recebido.slot));
+        if (!atual?.sku) return recebido;
+        return {
+          ...recebido,
+          sku: atual.sku,
+          descricao: atual.descricao || recebido.descricao,
+          validade: atual.validade,
+          status: atual.status,
+          responsavel: atual.responsavel,
+        };
+      });
   const existentes = new Set(atuais.map((e) => chave(e.endereco, e.slot)));
   const recebidos = new Set(espacos.map((e) => chave(e.endereco, e.slot)));
   let atualizados = 0;
