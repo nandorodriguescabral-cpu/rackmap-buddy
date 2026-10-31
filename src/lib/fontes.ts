@@ -42,7 +42,7 @@ const K_FONTES = "end.fontes";
 const CACHE: Record<FonteId, string[]> = {
   base_geral: ["end.materiais"],
   enderecamento: ["end.base", "end.original", "end.fila", "end.alteracoes"],
-  porta_palete: ["end.portapalete", "end.portapalete.original"],
+  porta_palete: ["end.portapalete", "end.portapalete.original", "rocco.caixas.modelo"],
 };
 
 const vazia = (id: FonteId): Fonte => ({
