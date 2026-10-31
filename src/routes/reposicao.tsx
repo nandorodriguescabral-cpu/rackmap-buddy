@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Barcode, Boxes, Check, ClipboardList, Loader2, PackageCheck, Printer, RefreshCw, ScanLine, X } from "lucide-react";
+import { Barcode, Boxes, Check, ClipboardList, Download, Loader2, PackageCheck, Printer, RefreshCw, ScanLine, X } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -90,7 +90,11 @@ function Reposicao() {
     [espacos, selecionados],
   );
 
-  const gruposImpressao = useMemo(() => {
+  const baixarFolha = () => {
+    if (!itensSelecionados.length) return;
+    const escapar = (valor: unknown) => String(valor ?? "").replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    })[char] ?? char);
     const grupos = new Map<string, EspacoCaixa[]>();
     for (const item of itensSelecionados) {
       const sku = skusDaPosicao(item.sku).join("; ") || item.sku;
@@ -98,8 +102,25 @@ function Reposicao() {
       atual.push(item);
       grupos.set(sku, atual);
     }
-    return Array.from(grupos.entries()).map(([sku, posicoes]) => ({ sku, posicoes }));
-  }, [itensSelecionados]);
+    const linhas = Array.from(grupos.entries()).flatMap(([sku, posicoes]) =>
+      posicoes.map((posicao, index) => `<tr><td class="sku">${index === 0 ? escapar(sku) : ""}</td><td>${escapar(posicao.endereco)} · espaço ${escapar(posicao.slot)}</td><td>${escapar(posicao.validade ? rotuloValidade(posicao.validade) : "—")}</td><td><span class="check"></span></td></tr>`).join(""),
+    ).join("");
+    const data = new Date();
+    const documento = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VD ROCCO LITORAL — Folha de Reposição</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:32px;color:#172033;background:#fff;font:14px Arial,sans-serif}main{max-width:900px;margin:auto}.topo{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-bottom:18px;border-bottom:3px solid #1e4f91}.marca{display:flex;align-items:center;gap:12px}.icone{display:grid;place-items:center;width:46px;height:46px;border-radius:11px;background:#1e4f91;color:white;font-size:24px;font-weight:bold}.marca strong{display:block;font-size:19px}.marca small{display:block;margin-top:3px;color:#64748b;font-size:10px;letter-spacing:3px}h1{margin:0;text-align:right;font-size:28px}.sub{margin:4px 0 0;text-align:right;color:#64748b}.meta{display:flex;flex-wrap:wrap;gap:18px;margin:20px 0;padding:12px;background:#f1f5f9;border:1px solid #dbe3ed;border-radius:7px}table{width:100%;border-collapse:collapse}th{padding:11px 9px;background:#1e4f91;color:#fff;text-align:left;font-size:11px;text-transform:uppercase}td{padding:12px 9px;border-bottom:1px solid #dbe3ed}.sku{font-family:monospace;font-weight:bold;font-size:15px}.check{display:inline-block;width:16px;height:16px;border:1.5px solid #64748b;border-radius:3px}footer{margin-top:28px;padding-top:10px;border-top:1px solid #dbe3ed;text-align:center;color:#64748b;font-size:11px}.acoes{display:flex;justify-content:flex-end;margin-bottom:18px}.acoes button{padding:10px 16px;border:0;border-radius:7px;background:#1e4f91;color:white;font-weight:bold}@media print{body{padding:0}.acoes{display:none}tr{break-inside:avoid}@page{size:A4 portrait;margin:14mm}}@media(max-width:600px){body{padding:16px}.icone{width:38px;height:38px}.marca strong{font-size:15px}h1{font-size:21px}th,td{padding:8px 5px;font-size:11px}}
+</style></head><body><main><div class="acoes"><button onclick="window.print()">Imprimir / Salvar em PDF</button></div><header class="topo"><div class="marca"><span class="icone">▦</span><div><strong>VD ROCCO</strong><small>LITORAL</small></div></div><div><h1>Reposição</h1><p class="sub">Folha de separação de caixas</p></div></header><div class="meta"><span><b>Data:</b> ${escapar(data.toLocaleDateString("pt-BR"))}</span><span><b>Colaborador:</b> ${escapar(colaborador || "________________________")}</span><span><b>Posições:</b> ${itensSelecionados.length}</span></div><table><thead><tr><th>SKU</th><th>Posição no Porta-Palete</th><th>Validade</th><th>Conferido</th></tr></thead><tbody>${linhas}</tbody></table><footer>VD ROCCO LITORAL · Documento de apoio para separação de reposição</footer></main></body></html>`;
+    const arquivo = new Blob([documento], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(arquivo);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `VD-Rocco-Reposicao-${data.toISOString().slice(0, 10)}.html`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast.success("Folha baixada. Abra o arquivo para imprimir ou salvar em PDF.");
+  };
 
   const bipar = (valor = codigo) => {
     if (timerLeitura.current) clearTimeout(timerLeitura.current);
