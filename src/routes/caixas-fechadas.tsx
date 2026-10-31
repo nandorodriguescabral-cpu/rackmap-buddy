@@ -1132,7 +1132,7 @@ function EditorSku({
       {!espaco.sku ? (
         <span className="text-[10px] text-muted-foreground">Obrigatória</span>
       ) : (
-        <Button size="sm" variant="outline" className="h-9 px-3 text-xs" disabled={valor === espaco.sku} onClick={() => void salvarEdicao()} disabled={validandoSku}>Salvar</Button>
+        <Button size="sm" variant="outline" className="h-9 px-3 text-xs" disabled={validandoSku || valor === espaco.sku} onClick={() => void salvarEdicao()}>Salvar</Button>
       )}
       {!espaco.sku && etapaValidade && (
         <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/50 p-4 sm:items-center">
