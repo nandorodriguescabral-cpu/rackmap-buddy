@@ -23,6 +23,7 @@ import { Route as MapaRouteImport } from './routes/mapa'
 import { Route as MovimentacaoRouteImport } from './routes/movimentacao'
 import { Route as PerfilRouteImport } from './routes/perfil'
 import { Route as PesquisaRouteImport } from './routes/pesquisa'
+import { Route as ReposicaoRouteImport } from './routes/reposicao'
 import { Route as UsuariosRouteImport } from './routes/usuarios'
 import { Route as ApiPublicSgiSyncRouteImport } from './routes/api/public/sgi-sync'
 
@@ -96,6 +97,11 @@ const PesquisaRoute = PesquisaRouteImport.update({
   path: '/pesquisa',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReposicaoRoute = ReposicaoRouteImport.update({
+  id: '/reposicao',
+  path: '/reposicao',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UsuariosRoute = UsuariosRouteImport.update({
   id: '/usuarios',
   path: '/usuarios',
@@ -122,6 +128,9 @@ export interface FileRoutesByFullPath {
   '/movimentacao': typeof MovimentacaoRoute
   '/perfil': typeof PerfilRoute
   '/pesquisa': typeof PesquisaRoute
+  '/reposicao': typeof ReposicaoRoute
+  '/reposicao': typeof ReposicaoRoute
+  '/reposicao': typeof ReposicaoRoute
   '/usuarios': typeof UsuariosRoute
   '/api/public/sgi-sync': typeof ApiPublicSgiSyncRoute
 }
@@ -234,6 +243,7 @@ export interface RootRouteChildren {
   MovimentacaoRoute: typeof MovimentacaoRoute
   PerfilRoute: typeof PerfilRoute
   PesquisaRoute: typeof PesquisaRoute
+  ReposicaoRoute: typeof ReposicaoRoute
   UsuariosRoute: typeof UsuariosRoute
   ApiPublicSgiSyncRoute: typeof ApiPublicSgiSyncRoute
 }
@@ -336,6 +346,13 @@ declare module '@tanstack/react-router' {
       path: '/pesquisa'
       fullPath: '/pesquisa'
       preLoaderRoute: typeof PesquisaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reposicao': {
+      id: '/reposicao'
+      path: '/reposicao'
+      fullPath: '/reposicao'
+      preLoaderRoute: typeof ReposicaoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/usuarios': {
