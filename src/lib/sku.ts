@@ -53,14 +53,14 @@ export const pareceCodigoCompleto = (v: string) => v.replace(/\D/g, "").length >
 /* ------------------------------------------------------------------ *
  * Duas posições no mesmo endereço — separador ";"
  *
- * Uma posição pode guardar até 2 SKUs no formato "12345;67890". Quando há
- * apenas um, ele é gravado como "12345;" — o ";" é só um separador técnico
- * que deixa a posição pronta para receber o segundo código; ele NUNCA conta
- * como um segundo produto.
+ * Uma posição armazena os SKUs como texto separados exclusivamente por ";"
+ * (ex.: "12345;67890"). A leitura ignora tokens vazios e elimina duplicatas.
+ * O limite/capacidade operacional deve ser validado na regra do módulo,
+ * não nesta função de serialização.
  * ------------------------------------------------------------------ */
 
 export const SEPARADOR_SKU = ";";
-/** Sem limite: uma posição pode receber quantos códigos forem necessários. */
+/** Serialização sem limite embutido; a regra de capacidade pertence ao módulo. */
 export const MAX_SKUS_POSICAO = Number.POSITIVE_INFINITY;
 
 /** Lê o valor armazenado e devolve todos os SKUs válidos da posição. */
@@ -74,7 +74,7 @@ export function skusDaPosicao(codigo: string | null | undefined): string[] {
   return skus.slice(0, MAX_SKUS_POSICAO);
 }
 
-/** Formato de armazenamento: "12345;" com 1 SKU, "12345;67890" com 2. */
+/** Formato de armazenamento: "12345" com 1 SKU, "12345;67890" com 2. */
 export function codigoArmazenado(skus: string[]): string | null {
   const lista = [...new Set(skus.map(normalizarSku).filter(Boolean))];
   if (!lista.length) return null;
