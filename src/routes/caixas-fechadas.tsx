@@ -1010,29 +1010,44 @@ function EditorSku({
         disabled={!espaco.sku && etapaValidade}
       />
       {!espaco.sku ? (
-        <Input
-          ref={validadeRef}
-          value={validade}
-          inputMode="numeric"
-          onChange={(evento) => setValidade(formatarValidade(evento.target.value))}
-          onKeyDown={(evento) => {
-            if (evento.key === "Enter") {
-              evento.preventDefault();
-              salvarNovo();
-            }
-          }}
-          className="h-9 font-mono text-xs"
-          placeholder="MM/AAAA"
-          aria-label="Validade MM/AAAA"
-          disabled={!etapaValidade}
-        />
+        <span className="truncate text-[11px] text-muted-foreground">
+          {etapaValidade ? "Validade pendente" : "Aguardando SKU"}
+        </span>
       ) : (
         <span className="truncate text-[11px] text-muted-foreground">Validade {rotuloValidade(espaco.validade) || "—"}</span>
       )}
       {!espaco.sku ? (
-        <Button size="sm" className="h-9 px-3 text-xs" disabled={!etapaValidade} onClick={salvarNovo}>Confirmar</Button>
+        <span className="text-[10px] text-muted-foreground">Obrigatória</span>
       ) : (
         <Button size="sm" variant="outline" className="h-9 px-3 text-xs" disabled={valor === espaco.sku} onClick={salvarEdicao}>Salvar</Button>
+      )}
+      {!espaco.sku && etapaValidade && (
+        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/50 p-4 sm:items-center">
+          <section className="w-full max-w-sm rounded-2xl border border-border bg-card p-4 shadow-xl">
+            <h3 className="text-base font-semibold">Validade do produto</h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              SKU {valor} • informe o mês e o ano para continuar a bipagem
+            </p>
+            <Input
+              ref={validadeRef}
+              value={validade}
+              inputMode="numeric"
+              onChange={(evento) => setValidade(formatarValidade(evento.target.value))}
+              onKeyDown={(evento) => {
+                if (evento.key === "Enter") {
+                  evento.preventDefault();
+                  salvarNovo();
+                }
+              }}
+              className="mt-4 h-12 text-center font-mono text-lg font-semibold"
+              placeholder="MM/AAAA"
+              aria-label="Validade MM/AAAA"
+            />
+            <Button className="mt-3 h-11 w-full" onClick={salvarNovo}>
+              Confirmar validade
+            </Button>
+          </section>
+        </div>
       )}
     </div>
   );
