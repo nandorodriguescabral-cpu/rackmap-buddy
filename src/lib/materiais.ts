@@ -189,10 +189,17 @@ export async function confirmarImportacao(
 }
 
 /** Cache offline primeiro; em seguida tenta atualizar a partir do banco. */
-export async function carregarMateriais(): Promise<Material[]> {
+export async function carregarMateriais(
+  aoLerCache?: (materiais: Material[]) => void,
+): Promise<Material[]> {
   await garantirFontes();
-  if (!fonteAtiva("base_geral")) return [];
+  if (!fonteAtiva("base_geral")) {
+    aoLerCache?.([]);
+    return [];
+  }
   const local = ((await idbGet(K_MATERIAIS)) as Material[] | undefined) ?? [];
+  // Publica o cache antes de consultar todas as páginas do banco central.
+  aoLerCache?.(local);
   if (typeof navigator !== "undefined" && !navigator.onLine) return local;
   try {
     const out: Material[] = [];
