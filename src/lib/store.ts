@@ -244,7 +244,12 @@ export const useApp = create<State>((set, get) => ({
     // Operações de rede são executadas em segundo plano, sem segurar a Pesquisa.
     void (async () => {
       try {
-        await enviarFila();
+        // Uma falha ao enviar a fila não deve impedir a tentativa de atualização.
+        try {
+          await enviarFila();
+        } catch {
+          // A fila permanece persistida para uma nova tentativa.
+        }
         await get().sincronizarDaNuvem();
       } finally {
         assinarRealtime(() => void get().sincronizarDaNuvem());
