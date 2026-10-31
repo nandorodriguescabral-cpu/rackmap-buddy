@@ -189,6 +189,7 @@ export interface FileRouteTypes {
     | '/perfil'
     | '/pesquisa'
     | '/reposicao'
+    | '/reposicao'
     | '/usuarios'
     | '/api/public/sgi-sync'
   fileRoutesByTo: FileRoutesByTo
