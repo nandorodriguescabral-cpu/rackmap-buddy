@@ -136,6 +136,12 @@ export function aoMudarSyncCaixas(fn: (estado: EstadoSync) => void) {
 export type MudancaCaixa = Partial<
   Pick<EspacoCaixa, "sku" | "descricao" | "status" | "responsavel" | "validade">
 >;
+
+/** O Postgres aceita NULL para validade ausente, nunca string vazia. */
+const normalizarMudancaCaixa = (mudanca: MudancaCaixa): MudancaCaixa => ({
+  ...mudanca,
+  ...(mudanca.validade === "" ? { validade: null } : {}),
+});
 type Fila = Record<number, MudancaCaixa>;
 
 let enviando = false;
@@ -170,7 +176,8 @@ export async function enviarPendentesCaixas(): Promise<EspacoCaixa[]> {
   const confirmados: EspacoCaixa[] = [];
   try {
     for (const row of linhas) {
-      const mudanca = fila[row]!;
+      const mudancaOriginal = fila[row]!;
+      const mudanca = normalizarMudancaCaixa(mudancaOriginal);
       const { data, error } = await supabase
         .from("caixas_fechadas")
         .update({ ...mudanca, updated_at: new Date().toISOString() })
@@ -180,7 +187,7 @@ export async function enviarPendentesCaixas(): Promise<EspacoCaixa[]> {
       if (error) throw new Error(error.message);
       if (data) confirmados.push(daLinha(data as Record<string, unknown>));
       const atual = await lerFila();
-      if (JSON.stringify(atual[row]) === JSON.stringify(mudanca)) delete atual[row];
+      if (JSON.stringify(atual[row]) === JSON.stringify(mudancaOriginal)) delete atual[row];
       await idbSet(K_FILA, atual);
     }
     definirSync(Object.keys(await lerFila()).length ? "pendente" : "sincronizado");
@@ -207,7 +214,8 @@ export async function salvarEspacoCaixa(
   mudanca: MudancaCaixa,
   contexto: { acao: string; de?: string | null; responsavel?: string | null },
 ): Promise<EspacoCaixa> {
-  const novo: EspacoCaixa = { ...espaco, ...mudanca };
+  const mudancaSegura = normalizarMudancaCaixa(mudanca);
+  const novo: EspacoCaixa = { ...espaco, ...mudancaSegura };
 
   const cache = ((await idbGet(K_CACHE)) as EspacoCaixa[] | undefined) ?? [];
   await idbSet(
@@ -216,7 +224,7 @@ export async function salvarEspacoCaixa(
   );
 
   const fila = await lerFila();
-  fila[espaco.sheetRow] = { ...(fila[espaco.sheetRow] ?? {}), ...mudanca };
+  fila[espaco.sheetRow] = normalizarMudancaCaixa({ ...(fila[espaco.sheetRow] ?? {}), ...mudancaSegura });
   await idbSet(K_FILA, fila);
   definirSync("pendente");
 
