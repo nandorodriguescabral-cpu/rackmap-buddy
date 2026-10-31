@@ -1178,7 +1178,6 @@ function EditorSku({
             </div>
             <Button className="mt-4 h-11 w-full" onClick={() => void salvarNovo()} disabled={validandoSku}>
               {validandoSku ? "Validando SKU..." : "Confirmar validade"}
-              Confirmar validade
             </Button>
           </section>
         </div>
