@@ -5,7 +5,6 @@ import {
   CalendarClock,
   ChevronLeft,
   ChevronRight,
-  Download,
   Eye,
   Loader2,
   Pencil,
@@ -34,7 +33,6 @@ import {
   resumoCaixas,
   rotuloValidade,
   salvarEspacoCaixa,
-  
   STATUS_DISPONIVEL,
   STATUS_RETIRADA,
   type BlocoCaixa,
@@ -44,7 +42,6 @@ import {
   type PosicaoCaixa,
 } from "@/lib/caixas";
 import { COLABORADORES } from "@/lib/colaboradores";
-import { gerarXlsxCaixas, nomeArquivoCaixas } from "@/lib/export-caixas";
 import {
   carregarStatusEspacosCaixas,
   contarEspacos,
@@ -368,26 +365,6 @@ function CaixasFechadas() {
           <CalendarClock className="size-3.5 text-warning" />
           {resumo.vencidos} vencidos • {resumo.criticos} críticos • {resumo.atencao} atenção
         </button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-7 px-2 text-xs"
-          onClick={() => {
-            if (!espacos.length) {
-              toast.error("Nada para exportar ainda.");
-              return;
-            }
-            const url = URL.createObjectURL(gerarXlsxCaixas(espacos));
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = nomeArquivoCaixas();
-            a.click();
-            URL.revokeObjectURL(url);
-            toast.success("Planilha de endereçamento gerada.");
-          }}
-        >
-          <Download className="size-3.5" /> Exportar endereçamento
-        </Button>
       </div>
 
       {painelValidade && <PainelValidade espacos={espacos} onIr={irPara} />}
@@ -698,12 +675,11 @@ const CORES_ESPACO: Record<StatusFisicoCaixa, string> = {
   cheia: "border-destructive bg-destructive/15 text-foreground",
 };
 
-/** Cada espaço de SKU é um botão próprio, com o seu status individual. */
+/** Uma única célula representa a posição inteira; os SKUs ficam no painel ao abrir. */
 function CelulaCaixa({
   pos,
   selecionada,
   onSelecionar,
-  statusEspacos,
 }: {
   pos: PosicaoCaixa;
   selecionada: boolean;
@@ -712,59 +688,39 @@ function CelulaCaixa({
 }) {
   const ocupados = pos.espacos.filter((e) => e.sku);
   const pior = ocupados.reduce<string | null>((acc, e) => {
-    const s = estadoValidade(e.validade);
+    const estado = estadoValidade(e.validade);
     const peso = { vencido: 3, critico: 2, atencao: 1, ok: 0 } as Record<string, number>;
-    if (!s) return acc;
-    return !acc || (peso[s] ?? 0) > (peso[acc] ?? 0) ? s : acc;
+    if (!estado) return acc;
+    return !acc || peso[estado] > (peso[acc] ?? 0) ? estado : acc;
   }, null);
+  const principal = ocupados[0];
 
   return (
-    <div
+    <button
       id={`cx-${pos.endereco}`}
+      type="button"
+      onClick={() => onSelecionar(pos.endereco)}
       className={cn(
-        "min-h-24 rounded-md border p-1.5",
-        ocupados.length ? CORES[pior ?? "ok"] : "border-dashed border-border",
+        "flex min-h-24 w-full flex-col rounded-md border p-2 text-left",
+        ocupados.length ? CORES[pior ?? "ok"] : "border-dashed border-border bg-card",
         selecionada && "border-primary ring-2 ring-primary",
       )}
     >
-      <button
-        type="button"
-        onClick={() => onSelecionar(pos.endereco)}
-        className="flex w-full items-center justify-between text-left"
-      >
-        <span className="text-[9px] font-semibold text-muted-foreground">
+      <span className="flex w-full items-center justify-between gap-1">
+        <span className="text-[10px] font-semibold text-muted-foreground">
           L{pos.linha} • {pos.coluna}
         </span>
-        <span className="rounded-full bg-card px-1.5 text-[9px] font-semibold text-muted-foreground">
-          {ocupados.length}/{pos.espacos.length}
+        <span className="font-mono text-[10px] font-semibold text-muted-foreground">
+          {ocupados.length}/6
         </span>
-      </button>
-      <ul className="mt-1 grid grid-cols-1 gap-1 sm:grid-cols-2">
-        {pos.espacos.map((e) => {
-          const fisico = statusEspacos[e.sheetRow] ?? "livre";
-          return (
-            <li key={e.sheetRow} className="min-w-0">
-              <button
-                type="button"
-                onClick={() => onSelecionar(pos.endereco, e.slot)}
-                title={`Espaço ${e.slot} — ${rotuloStatusEspacoCaixa[fisico]}`}
-                className={cn(
-                  "flex min-h-7 w-full items-center gap-1.5 overflow-hidden rounded border px-1.5 py-1 text-left",
-                  CORES_ESPACO[fisico],
-                )}
-              >
-                <span className="grid size-4 shrink-0 place-items-center rounded-sm bg-background/70 text-[9px] font-bold">
-                  {e.slot}
-                </span>
-                <span className="min-w-0 flex-1 truncate font-mono text-[11px] leading-tight font-semibold">
-                  {e.sku || "livre"}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+      </span>
+      <span className="mt-2 min-w-0 truncate font-mono text-xs font-bold">
+        {principal?.sku || "Endereçar"}
+      </span>
+      <span className="mt-1 text-[10px] text-muted-foreground">
+        {ocupados.length === 0 ? "Posição livre" : `${ocupados.length} de 6 códigos`}
+      </span>
+    </button>
   );
 }
 
@@ -796,6 +752,7 @@ function PainelPosicaoCaixa({
   onFechar: () => void;
 }) {
   const ocupados = pos.espacos.filter((e) => e.sku).length;
+  const primeiroSlotVazio = pos.espacos.find((e) => !e.sku)?.slot ?? null;
   /** quem fez fisicamente a alteração — escolhido manualmente, nunca a conta logada */
   const [responsavel, setResponsavel] = useState("");
 
@@ -932,6 +889,8 @@ function PainelPosicaoCaixa({
                   espaco={e}
                   descricaoConhecida={(sku) => descricoesPorSku.get(sku) ?? ""}
                   onAplicar={onAplicar}
+                  autoFocus={e.slot === primeiroSlotVazio}
+                  proximoSlot={pos.espacos.find((item) => item.slot > e.slot && !item.sku)?.slot ?? null}
                 />
               )}
 
@@ -976,60 +935,104 @@ function EditorSku({
   espaco,
   descricaoConhecida,
   onAplicar,
+  autoFocus = false,
+  proximoSlot,
 }: {
   espaco: EspacoCaixa;
   descricaoConhecida: (sku: string) => string;
   onAplicar: (espaco: EspacoCaixa, mudanca: MudancaCaixa, acao: string) => void;
+  autoFocus?: boolean;
+  proximoSlot: number | null;
 }) {
   const [sku, setSku] = useState(espaco.sku);
-  useEffect(() => setSku(espaco.sku), [espaco.sku]);
+  const [validade, setValidade] = useState(rotuloValidade(espaco.validade));
+  const [etapaValidade, setEtapaValidade] = useState(false);
+  const validadeRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    setSku(espaco.sku);
+    setValidade(rotuloValidade(espaco.validade));
+    setEtapaValidade(false);
+  }, [espaco.sku, espaco.validade]);
+
   const valor = sku.trim();
-  const mudou = valor !== espaco.sku;
-  const salvar = () => {
-    const descricao = valor ? descricaoConhecida(valor) : "";
+  const formatarValidade = (texto: string) => {
+    const digitos = texto.replace(/\D/g, "").slice(0, 6);
+    return digitos.length > 2 ? `${digitos.slice(0, 2)}/${digitos.slice(2)}` : digitos;
+  };
+  const salvarNovo = () => {
+    const match = validade.match(/^(0[1-9]|1[0-2])\/(20\d{2})$/);
+    if (!valor) return toast.error("Bipe ou informe o SKU.");
+    if (!match) return toast.error("Validade inválida. Use MM/AAAA.");
+    const iso = `${match[2]}-${match[1]}-01`;
     onAplicar(
       espaco,
-      { sku: valor, descricao },
-      valor ? "Alteração de SKU no Porta-Palete" : "Remoção de SKU no Porta-Palete",
+      { sku: valor, descricao: descricaoConhecida(valor), validade: iso },
+      "Inclusão de SKU com validade no Porta-Palete",
     );
+    setSku("");
+    setValidade("");
+    setEtapaValidade(false);
+    requestAnimationFrame(() => {
+      const proximo = proximoSlot
+        ? document.querySelector<HTMLInputElement>(`[data-bipagem-slot="${proximoSlot}"]`)
+        : document.querySelector<HTMLInputElement>(`[data-bipagem-slot="${espaco.slot}"]`);
+      proximo?.focus({ preventScroll: false });
+      proximo?.select();
+    });
+  };
+  const salvarEdicao = () => {
+    const descricao = valor ? descricaoConhecida(valor) : "";
+    onAplicar(espaco, { sku: valor, descricao }, valor ? "Alteração de SKU no Porta-Palete" : "Remoção de SKU no Porta-Palete");
   };
 
   return (
-    <div className="mt-2 flex items-center gap-2">
-      <label className="min-w-0 flex-1">
-        <span className="sr-only">SKU do espaço {espaco.slot}</span>
+    <div className="mt-2 grid grid-cols-[minmax(0,1fr)_minmax(110px,0.8fr)_auto] items-center gap-2">
+      <Input
+        value={sku}
+        inputMode="numeric"
+        data-bipagem-slot={espaco.slot}
+        autoFocus={autoFocus && !espaco.sku}
+        onChange={(evento) => setSku(evento.target.value)}
+        onKeyDown={(evento) => {
+          if (evento.key !== "Enter") return;
+          evento.preventDefault();
+          if (espaco.sku) {
+            if (valor !== espaco.sku) salvarEdicao();
+            return;
+          }
+          if (!valor) return;
+          setEtapaValidade(true);
+          requestAnimationFrame(() => validadeRef.current?.focus());
+        }}
+        className="h-9 font-mono text-xs"
+        placeholder="Bipe o SKU"
+        disabled={!espaco.sku && etapaValidade}
+      />
+      {!espaco.sku ? (
         <Input
-          value={sku}
+          ref={validadeRef}
+          value={validade}
           inputMode="numeric"
-          data-bipagem-slot={espaco.slot}
-          autoFocus={espaco.slot === 1 && !espaco.sku}
-          onChange={(evento) => setSku(evento.target.value)}
+          onChange={(evento) => setValidade(formatarValidade(evento.target.value))}
           onKeyDown={(evento) => {
-            if (evento.key !== "Enter") return;
-            evento.preventDefault();
-            if (mudou) salvar();
-            // bipagem contínua: vai para o próximo espaço, vazio e em foco
-            const proximo = document.querySelector<HTMLInputElement>(
-              `[data-bipagem-slot="${espaco.slot + 1}"]`,
-            );
-            if (proximo) {
-              proximo.focus({ preventScroll: false });
-              proximo.select();
+            if (evento.key === "Enter") {
+              evento.preventDefault();
+              salvarNovo();
             }
           }}
-          className="h-8 font-mono text-xs"
-          placeholder="SKU"
+          className="h-9 font-mono text-xs"
+          placeholder="MM/AAAA"
+          aria-label="Validade MM/AAAA"
+          disabled={!etapaValidade}
         />
-      </label>
-      <Button
-        size="sm"
-        variant="outline"
-        className="h-8 shrink-0 px-3 text-[11px]"
-        disabled={!mudou}
-        onClick={salvar}
-      >
-        Salvar SKU
-      </Button>
+      ) : (
+        <span className="truncate text-[11px] text-muted-foreground">Validade {rotuloValidade(espaco.validade) || "—"}</span>
+      )}
+      {!espaco.sku ? (
+        <Button size="sm" className="h-9 px-3 text-xs" disabled={!etapaValidade} onClick={salvarNovo}>Confirmar</Button>
+      ) : (
+        <Button size="sm" variant="outline" className="h-9 px-3 text-xs" disabled={valor === espaco.sku} onClick={salvarEdicao}>Salvar</Button>
+      )}
     </div>
   );
 }
