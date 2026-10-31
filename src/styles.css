@@ -159,3 +159,102 @@
     overscroll-behavior-y: none;
   }
 }
+
+/* VD ROCCO LITORAL — refinamento global da experiência */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    min-width: 320px;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 20%, transparent);
+    color: var(--foreground);
+  }
+}
+
+@keyframes vd-page-enter {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes vd-shimmer {
+  100% { transform: translateX(100%); }
+}
+
+@keyframes vd-confirm {
+  0% { transform: scale(.94); opacity: .55; }
+  65% { transform: scale(1.025); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+.page-enter {
+  animation: vd-page-enter 220ms cubic-bezier(.2,.7,.2,1) both;
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--muted);
+}
+
+.skeleton-shimmer::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--foreground) 7%, transparent), transparent);
+  animation: vd-shimmer 1.35s ease-in-out infinite;
+}
+
+.feedback-confirm {
+  animation: vd-confirm 260ms cubic-bezier(.2,.8,.2,1);
+}
+
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 120ms ease;
+}
+
+button:not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active {
+  transform: scale(.985);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a,
+  button {
+    touch-action: manipulation;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
