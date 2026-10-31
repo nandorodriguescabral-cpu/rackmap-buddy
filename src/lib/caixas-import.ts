@@ -315,7 +315,7 @@ export async function importarBancoCaixas(
 ): Promise<number> {
   // Publica primeiro o modelo original na nuvem. Se o upload falhar,
   // interrompe antes de substituir os registros operacionais.
-  const caminhoModelo = CAMINHO_MODELO;
+  const caminhoModelo = `original/porta-palete/modelo-${Date.now()}.xlsx`;
   const { error: erroUploadModelo } = await supabase.storage
     .from(BUCKET_MODELOS)
     .upload(caminhoModelo, previa.buffer, {
