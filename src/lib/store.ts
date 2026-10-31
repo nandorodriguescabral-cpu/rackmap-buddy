@@ -321,6 +321,8 @@ export const useApp = create<State>((set, get) => ({
     const posicoes = s.posicoes.map((p) => p.id === posId ? { ...p, codigo: lote.codigo } : p);
     const destino = posicoes.find((p) => p.id === posId);
     if (!destino) return { ok: false, quantidade: 0, msg: "Posição inexistente." };
+    if (!destino.codigo && destino.status === "cheia")
+      return { ok: false, quantidade: 0, msg: "Esta posição está marcada como CHEIA e não pode receber produtos." };
     const alteracoes = [...s.alteracoes, ...lote.novos.map((codigo) => ({ id: uid(), codigo, de: null, para: posId, dataHora: agora() }))];
     const produtos = s.produtos.map((p) => lote.validos.includes(p.codigo) ? { ...p, posicaoId: posId } : p);
     for (const sku of lote.novos) if (!produtos.some((p) => p.codigo === sku)) produtos.push({ codigo: sku, descricao: s.materiais.find((m) => m.sku === sku)?.descricao ?? "", posicaoId: posId });
@@ -350,7 +352,9 @@ export const useApp = create<State>((set, get) => ({
       s.posicoes.find((p) => p.id !== posId && skusDaPosicao(p.codigo).includes(codigo)) ?? null;
     const destinoAtual = s.posicoes.find((p) => p.id === posId);
     if (!destinoAtual) return { ok: false, msg: "Posição inexistente." };
-    const skusDestino = skusDaPosicao(destinoAtual?.codigo);
+    if (!destinoAtual.codigo && destinoAtual.status === "cheia")
+      return { ok: false, sku: codigo, msg: "Esta posição está marcada como CHEIA e não pode receber produtos." };
+    const skusDestino = skusDaPosicao(destinoAtual.codigo);
     if (skusDestino.includes(codigo))
       return { ok: false, sku: codigo, msg: "Este SKU já está nesta posição." };
 
@@ -512,12 +516,15 @@ export const useApp = create<State>((set, get) => ({
    */
   moverSku: (sku, deId, paraId, acao) => {
     const s = get();
+    const origem = deId ? s.posicoes.find((p) => p.id === deId) : null;
     const destino = paraId ? s.posicoes.find((p) => p.id === paraId) : null;
-    if (paraId && !destino) return false;
-    if (destino) {
-      const atuais = skusDaPosicao(destino.codigo);
-      void atuais; // sem limite de códigos por posição
+    if ((deId && !origem) || (paraId && !destino)) return false;
+    if (origem && !skusDaPosicao(origem.codigo).includes(sku)) return false;
+    if (destino && deId !== paraId) {
+      if (!destino.codigo && destino.status === "cheia") return false;
+      if (skusDaPosicao(destino.codigo).includes(sku)) return false;
     }
+    if (deId && paraId && deId === paraId) return true;
     const posicoes = s.posicoes.map((p) => {
       if (deId && p.id === deId)
         return { ...p, codigo: codigoArmazenado(skusDaPosicao(p.codigo).filter((x) => x !== sku)) };
@@ -556,8 +563,12 @@ export const useApp = create<State>((set, get) => ({
     const pos = s.posicoes.find((p) => p.id === posId);
     if (!pos) return { ok: false, msg: "Posição inexistente." };
     const atuais = skusDaPosicao(pos.codigo);
+    if (!atuais.includes(antigo))
+      return { ok: false, sku, msg: "O código que você deseja corrigir não está mais nesta posição." };
     if (sku !== antigo && atuais.includes(sku))
       return { ok: false, sku, msg: "Este SKU já está nesta posição." };
+    if (sku !== antigo && s.posicoes.some((p) => p.id !== posId && skusDaPosicao(p.codigo).includes(sku)))
+      return { ok: false, sku, msg: "Este SKU já está endereçado em outra posição." };
     const posicoes = s.posicoes.map((p) =>
       p.id === posId
         ? { ...p, codigo: codigoArmazenado(atuais.map((x) => (x === antigo ? sku : x))) }
@@ -678,7 +689,7 @@ export function primeiraPosicaoLivre(rack: Rack): string | null {
       // uma posição CHEIA/BLOQUEADA nunca é sugerida para novo endereçamento
       if (p && !p.codigo && (p.status ?? "livre") !== "cheia") return p.id;
     }
-  return rack.posicoes[0]?.id ?? null;
+  return null;
 }
 
 /**
