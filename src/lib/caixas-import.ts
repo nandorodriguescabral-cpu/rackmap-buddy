@@ -52,9 +52,44 @@ export type ModeloOperacional = {
 };
 
 const K_MODELO = "rocco.caixas.modelo";
+const BUCKET_MODELOS = "planilhas";
+const CAMINHO_MODELO = "original/porta-palete.xlsx";
 
-export const lerModeloOperacional = async (): Promise<ModeloOperacional | null> =>
-  ((await idbGet(K_MODELO)) as ModeloOperacional | undefined) ?? null;
+export const lerModeloOperacional = async (): Promise<ModeloOperacional | null> => {
+  // O arquivo central é a fonte oficial: qualquer navegador/dispositivo baixa
+  // a versão mais recente. O IndexedDB só funciona como cache offline.
+  try {
+    const { data: fonte, error: erroFonte } = await supabase
+      .from("fontes")
+      .select("ativa, nome_arquivo, storage_path, sheet_name, resumo, importado_em")
+      .eq("id", "porta_palete")
+      .maybeSingle();
+    if (erroFonte) throw new Error(erroFonte.message);
+    if (fonte?.ativa && fonte.storage_path) {
+      const { data, error } = await supabase.storage.from(BUCKET_MODELOS).download(fonte.storage_path);
+      if (error) throw new Error(error.message);
+      if (!data) throw new Error("O modelo do Porta-Palete não foi encontrado no armazenamento.");
+      const resumo = (fonte.resumo ?? {}) as Record<string, unknown>;
+      const cols = resumo.cols as ColunasCaixas | undefined;
+      if (!cols) throw new Error("Os metadados do modelo do Porta-Palete estão incompletos.");
+      const modelo: ModeloOperacional = {
+        nomeArquivo: fonte.nome_arquivo,
+        aba: fonte.sheet_name,
+        cols,
+        buffer: await data.arrayBuffer(),
+        importadoEm: fonte.importado_em ?? "",
+      };
+      await idbSet(K_MODELO, modelo);
+      return modelo;
+    }
+  } catch (erro) {
+    // Sem conexão, usa a cópia local já validada.
+    const local = (await idbGet(K_MODELO)) as ModeloOperacional | undefined;
+    if (local) return local;
+    throw erro;
+  }
+  return ((await idbGet(K_MODELO)) as ModeloOperacional | undefined) ?? null;
+};
 
 const guardarModeloOperacional = (m: ModeloOperacional) => idbSet(K_MODELO, m);
 
@@ -278,6 +313,17 @@ export async function importarBancoCaixas(
   previa: PreviaCaixas,
   aoProgredir?: (feitos: number, total: number) => void,
 ): Promise<number> {
+  // Publica primeiro o modelo original na nuvem. Se o upload falhar,
+  // interrompe antes de substituir os registros operacionais.
+  const caminhoModelo = CAMINHO_MODELO;
+  const { error: erroUploadModelo } = await supabase.storage
+    .from(BUCKET_MODELOS)
+    .upload(caminhoModelo, previa.buffer, {
+      contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      upsert: true,
+    });
+  if (erroUploadModelo) throw new Error(`Falha ao salvar o modelo do Porta-Palete na nuvem: ${erroUploadModelo.message}`);
+
   const atuais = await lerBancoCaixas();
   const fisicosAtuais: Record<string, unknown>[] = [];
   for (let de = 0; ; ) {
@@ -333,6 +379,19 @@ export async function importarBancoCaixas(
       await gravarEmLotes("caixas_fechadas_espacos", fisicosAtuais);
     throw erro;
   }
+
+  const { error: erroFonte } = await supabase.from("fontes").upsert({
+    id: "porta_palete",
+    ativa: true,
+    nome_arquivo: previa.nomeArquivo,
+    storage_path: caminhoModelo,
+    sheet_name: previa.aba,
+    codigo_col: String(previa.cols.codigo),
+    header_row: 1,
+    resumo: { cols: previa.cols, registros: registros.length } as never,
+    importado_em: agora,
+  });
+  if (erroFonte) throw new Error(`Dados importados, mas não foi possível registrar o modelo na nuvem: ${erroFonte.message}`);
 
   await Promise.all([
     guardarModeloOperacional({
