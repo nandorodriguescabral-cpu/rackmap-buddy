@@ -259,54 +259,75 @@ button:not(:disabled):active,
 }
 
 
-/* Entrada suave e centralizada do editor de posição no mapa de endereçamento */
+/* Entrada com presença visual para o editor de posição */
 @keyframes vd-position-dialog-enter {
   0% {
     opacity: 0;
-    scale: .965;
-    margin-top: 18px;
+    translate: 0 54px;
+    scale: .88;
+    filter: blur(3px);
+    box-shadow: 0 8px 24px rgba(15, 35, 65, 0);
   }
-  72% {
+  62% {
     opacity: 1;
-    scale: 1.008;
-    margin-top: -2px;
+    translate: 0 -5px;
+    scale: 1.025;
+    filter: blur(0);
+    box-shadow: 0 28px 80px rgba(15, 35, 65, .24);
+  }
+  82% {
+    translate: 0 2px;
+    scale: .995;
   }
   100% {
     opacity: 1;
+    translate: 0 0;
     scale: 1;
-    margin-top: 0;
+    filter: blur(0);
+    box-shadow: 0 22px 64px rgba(15, 35, 65, .18);
   }
 }
 
 @keyframes vd-position-dialog-exit {
   from {
     opacity: 1;
+    translate: 0 0;
     scale: 1;
-    margin-top: 0;
+    filter: blur(0);
   }
   to {
     opacity: 0;
-    scale: .985;
-    margin-top: 8px;
+    translate: 0 28px;
+    scale: .94;
+    filter: blur(2px);
   }
 }
 
 @keyframes vd-editor-content-enter {
-  from { opacity: 0; translate: 0 9px; }
+  from { opacity: 0; translate: 0 15px; }
   to { opacity: 1; translate: 0 0; }
 }
 
 .rack-position-dialog[data-state="open"] {
-  animation: vd-position-dialog-enter 340ms cubic-bezier(.2,.8,.2,1) both;
+  animation: vd-position-dialog-enter 520ms cubic-bezier(.2,.85,.25,1) both;
   transform-origin: center center;
+  will-change: translate, scale, opacity, filter;
 }
 
 .rack-position-dialog[data-state="closed"] {
-  animation: vd-position-dialog-exit 170ms ease-in both;
+  animation: vd-position-dialog-exit 210ms cubic-bezier(.4,0,.8,.3) both;
   transform-origin: center center;
 }
 
 .rack-editor-content {
-  animation: vd-editor-content-enter 280ms cubic-bezier(.2,.7,.2,1) both;
+  animation: vd-editor-content-enter 360ms cubic-bezier(.2,.75,.25,1) 90ms both;
 }
+
+.rack-editor-content > * {
+  animation: vd-editor-content-enter 340ms cubic-bezier(.2,.75,.25,1) both;
+}
+
+.rack-editor-content > *:nth-child(2) { animation-delay: 70ms; }
+.rack-editor-content > *:nth-child(3) { animation-delay: 130ms; }
+.rack-editor-content > *:nth-child(4) { animation-delay: 190ms; }
 
