@@ -285,6 +285,7 @@ function Painel() {
           valor={s.emEstoqueEnderecados}
           rotulo="Em Estoque Endereçados"
           nota={`${fmtPct(s.percEnderecamento)} dos produtos com estoque`}
+          progresso={s.percEnderecamento}
         />
         <Kpi
           icone={TriangleAlert}
@@ -582,21 +583,30 @@ function Kpi({
   valor,
   rotulo,
   nota,
+  progresso,
 }: {
   icone: React.ComponentType<{ className?: string }>;
   tom: keyof typeof tons;
   valor: number;
   rotulo: string;
   nota: string;
+  progresso?: number;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-3 shadow-sm">
-      <span className={`flex size-9 items-center justify-center rounded-xl ${tons[tom]}`}>
-        <Icone className="size-4.5" />
-      </span>
-      <p className="mt-2 font-mono text-2xl font-bold">{fmt(valor)}</p>
-      <p className="text-[11px] font-medium">{rotulo}</p>
-      <p className="text-[11px] text-muted-foreground">{nota}</p>
+    <div className="group rounded-xl border border-border/80 bg-card p-3 shadow-[0_1px_3px_rgba(15,35,65,0.04)] transition-[border-color,box-shadow] duration-150 hover:border-primary/25 hover:shadow-sm">
+      <div className="flex items-center justify-between gap-2">
+        <p className="min-w-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{rotulo}</p>
+        <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${tons[tom]}`}>
+          <Icone className="size-4" />
+        </span>
+      </div>
+      <p className="mt-1 font-mono text-2xl font-bold tracking-tight text-foreground">{fmt(valor)}</p>
+      <p className="mt-0.5 line-clamp-2 text-[10px] leading-relaxed text-muted-foreground">{nota}</p>
+      {progresso !== undefined && (
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Percentual de endereçamento" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0, Math.min(100, progresso))}>
+          <div className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out" style={{ width: `${Math.max(0, Math.min(100, progresso))}%` }} />
+        </div>
+      )}
     </div>
   );
 }
