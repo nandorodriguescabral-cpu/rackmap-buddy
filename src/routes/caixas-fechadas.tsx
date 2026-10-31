@@ -905,7 +905,7 @@ function PainelPosicaoCaixa({
 
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
                 {edicao ? (
-                  <EditorValidade espaco={e} onAplicar={onAplicar} />
+                  e.sku ? <EditorValidade espaco={e} onAplicar={onAplicar} /> : null
                 ) : (
                   <span className="font-mono text-[11px] font-semibold text-muted-foreground">
                     Validade {rotuloValidade(e.validade) || "—"}
@@ -956,6 +956,7 @@ function EditorSku({
   const [sku, setSku] = useState(espaco.sku);
   const [validade, setValidade] = useState(rotuloValidade(espaco.validade));
   const [etapaValidade, setEtapaValidade] = useState(false);
+  const [anoSeletor, setAnoSeletor] = useState(new Date().getFullYear());
   const validadeRef = useRef<HTMLInputElement>(null);
   const timerBipagem = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
@@ -1061,7 +1062,12 @@ function EditorSku({
               ref={validadeRef}
               value={validade}
               inputMode="numeric"
-              onChange={(evento) => setValidade(formatarValidade(evento.target.value))}
+              onChange={(evento) => {
+                const formatada = formatarValidade(evento.target.value);
+                setValidade(formatada);
+                const partes = formatada.match(/^\\d{2}\\/(20\\d{2})$/);
+                if (partes) setAnoSeletor(Number(partes[1]));
+              }}
               onKeyDown={(evento) => {
                 if (evento.key === "Enter") {
                   evento.preventDefault();
@@ -1072,7 +1078,41 @@ function EditorSku({
               placeholder="MM/AAAA"
               aria-label="Validade MM/AAAA"
             />
-            <Button className="mt-3 h-11 w-full" onClick={salvarNovo}>
+            <div className="mt-4">
+              <label className="block text-[11px] font-semibold uppercase text-muted-foreground">
+                Ou selecione pelos números
+                <select
+                  value={anoSeletor}
+                  onChange={(evento) => {
+                    const novoAno = Number(evento.target.value);
+                    setAnoSeletor(novoAno);
+                    const mesAtual = validade.match(/^(0[1-9]|1[0-2])\\//)?.[1];
+                    if (mesAtual) setValidade(`${mesAtual}/${novoAno}`);
+                  }}
+                  className="mt-1 h-10 w-full rounded-md border border-border bg-background px-2 text-sm font-semibold text-foreground"
+                >
+                  {Array.from({ length: 12 }, (_, i) => new Date().getFullYear() - 1 + i).map((ano) => (
+                    <option key={ano} value={ano}>{ano}</option>
+                  ))}
+                </select>
+              </label>
+              <div className="mt-2 grid grid-cols-4 gap-1.5">
+                {MESES.map((mes) => (
+                  <button
+                    key={mes}
+                    type="button"
+                    onClick={() => setValidade(`${mes}/${anoSeletor}`)}
+                    className={cn(
+                      "rounded-md border py-2 font-mono text-sm font-semibold",
+                      validade.startsWith(`${mes}/`) ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-accent",
+                    )}
+                  >
+                    {mes}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <Button className="mt-4 h-11 w-full" onClick={salvarNovo}>
               Confirmar validade
             </Button>
           </section>
