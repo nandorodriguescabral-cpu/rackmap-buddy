@@ -683,6 +683,7 @@ function Pesquisa() {
                               Abrir posição
                             </button>
                           </div>
+                          </div>
                         </div>
                       )}
 
