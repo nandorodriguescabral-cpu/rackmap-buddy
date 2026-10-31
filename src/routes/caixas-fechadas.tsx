@@ -752,7 +752,7 @@ function PainelPosicaoCaixa({
   onFechar: () => void;
 }) {
   const ocupados = pos.espacos.filter((e) => e.sku).length;
-  const primeiroSlotVazio = pos.espacos.find((e) => !e.sku)?.slot ?? null;
+  const primeiroSlotVazio = pos.espacos.find((e) => e.slot <= 6 && !e.sku)?.slot ?? null;
   /** quem fez fisicamente a alteração — escolhido manualmente, nunca a conta logada */
   const [responsavel, setResponsavel] = useState("");
 
@@ -884,13 +884,13 @@ function PainelPosicaoCaixa({
                 )}
               </div>
 
-              {edicao && (
+              {edicao && (e.sku || (e.slot <= 6 && ocupados < 6)) && (
                 <EditorSku
                   espaco={e}
                   descricaoConhecida={(sku) => descricoesPorSku.get(sku) ?? ""}
                   onAplicar={onAplicar}
                   autoFocus={e.slot === primeiroSlotVazio}
-                  proximoSlot={pos.espacos.find((item) => item.slot > e.slot && !item.sku)?.slot ?? null}
+                  proximoSlot={pos.espacos.find((item) => item.slot > e.slot && item.slot <= 6 && !item.sku)?.slot ?? null}
                 />
               )}
 
@@ -975,9 +975,10 @@ function EditorSku({
     requestAnimationFrame(() => {
       const proximo = proximoSlot
         ? document.querySelector<HTMLInputElement>(`[data-bipagem-slot="${proximoSlot}"]`)
-        : document.querySelector<HTMLInputElement>(`[data-bipagem-slot="${espaco.slot}"]`);
+        : null;
       proximo?.focus({ preventScroll: false });
       proximo?.select();
+      if (!proximo) toast.success("Posição completa: limite de 6 SKUs atingido.");
     });
   };
   const salvarEdicao = () => {
