@@ -106,16 +106,16 @@ function Mapa() {
 
   return (
     <AppShell title="Mapa">
-      <div className="sticky top-14 z-20 -mx-4 mb-3 border-b border-border bg-background/95 px-4 py-2 backdrop-blur">
-        <div className="flex items-center gap-2">
-          <div className="flex rounded-lg border border-border p-0.5">
+      <div className="sticky top-14 z-20 -mx-3 mb-4 rounded-b-2xl border border-t-0 border-border/70 bg-card/95 px-3 py-3 shadow-[0_4px_16px_rgba(15,35,65,0.045)] backdrop-blur-xl sm:-mx-5 sm:px-5 lg:-mx-7 lg:px-7">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-xl border border-border/80 bg-muted/70 p-1">
             <button
               onClick={() => {
                 setEdicao(false);
                 setSelecionada(null);
               }}
               className={cn(
-                "flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-semibold",
+                "flex items-center gap-1.5 rounded-lg px-3 py-2 text-[11px] font-semibold transition-all",
                 !edicao && "bg-secondary",
               )}
             >
@@ -145,7 +145,7 @@ function Mapa() {
           <Button
             variant="ghost"
             size="sm"
-            className="ml-auto"
+            className="ml-auto h-9 rounded-lg text-muted-foreground"
             disabled={!alteracoes.length}
             onClick={desfazer}
           >
@@ -155,13 +155,13 @@ function Mapa() {
 
         {edicao && <div className="mt-2"><EnderecamentoMassa /></div>}
         {estacoes.length > 1 && (
-          <div className="mt-2 flex gap-1 overflow-x-auto">
+          <div className="mt-3 flex gap-1.5 overflow-x-auto pb-0.5">
             {estacoes.map((e) => (
               <button
                 key={e}
                 onClick={() => setRackKey(racks.find((r) => r.estacao === e)?.key ?? null)}
                 className={cn(
-                  "shrink-0 rounded-full border border-border px-3 py-1 text-xs font-semibold",
+                  "shrink-0 rounded-lg border border-border/80 px-3 py-1.5 text-[11px] font-semibold transition-colors",
                   e === estacaoAtual ? "border-accent bg-accent text-accent-foreground" : "bg-card",
                 )}
               >
@@ -170,13 +170,13 @@ function Mapa() {
             ))}
           </div>
         )}
-        <div className="mt-2 flex gap-1 overflow-x-auto pb-1">
+        <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
           {racksVisiveis.map((r) => (
             <button
               key={r.key}
               onClick={() => setRackKey(r.key)}
               className={cn(
-                "min-w-11 shrink-0 rounded-md border border-border px-2 py-1.5 font-mono text-xs font-bold",
+                "min-w-12 shrink-0 rounded-lg border border-border/80 px-3 py-2 font-mono text-xs font-bold transition-all",
                 r.key === rack?.key ? "border-primary bg-primary text-primary-foreground" : "bg-card",
               )}
             >
@@ -187,7 +187,7 @@ function Mapa() {
       </div>
 
       {!posSelecionada && (
-        <div className="mb-3 flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2">
+        <div className="mb-3 flex items-center gap-2 rounded-xl border border-border/80 bg-card px-3 py-2.5 shadow-sm">
           <QrCode className="size-4 shrink-0 text-muted-foreground" />
           <input
             value={qr}
@@ -205,7 +205,7 @@ function Mapa() {
       )}
 
       {totalRua > 0 && (
-        <p className="mb-2 text-[11px] text-muted-foreground uppercase">
+        <p className="mb-2 inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-border/70 bg-card px-3 py-2 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase shadow-sm">
           {estacaoAtual || "Rua"} · {ocupadas}/{totalRua} ocupadas ·{" "}
           {Math.round((ocupadas / totalRua) * 100)}% endereçado · {livres} livres
           {cheias > 0 ? ` · ${cheias} cheias` : ""}
