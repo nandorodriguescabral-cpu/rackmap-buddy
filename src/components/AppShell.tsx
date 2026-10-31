@@ -159,6 +159,7 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
   const navigate = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const { carregando, usuario, perfil, iniciar, sair } = useAuth();
+  const admin = useAuth((s) => s.admin);
   const [modulosAbertos, setModulosAbertos] = useState(false);
 
   useEffect(() => { iniciar(); }, [iniciar]);
@@ -195,7 +196,7 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
             <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-[10px] font-bold text-primary">{iniciais(perfil?.nome || perfil?.email || "U")}</span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-semibold">{perfil?.nome || perfil?.email}</p>
-              <p className="text-[10px] text-muted-foreground">{useAuth.getState?.().admin ? "Acesso administrativo" : "Acesso operacional"}</p>
+              <p className="text-[10px] text-muted-foreground">{admin ? "Acesso administrativo" : "Acesso operacional"}</p>
             </div>
             <button onClick={() => void sair()} aria-label="Sair" title="Sair" className="grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"><LogOut className="size-4" /></button>
           </div>
@@ -253,7 +254,7 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
         <SheetContent side="bottom" className="max-h-[82dvh] rounded-t-2xl px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <SheetTitle className="mb-4 text-left text-base font-semibold">Todos os módulos</SheetTitle>
           <div className="grid grid-cols-2 gap-2 overflow-y-auto pb-2">
-            {nav.filter((n) => !n.admin || useAuth.getState?.().admin).map((n) => {
+            {nav.filter((n) => !n.admin || admin).map((n) => {
               const Icon = n.icon;
               const ativo = isAtivo(path, n.to);
               return <Link key={n.to} to={n.to} search={n.to === "/" ? { painel: "1" } : undefined} onClick={() => setModulosAbertos(false)} className={cn("flex min-h-14 items-center gap-3 rounded-xl border border-border px-3 py-2 text-xs font-medium transition-colors", ativo ? "border-primary/40 bg-primary/5 text-primary" : "bg-card hover:bg-muted")}>
