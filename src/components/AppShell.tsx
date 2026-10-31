@@ -179,7 +179,6 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
     { to: "/pesquisa", label: "Pesquisa", icon: Search },
     { to: "/mapa", label: "Mapa", icon: Map },
     { to: "/caixas-fechadas", label: "Porta-Palete", icon: PackageCheck },
-    { to: "/reposicao", label: "Reposição", icon: ClipboardList },
     { to: "/", label: "Painel", icon: LayoutDashboard },
   ] as const;
 
