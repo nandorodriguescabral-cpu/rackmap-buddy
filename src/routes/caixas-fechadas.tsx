@@ -975,7 +975,7 @@ function EditorSku({
     requestAnimationFrame(() => validadeRef.current?.focus());
   };
   const digitarSku = (texto: string) => {
-    const limpo = texto.replace(/\\D/g, "").slice(0, 30);
+    const limpo = texto.replace(/\D/g, "").slice(0, 30);
     setSku(limpo);
     if (timerBipagem.current) clearTimeout(timerBipagem.current);
     if (!espaco.sku && limpo.length >= 5) {
