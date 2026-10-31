@@ -21,6 +21,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { cn } from "@/lib/utils";
 import { liberarAudio } from "@/lib/sons";
 import { useApp } from "@/lib/store";
+import { supabase } from "@/integrations/supabase/client";
 import {
   agruparCaixas,
   aoMudarSyncCaixas,
@@ -991,6 +992,7 @@ function EditorSku({
   const [sku, setSku] = useState(espaco.sku);
   const [validade, setValidade] = useState(rotuloValidade(espaco.validade));
   const [etapaValidade, setEtapaValidade] = useState(false);
+  const [validandoSku, setValidandoSku] = useState(false);
   const [anoSeletor, setAnoSeletor] = useState(new Date().getFullYear());
   const validadeRef = useRef<HTMLInputElement>(null);
   const timerBipagem = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1025,27 +1027,54 @@ function EditorSku({
     const digitos = texto.replace(/\D/g, "").slice(0, 6);
     return digitos.length > 2 ? `${digitos.slice(0, 2)}/${digitos.slice(2)}` : digitos;
   };
-  const salvarNovo = () => {
+  const salvarNovo = async () => {
     const match = validade.match(/^(0[1-9]|1[0-2])\/(20\d{2})$/);
     if (!valor) return toast.error("Bipe ou informe o SKU.");
     if (!match) return toast.error("Validade inválida. Use MM/AAAA.");
-    const iso = `${match[2]}-${match[1]}-01`;
-    onAplicar(
-      espaco,
-      { sku: valor, descricao: descricaoConhecida(valor), validade: iso },
-      "Inclusão de SKU com validade no Porta-Palete",
-    );
-    setSku("");
-    setValidade("");
-    setEtapaValidade(false);
-    requestAnimationFrame(() => {
-      const proximo = proximoSlot
-        ? document.querySelector<HTMLInputElement>(`[data-bipagem-slot="${proximoSlot}"]`)
-        : null;
-      proximo?.focus({ preventScroll: false });
-      proximo?.select();
-      if (!proximo) toast.success("Posição completa: limite de 6 SKUs atingido.");
-    });
+    setValidandoSku(true);
+    try {
+      const { data: fonte, error: erroFonte } = await supabase
+        .from("fontes")
+        .select("ativa")
+        .eq("id", "base_geral")
+        .maybeSingle();
+      if (erroFonte) throw new Error(erroFonte.message);
+      if (!fonte?.ativa) {
+        toast.error("A Base Geral não está ativa. Importe a Base Geral antes de cadastrar SKUs.");
+        return;
+      }
+      const { data: produto, error } = await supabase
+        .from("produtos")
+        .select("sku")
+        .eq("sku", valor)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!produto) {
+        toast.error(`SKU ${valor} não existe na Base Geral. Cadastro bloqueado.`);
+        return;
+      }
+      const iso = `${match[2]}-${match[1]}-01`;
+      onAplicar(
+        espaco,
+        { sku: valor, descricao: descricaoConhecida(valor), validade: iso },
+        "Inclusão de SKU com validade no Porta-Palete",
+      );
+      setSku("");
+      setValidade("");
+      setEtapaValidade(false);
+      requestAnimationFrame(() => {
+        const proximo = proximoSlot
+          ? document.querySelector<HTMLInputElement>(`[data-bipagem-slot="${proximoSlot}"]`)
+          : null;
+        proximo?.focus({ preventScroll: false });
+        proximo?.select();
+        if (!proximo) toast.success("Posição completa: limite de 6 SKUs atingido.");
+      });
+    } catch (erro) {
+      toast.error(erro instanceof Error ? `Não foi possível validar o SKU: ${erro.message}` : "Falha ao validar o SKU na Base Geral.");
+    } finally {
+      setValidandoSku(false);
+    }
   };
   const salvarEdicao = () => {
     const descricao = valor ? descricaoConhecida(valor) : "";
@@ -1106,7 +1135,7 @@ function EditorSku({
               onKeyDown={(evento) => {
                 if (evento.key === "Enter") {
                   evento.preventDefault();
-                  salvarNovo();
+                  void salvarNovo();
                 }
               }}
               className="mt-4 h-12 text-center font-mono text-lg font-semibold"
@@ -1147,7 +1176,8 @@ function EditorSku({
                 ))}
               </div>
             </div>
-            <Button className="mt-4 h-11 w-full" onClick={salvarNovo}>
+            <Button className="mt-4 h-11 w-full" onClick={() => void salvarNovo()} disabled={validandoSku}>
+              {validandoSku ? "Validando SKU..." : "Confirmar validade"}
               Confirmar validade
             </Button>
           </section>
