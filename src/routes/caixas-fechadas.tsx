@@ -851,7 +851,7 @@ function CelulaCaixa({
     const estado = estadoValidade(e.validade);
     const peso = { vencido: 3, critico: 2, atencao: 1, ok: 0 } as Record<string, number>;
     if (!estado) return acc;
-    return !acc || peso[estado] > (peso[acc] ?? 0) ? estado : acc;
+    return !acc || (peso[estado] ?? 0) > (peso[acc] ?? 0) ? estado : acc;
   }, null);
   const principal = ocupados[0];
 
@@ -1157,8 +1157,8 @@ function EditorSku({
 
   const salvarNovo = async () => {
     const match = validade.match(/^(0[1-9]|1[0-2])\/(20\d{2})$/);
-    if (!valor) return toast.error("Bipe ou informe o SKU.");
-    if (!match) return toast.error("Validade inválida. Use MM/AAAA.");
+    if (!valor) { toast.error("Bipe ou informe o SKU."); return; }
+    if (!match) { toast.error("Validade inválida. Use MM/AAAA."); return; }
     setValidandoSku(true);
     try {
       const skuConfirmado = await validarSkuNaBase(valor);

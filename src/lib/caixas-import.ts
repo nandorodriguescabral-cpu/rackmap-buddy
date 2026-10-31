@@ -73,7 +73,7 @@ export const lerModeloOperacional = async (): Promise<ModeloOperacional | null> 
       if (error) throw new Error(error.message);
       if (!data) throw new Error("O modelo do Porta-Palete não foi encontrado no armazenamento.");
       const resumo = (fonte.resumo ?? {}) as Record<string, unknown>;
-      const cols = resumo.cols as ColunasCaixas | undefined;
+      const cols = resumo["cols"] as ColunasCaixas | undefined;
       if (!cols) throw new Error("Os metadados do modelo do Porta-Palete estão incompletos.");
       const modelo: ModeloOperacional = {
         nomeArquivo: fonte.nome_arquivo,
@@ -125,7 +125,7 @@ export async function removerRackDoModeloOperacional(rack: string): Promise<numb
   if (!ws) throw new Error("A aba de endereçamento não foi encontrada na planilha-modelo.");
 
   const resumo = (fonte.resumo ?? {}) as Record<string, unknown>;
-  const cols = resumo.cols as ColunasCaixas | undefined;
+  const cols = resumo["cols"] as ColunasCaixas | undefined;
   if (!cols || typeof cols.endereco !== "number" || cols.endereco < 0)
     throw new Error("A coluna de endereço da planilha-modelo não está identificada.");
 
@@ -179,7 +179,7 @@ export async function removerRackDoModeloOperacional(rack: string): Promise<numb
   const novoResumo = {
     ...resumo,
     cols,
-    registros: Number(resumo.registros ?? 0),
+    registros: Number(resumo["registros"] ?? 0),
   };
   const { error: erroAtualizarFonte } = await supabase
     .from("fontes")

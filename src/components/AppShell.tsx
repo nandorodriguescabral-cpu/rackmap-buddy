@@ -49,7 +49,7 @@ function Navegacao({ aoNavegar }: { aoNavegar?: () => void }) {
           <Link
             key={n.to}
             to={n.to}
-            search={n.to === "/" ? { painel: "1" } : undefined}
+            {...(n.to === "/" ? { search: { painel: "1" } } : {})}
             onClick={aoNavegar}
             className={cn(
               "group flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition-[background,color,transform] duration-150",
@@ -231,7 +231,7 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
           {mobileNav.slice(0, 2).map((item) => {
             const Icon = item.icon;
             const ativo = isAtivo(path, item.to);
-            return <Link key={item.to} to={item.to} search={item.to === "/" ? { painel: "1" } : undefined} className={cn("flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-medium transition-colors", ativo ? "text-primary" : "text-muted-foreground hover:text-foreground")}>
+            return <Link key={item.to} to={item.to} {...(item.to === "/" ? { search: { painel: "1" } } : {})} className={cn("flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-medium transition-colors", ativo ? "text-primary" : "text-muted-foreground hover:text-foreground")}>
               <span className={cn("grid size-8 place-items-center rounded-xl transition-colors", ativo && "bg-primary/10")}><Icon className="size-[19px]" /></span>
               <span>{item.label}</span>
             </Link>;
@@ -243,7 +243,7 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
           {mobileNav.slice(2).map((item) => {
             const Icon = item.icon;
             const ativo = isAtivo(path, item.to);
-            return <Link key={item.to} to={item.to} search={item.to === "/" ? { painel: "1" } : undefined} className={cn("flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-medium transition-colors", ativo ? "text-primary" : "text-muted-foreground hover:text-foreground")}>
+            return <Link key={item.to} to={item.to} {...(item.to === "/" ? { search: { painel: "1" } } : {})} className={cn("flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-medium transition-colors", ativo ? "text-primary" : "text-muted-foreground hover:text-foreground")}>
               <span className={cn("grid size-8 place-items-center rounded-xl transition-colors", ativo && "bg-primary/10")}><Icon className="size-[19px]" /></span>
               <span>{item.label}</span>
             </Link>;
@@ -258,7 +258,7 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
             {nav.filter((n) => !n.admin || admin).map((n) => {
               const Icon = n.icon;
               const ativo = isAtivo(path, n.to);
-              return <Link key={n.to} to={n.to} search={n.to === "/" ? { painel: "1" } : undefined} onClick={() => setModulosAbertos(false)} className={cn("flex min-h-14 items-center gap-3 rounded-xl border border-border px-3 py-2 text-xs font-medium transition-colors", ativo ? "border-primary/40 bg-primary/5 text-primary" : "bg-card hover:bg-muted")}>
+              return <Link key={n.to} to={n.to} {...(n.to === "/" ? { search: { painel: "1" } } : {})} onClick={() => setModulosAbertos(false)} className={cn("flex min-h-14 items-center gap-3 rounded-xl border border-border px-3 py-2 text-xs font-medium transition-colors", ativo ? "border-primary/40 bg-primary/5 text-primary" : "bg-card hover:bg-muted")}>
                 <Icon className="size-[18px] shrink-0" /><span>{n.label}</span>
               </Link>;
             })}
