@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import {
   Map, Search, History, LayoutDashboard, Upload, Users, Boxes, Menu, LogOut,
   ChevronDown, Loader2, Clock, Download, Settings, HelpCircle, Grid3X3,
-  PackageCheck, PanelsTopLeft, ArrowLeftRight, UserCog, Sun, Moon, MoreHorizontal,
+  PackageCheck, PanelsTopLeft, ArrowLeftRight, UserCog, Sun, Moon, MoreHorizontal, ClipboardList,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
@@ -22,6 +22,7 @@ const nav = [
   { to: "/pesquisa", label: "Pesquisa", icon: Search, admin: false },
   { to: "/layout-interno", label: "Layout Interno", icon: Grid3X3, admin: false },
   { to: "/caixas-fechadas", label: "Porta-Palete", icon: PackageCheck, admin: false },
+  { to: "/reposicao", label: "Reposição", icon: ClipboardList, admin: false },
   { to: "/movimentacao", label: "Movimentação", icon: ArrowLeftRight, admin: false },
   { to: "/importacoes", label: "Importações", icon: Upload, admin: false },
   { to: "/historico", label: "Histórico", icon: History, admin: false },
@@ -178,6 +179,7 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
     { to: "/pesquisa", label: "Pesquisa", icon: Search },
     { to: "/mapa", label: "Mapa", icon: Map },
     { to: "/caixas-fechadas", label: "Porta-Palete", icon: PackageCheck },
+    { to: "/reposicao", label: "Reposição", icon: ClipboardList },
     { to: "/", label: "Painel", icon: LayoutDashboard },
   ] as const;
 
