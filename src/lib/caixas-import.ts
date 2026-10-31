@@ -139,8 +139,10 @@ export async function removerRackDoModeloOperacional(rack: string): Promise<numb
     const rackDaLinha = partesEndereco(endereco).rack.trim();
     if (rackDaLinha.toLowerCase() !== rackExato.toLowerCase()) continue;
 
-    // Mantém a linha física no XLSX para não alterar sheet_row dos outros racks.
-    for (let coluna = range.s.c; coluna <= range.e.c; coluna++) {
+    // Preserva endereço e estrutura; limpa apenas os dados do produto.
+    const colunasParaLimpar = [cols.codigo, cols.descricao, cols.validade, cols.resp]
+      .filter((coluna) => Number.isInteger(coluna) && coluna >= 0);
+    for (const coluna of colunasParaLimpar) {
       const chaveCelula = XLSX.utils.encode_cell({ r: linha, c: coluna });
       const celula = ws[chaveCelula];
       if (!celula) continue;
@@ -148,6 +150,16 @@ export async function removerRackDoModeloOperacional(rack: string): Promise<numb
       celula.t = "s";
       delete celula.f;
       delete celula.w;
+    }
+    if (cols.status >= 0) {
+      const chaveStatus = XLSX.utils.encode_cell({ r: linha, c: cols.status });
+      const celulaStatus = ws[chaveStatus];
+      if (celulaStatus) {
+        celulaStatus.v = "Disponivel";
+        celulaStatus.t = "s";
+        delete celulaStatus.f;
+        delete celulaStatus.w;
+      }
     }
     removidas++;
   }
@@ -168,7 +180,7 @@ export async function removerRackDoModeloOperacional(rack: string): Promise<numb
   const novoResumo = {
     ...resumo,
     cols,
-    registros: Math.max(0, Number(resumo.registros ?? removidas) - removidas),
+    registros: Number(resumo.registros ?? 0),
   };
   const { error: erroAtualizarFonte } = await supabase
     .from("fontes")
@@ -180,7 +192,7 @@ export async function removerRackDoModeloOperacional(rack: string): Promise<numb
     .eq("id", "porta_palete");
   if (erroAtualizarFonte) {
     await supabase.storage.from(BUCKET_MODELOS).remove([novoCaminho]);
-    throw new Error(`Rack removido do sistema, mas não consegui atualizar a planilha-modelo: ${erroAtualizarFonte.message}`);
+    throw new Error(`Produtos limpos no sistema, mas não consegui atualizar a planilha-modelo: ${erroAtualizarFonte.message}`);
   }
 
   await guardarModeloOperacional({
