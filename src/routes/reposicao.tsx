@@ -1,12 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Barcode, CheckCircle2, Loader2, PackageCheck, RefreshCw, ScanLine } from "lucide-react";
+import { Barcode, Loader2, PackageCheck, RefreshCw, ScanLine } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { COLABORADORES } from "@/lib/colaboradores";
+import { extrairSku, skusDaPosicao } from "@/lib/sku";
+import { liberarAudio, somSucesso } from "@/lib/sons";
 import {
   carregarCaixas,
   enviarPendentesCaixas,
@@ -30,8 +32,6 @@ export const Route = createFileRoute("/reposicao")({
   component: Reposicao,
 });
 
-const normalizarSku = (valor: string) => valor.replace(/\\D/g, "");
-
 function Reposicao() {
   const [espacos, setEspacos] = useState<EspacoCaixa[]>([]);
   const [carregando, setCarregando] = useState(true);
@@ -42,6 +42,7 @@ function Reposicao() {
   const [gravando, setGravando] = useState<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const filaRef = useRef<Promise<unknown>>(Promise.resolve());
+  const timerLeitura = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const atualizar = useCallback(async (silencioso = false) => {
     if (!silencioso) setSincronizando(true);
@@ -63,6 +64,7 @@ function Reposicao() {
     window.addEventListener("focus", aoVoltar);
     document.addEventListener("visibilitychange", aoVoltar);
     return () => {
+      if (timerLeitura.current) clearTimeout(timerLeitura.current);
       window.removeEventListener("focus", aoVoltar);
       document.removeEventListener("visibilitychange", aoVoltar);
       void enviarPendentesCaixas().catch(() => {});
@@ -72,7 +74,7 @@ function Reposicao() {
   const correspondencias = useMemo(() => {
     if (!skuAtivo) return [];
     return espacos
-      .filter((e) => normalizarSku(e.sku) === skuAtivo)
+      .filter((e) => skusDaPosicao(e.sku).includes(skuAtivo))
       .sort((a, b) => {
         const retiradoA = estaRetirada(a.status);
         const retiradoB = estaRetirada(b.status);
@@ -86,20 +88,22 @@ function Reposicao() {
   }, [espacos, skuAtivo]);
 
   const bipar = (valor = codigo) => {
-    const sku = normalizarSku(valor.trim());
+    if (timerLeitura.current) clearTimeout(timerLeitura.current);
+    const sku = extrairSku(valor);
     setCodigo("");
     if (!sku) {
       inputRef.current?.focus();
       return;
     }
-    const encontrados = espacos.filter((e) => normalizarSku(e.sku) === sku);
+    const encontrados = espacos.filter((e) => skusDaPosicao(e.sku).includes(sku));
     if (!encontrados.length) {
-      // SKU sem caixa cadastrada no Porta-Palete: ignora a leitura e segue a bipagem.
+      // Sem caixa no Porta-Palete: ignora silenciosamente, conforme o fluxo combinado.
       setSkuAtivo("");
       inputRef.current?.focus();
       return;
     }
     setSkuAtivo(sku);
+    somSucesso();
     inputRef.current?.focus();
   };
 
@@ -154,9 +158,26 @@ function Reposicao() {
                 <Input
                   ref={inputRef}
                   value={codigo}
-                  onChange={(ev) => setCodigo(ev.target.value)}
-                  placeholder="Bipe ou digite o código SKU"
-                  inputMode="numeric"
+                  onPointerDown={liberarAudio}
+                  onFocus={liberarAudio}
+                  onChange={(ev) => {
+                    const valor = ev.target.value;
+                    setCodigo(valor);
+                    if (timerLeitura.current) clearTimeout(timerLeitura.current);
+                    // Leitores Bluetooth/USB normalmente enviam a sequência rapidamente.
+                    // O Enter continua sendo aceito como confirmação imediata.
+                    if (valor.replace(/\\D/g, "").length >= 8) {
+                      timerLeitura.current = setTimeout(() => bipar(valor), 220);
+                    }
+                  }}
+                  onKeyDown={(ev) => {
+                    if (ev.key === "Enter") {
+                      ev.preventDefault();
+                      bipar();
+                    }
+                  }}
+                  placeholder="Bipe o código de barras"
+                  inputMode="none"
                   autoComplete="off"
                   className="h-11 pl-9 font-mono"
                   aria-label="Código do produto"
@@ -172,7 +193,7 @@ function Reposicao() {
               </select>
             </label>
           </div>
-          <p className="mt-2 text-[11px] text-muted-foreground">Códigos sem caixa cadastrada são ignorados automaticamente. A leitura seguinte já pode ser feita em seguida.</p>
+          <p className="mt-2 text-[11px] text-muted-foreground">Use leitor USB/Bluetooth ou digite o código e confirme. Códigos sem caixa cadastrada são ignorados automaticamente.</p>
         </section>
 
         {skuAtivo ? (
