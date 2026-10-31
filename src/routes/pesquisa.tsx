@@ -661,7 +661,7 @@ function Pesquisa() {
                                 Sugestão de retirada · FEFO
                               </p>
                               <p className="mt-0.5 text-xs font-bold text-foreground">
-                                {sugestaoFefo.endereco} · espaço {sugestaoFefo.slot}
+                                RACK {String(sugestaoFefo.rack).replace(/^RACK\\s*/i, "").padStart(1, "0")} - LINHA {sugestaoFefo.linha} - COLUNA {String(sugestaoFefo.coluna).toUpperCase()}
                               </p>
                               <p className="text-[11px] text-muted-foreground">
                                 Validade mais próxima: {rotuloValidade(sugestaoFefo.validade)}
