@@ -96,6 +96,103 @@ export const lerModeloOperacional = async (): Promise<ModeloOperacional | null> 
 
 const guardarModeloOperacional = (m: ModeloOperacional) => idbSet(K_MODELO, m);
 
+/**
+ * Retira do arquivo-modelo somente as linhas cujo endereço pertence exatamente
+ * ao rack informado. As linhas são esvaziadas, não deslocadas, para preservar
+ * os números de linha usados pelos registros restantes na exportação.
+ */
+export async function removerRackDoModeloOperacional(rack: string): Promise<number> {
+  const rackExato = rack.trim();
+  if (!rackExato) throw new Error("Rack inválido para atualizar a planilha-modelo.");
+
+  const { data: fonte, error: erroFonte } = await supabase
+    .from("fontes")
+    .select("ativa, nome_arquivo, storage_path, sheet_name, resumo, importado_em")
+    .eq("id", "porta_palete")
+    .maybeSingle();
+  if (erroFonte) throw new Error(erroFonte.message);
+  if (!fonte?.ativa || !fonte.storage_path) return 0;
+
+  const { data: arquivo, error: erroDownload } = await supabase.storage
+    .from(BUCKET_MODELOS)
+    .download(fonte.storage_path);
+  if (erroDownload) throw new Error(`Falha ao abrir a planilha-modelo: ${erroDownload.message}`);
+  if (!arquivo) throw new Error("A planilha-modelo do Porta-Palete não foi encontrada.");
+
+  const bufferOriginal = await arquivo.arrayBuffer();
+  const wb = XLSX.read(bufferOriginal, { type: "array", cellDates: true });
+  const nomeAba = fonte.sheet_name;
+  const ws = wb.Sheets[nomeAba];
+  if (!ws) throw new Error("A aba de endereçamento não foi encontrada na planilha-modelo.");
+
+  const resumo = (fonte.resumo ?? {}) as Record<string, unknown>;
+  const cols = resumo.cols as ColunasCaixas | undefined;
+  if (!cols || typeof cols.endereco !== "number" || cols.endereco < 0)
+    throw new Error("A coluna de endereço da planilha-modelo não está identificada.");
+
+  const range = XLSX.utils.decode_range(ws["!ref"] ?? "A1");
+  let removidas = 0;
+  for (let linha = range.s.r; linha <= range.e.r; linha++) {
+    const celulaEndereco = ws[XLSX.utils.encode_cell({ r: linha, c: cols.endereco })];
+    const endereco = String(celulaEndereco?.v ?? "").trim();
+    if (!endereco) continue;
+    const rackDaLinha = partesEndereco(endereco).rack.trim();
+    if (rackDaLinha.toLowerCase() !== rackExato.toLowerCase()) continue;
+
+    // Mantém a linha física no XLSX para não alterar sheet_row dos outros racks.
+    for (let coluna = range.s.c; coluna <= range.e.c; coluna++) {
+      const chaveCelula = XLSX.utils.encode_cell({ r: linha, c: coluna });
+      const celula = ws[chaveCelula];
+      if (!celula) continue;
+      celula.v = "";
+      celula.t = "s";
+      delete celula.f;
+      delete celula.w;
+    }
+    removidas++;
+  }
+
+  if (!removidas) return 0;
+
+  const novoBuffer = XLSX.write(wb, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
+  const agora = new Date().toISOString();
+  const novoCaminho = `original/porta-palete/modelo-${Date.now()}.xlsx`;
+  const { error: erroUpload } = await supabase.storage
+    .from(BUCKET_MODELOS)
+    .upload(novoCaminho, novoBuffer, {
+      contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      upsert: true,
+    });
+  if (erroUpload) throw new Error(`Falha ao atualizar a planilha-modelo: ${erroUpload.message}`);
+
+  const novoResumo = {
+    ...resumo,
+    cols,
+    registros: Math.max(0, Number(resumo.registros ?? removidas) - removidas),
+  };
+  const { error: erroAtualizarFonte } = await supabase
+    .from("fontes")
+    .update({
+      storage_path: novoCaminho,
+      resumo: novoResumo as never,
+      importado_em: agora,
+    })
+    .eq("id", "porta_palete");
+  if (erroAtualizarFonte) {
+    await supabase.storage.from(BUCKET_MODELOS).remove([novoCaminho]);
+    throw new Error(`Rack removido do sistema, mas não consegui atualizar a planilha-modelo: ${erroAtualizarFonte.message}`);
+  }
+
+  await guardarModeloOperacional({
+    nomeArquivo: fonte.nome_arquivo,
+    aba: nomeAba,
+    cols,
+    buffer: novoBuffer,
+    importadoEm: agora,
+  });
+  return removidas;
+}
+
 export type ResumoBancoCaixas = {
   registros: number;
   ultimaImportacao: string | null;
