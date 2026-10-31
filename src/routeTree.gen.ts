@@ -388,6 +388,7 @@ const rootRouteChildren: RootRouteChildren = {
   MovimentacaoRoute: MovimentacaoRoute,
   PerfilRoute: PerfilRoute,
   PesquisaRoute: PesquisaRoute,
+  ReposicaoRoute: ReposicaoRoute,
   UsuariosRoute: UsuariosRoute,
   ApiPublicSgiSyncRoute: ApiPublicSgiSyncRoute,
 }
