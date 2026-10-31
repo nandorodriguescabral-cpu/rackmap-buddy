@@ -97,9 +97,8 @@ export const lerModeloOperacional = async (): Promise<ModeloOperacional | null> 
 const guardarModeloOperacional = (m: ModeloOperacional) => idbSet(K_MODELO, m);
 
 /**
- * Retira do arquivo-modelo somente as linhas cujo endereço pertence exatamente
- * ao rack informado. As linhas são esvaziadas, não deslocadas, para preservar
- * os números de linha usados pelos registros restantes na exportação.
+ * Limpa somente os dados dos produtos de um rack exato no arquivo-modelo,
+ * preservando endereços e linhas para manter os demais racks intactos.
  */
 export async function removerRackDoModeloOperacional(rack: string): Promise<number> {
   const rackExato = rack.trim();
