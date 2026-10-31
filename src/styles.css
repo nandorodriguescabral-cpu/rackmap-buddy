@@ -259,29 +259,29 @@ button:not(:disabled):active,
 }
 
 
-/* Entrada com presença visual para o editor de posição */
+/* Entrada com presença visual e centralização estável do editor */
 @keyframes vd-position-dialog-enter {
   0% {
     opacity: 0;
-    translate: 0 54px;
+    translate: -50% calc(-50% + 54px);
     scale: .88;
     filter: blur(3px);
     box-shadow: 0 8px 24px rgba(15, 35, 65, 0);
   }
   62% {
     opacity: 1;
-    translate: 0 -5px;
+    translate: -50% calc(-50% - 5px);
     scale: 1.025;
     filter: blur(0);
     box-shadow: 0 28px 80px rgba(15, 35, 65, .24);
   }
   82% {
-    translate: 0 2px;
+    translate: -50% calc(-50% + 2px);
     scale: .995;
   }
   100% {
     opacity: 1;
-    translate: 0 0;
+    translate: -50% -50%;
     scale: 1;
     filter: blur(0);
     box-shadow: 0 22px 64px rgba(15, 35, 65, .18);
@@ -291,13 +291,13 @@ button:not(:disabled):active,
 @keyframes vd-position-dialog-exit {
   from {
     opacity: 1;
-    translate: 0 0;
+    translate: -50% -50%;
     scale: 1;
     filter: blur(0);
   }
   to {
     opacity: 0;
-    translate: 0 28px;
+    translate: -50% calc(-50% + 28px);
     scale: .94;
     filter: blur(2px);
   }
@@ -306,6 +306,17 @@ button:not(:disabled):active,
 @keyframes vd-editor-content-enter {
   from { opacity: 0; translate: 0 15px; }
   to { opacity: 1; translate: 0 0; }
+}
+
+.rack-position-dialog {
+  left: 50% !important;
+  right: auto !important;
+  top: 50% !important;
+  width: calc(100vw - 24px) !important;
+  max-width: 42rem !important;
+  max-height: calc(100dvh - 24px) !important;
+  box-sizing: border-box !important;
+  transform: none !important;
 }
 
 .rack-position-dialog[data-state="open"] {
