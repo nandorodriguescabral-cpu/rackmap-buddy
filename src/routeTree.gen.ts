@@ -129,8 +129,6 @@ export interface FileRoutesByFullPath {
   '/perfil': typeof PerfilRoute
   '/pesquisa': typeof PesquisaRoute
   '/reposicao': typeof ReposicaoRoute
-  '/reposicao': typeof ReposicaoRoute
-  '/reposicao': typeof ReposicaoRoute
   '/usuarios': typeof UsuariosRoute
   '/api/public/sgi-sync': typeof ApiPublicSgiSyncRoute
 }
@@ -149,6 +147,7 @@ export interface FileRoutesByTo {
   '/movimentacao': typeof MovimentacaoRoute
   '/perfil': typeof PerfilRoute
   '/pesquisa': typeof PesquisaRoute
+  '/reposicao': typeof ReposicaoRoute
   '/usuarios': typeof UsuariosRoute
   '/api/public/sgi-sync': typeof ApiPublicSgiSyncRoute
 }
@@ -168,6 +167,7 @@ export interface FileRoutesById {
   '/movimentacao': typeof MovimentacaoRoute
   '/perfil': typeof PerfilRoute
   '/pesquisa': typeof PesquisaRoute
+  '/reposicao': typeof ReposicaoRoute
   '/usuarios': typeof UsuariosRoute
   '/api/public/sgi-sync': typeof ApiPublicSgiSyncRoute
 }
@@ -188,6 +188,7 @@ export interface FileRouteTypes {
     | '/movimentacao'
     | '/perfil'
     | '/pesquisa'
+    | '/reposicao'
     | '/usuarios'
     | '/api/public/sgi-sync'
   fileRoutesByTo: FileRoutesByTo
