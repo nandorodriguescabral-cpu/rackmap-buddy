@@ -167,7 +167,7 @@ function Reposicao() {
                     if (timerLeitura.current) clearTimeout(timerLeitura.current);
                     // Leitores Bluetooth/USB normalmente enviam a sequência rapidamente.
                     // O Enter continua sendo aceito como confirmação imediata.
-                    if (valor.replace(/\\D/g, "").length >= 8) {
+                    if (valor.replace(/\D/g, "").length >= 8) {
                       timerLeitura.current = setTimeout(() => bipar(valor), 220);
                     }
                   }}
@@ -178,7 +178,7 @@ function Reposicao() {
                     }
                   }}
                   placeholder="Bipe o código de barras"
-                  inputMode="none"
+                  inputMode="numeric"
                   autoComplete="off"
                   className="h-11 pl-9 font-mono"
                   aria-label="Código do produto"
