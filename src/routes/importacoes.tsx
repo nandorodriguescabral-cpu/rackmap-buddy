@@ -121,7 +121,8 @@ function Importacoes() {
       );
       setPreviaCaixas(null);
       setBancoCaixas(await resumoBancoCaixas());
-      toast.success(`${total.toLocaleString("pt-BR")} registros importados`);
+      await recarregarFontes();
+      toast.success(`${total.toLocaleString("pt-BR")} registros importados e modelo salvo na nuvem`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Falha ao importar o banco de caixas");
     } finally {
