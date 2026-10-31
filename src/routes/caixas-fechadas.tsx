@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { liberarAudio } from "@/lib/sons";
 import { useApp } from "@/lib/store";
@@ -472,26 +473,47 @@ function CaixasFechadas() {
         </>
       )}
 
-      {posSel && (
-        <PainelPosicaoCaixa
-          key={posSel.endereco}
-          pos={posSel}
-          edicao={edicao}
-          nomes={nomesResponsaveis}
-          descricoesPorSku={descricoesPorSku}
-          statusDisponivel={statusDisponivel}
-          statusRetirado={statusRetirado}
-
-          statusEspacos={statusEspacos}
-          slotAberto={slotAberto}
-          onStatusEspaco={alterarStatusEspaco}
-          onAplicar={aplicar}
-          onFechar={() => {
+      <Dialog
+        open={Boolean(posSel)}
+        onOpenChange={(aberta) => {
+          if (!aberta) {
             setAberta(null);
             setSlotAberto(null);
-          }}
-        />
-      )}
+          }
+        }}
+      >
+        {posSel && (
+          <DialogContent
+            className="max-h-[92dvh] w-[calc(100%-1rem)] max-w-2xl overflow-y-auto rounded-lg p-4 sm:p-6"
+            onOpenAutoFocus={(evento) => evento.preventDefault()}
+          >
+            <DialogHeader className="pr-8 text-left">
+              <DialogDescription className="font-semibold uppercase">
+                Rack {posSel.rack} · Linha {posSel.linha} · Coluna {posSel.coluna}
+              </DialogDescription>
+              <DialogTitle className="text-2xl">Posição {posSel.endereco}</DialogTitle>
+            </DialogHeader>
+            <PainelPosicaoCaixa
+              key={posSel.endereco}
+              pos={posSel}
+              edicao={edicao}
+              nomes={nomesResponsaveis}
+              descricoesPorSku={descricoesPorSku}
+              statusDisponivel={statusDisponivel}
+              statusRetirado={statusRetirado}
+              statusEspacos={statusEspacos}
+              slotAberto={slotAberto}
+              onStatusEspaco={alterarStatusEspaco}
+              onAplicar={aplicar}
+              onFechar={() => {
+                setAberta(null);
+                setSlotAberto(null);
+              }}
+            />
+          </DialogContent>
+        )}
+      </Dialog>
+
     </AppShell>
   );
 }
@@ -598,19 +620,22 @@ function RackCaixas({
   return (
     <section className="rounded-xl border border-border bg-card">
       <header className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
-        <h2 className="truncate text-sm font-semibold tracking-wide uppercase">Rack {bloco.rack}</h2>
-        <span className="text-[11px] text-muted-foreground">
-          {ocupadas}/{bloco.posicoes.length} posições com produto
-        </span>
+        <div className="min-w-0">
+          <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase">Porta-Palete</p>
+          <h2 className="text-2xl leading-none font-black tracking-tight uppercase">RACK {String(bloco.rack).padStart(2, "0")}</h2>
+          <p className="mt-1 font-mono text-[11px] font-semibold text-muted-foreground">
+            {ocupadas}/{bloco.posicoes.length} posições com produto
+          </p>
+        </div>
       </header>
-      <div className="overflow-x-auto p-2">
+      <div className="max-h-[68vh] overflow-auto overscroll-contain p-2 [scrollbar-gutter:stable] sm:max-h-[72vh] lg:max-h-[78vh]">
         <div
-          className="grid min-w-fit gap-2"
-          style={{ gridTemplateColumns: `3.5rem repeat(${bloco.colunas.length}, minmax(8.5rem,1fr))` }}
+          className="grid w-max gap-1.5"
+          style={{ gridTemplateColumns: `3.5rem repeat(${bloco.colunas.length}, 9rem)` }}
         >
-          <span />
+          <span className="sticky top-0 left-0 z-20 h-10 rounded-md bg-card" />
           {bloco.colunas.map((c) => (
-            <span key={c} className="pb-1 text-center text-[11px] font-semibold text-muted-foreground">
+            <span key={c} className="sticky top-0 z-10 grid h-10 place-content-center rounded-md bg-secondary text-base leading-none font-bold text-foreground uppercase shadow-sm">
               {c}
             </span>
           ))}
@@ -648,13 +673,13 @@ function LinhaCaixas({
 }) {
   return (
     <>
-      <span className="grid place-content-center rounded-md bg-secondary px-1 text-center text-[11px] leading-tight font-bold text-muted-foreground">
-        <span className="block">Linha</span>
-        <span className="block text-base">{linha}</span>
+      <span className="sticky left-0 z-10 grid h-28 place-content-center rounded-md bg-secondary px-1 text-center leading-none shadow-sm">
+        <span className="block text-[10px] font-semibold text-muted-foreground uppercase">Linha</span>
+        <span className="block text-xl font-bold">{String(linha).padStart(2, "0")}</span>
       </span>
       {colunas.map((c) => {
         const pos = posicoes.find((p) => p.coluna === c);
-        if (!pos) return <div key={c} className="rounded-md border border-dashed border-border/50" />;
+        if (!pos) return <div key={c} className="h-28 rounded-md border border-dashed border-border/50" />;
         return (
           <CelulaCaixa
             key={c}
@@ -701,7 +726,7 @@ function CelulaCaixa({
       type="button"
       onClick={() => onSelecionar(pos.endereco)}
       className={cn(
-        "flex min-h-24 w-full flex-col rounded-md border p-2 text-left",
+        "flex h-28 w-full flex-col rounded-md border p-2 text-left",
         ocupados.length ? CORES[pior ?? "ok"] : "border-dashed border-border bg-card",
         selecionada && "border-primary ring-2 ring-primary",
       )}
@@ -757,20 +782,10 @@ function PainelPosicaoCaixa({
   const [responsavel, setResponsavel] = useState("");
 
   return (
-    <div className="sticky bottom-0 z-30 -mx-4 mt-4 border-t border-border bg-card px-4 pt-3 pb-4 shadow-[0_-6px_20px_-12px_rgba(0,0,0,0.3)]">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold">
-            {pos.endereco} — Rack {pos.rack} • Linha {pos.linha} • Coluna {pos.coluna}
-          </p>
-          <p className="text-[11px] text-muted-foreground">
-            {ocupados}/{pos.espacos.length} caixas nesta posição
-          </p>
-        </div>
-        <Button variant="ghost" size="icon" onClick={onFechar} aria-label="Fechar posição">
-          <X className="size-4" />
-        </Button>
-      </div>
+    <div className="space-y-3">
+      <p className="text-xs text-muted-foreground">
+        {ocupados}/6 SKUs cadastrados nesta posição
+      </p>
 
       {edicao && (
         <div className="mt-2">
