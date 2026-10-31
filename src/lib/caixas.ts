@@ -144,7 +144,7 @@ const normalizarMudancaCaixa = (mudanca: MudancaCaixa): MudancaCaixa => ({
 });
 type Fila = Record<number, MudancaCaixa>;
 
-let enviando = false;
+let envioEmCurso: Promise<EspacoCaixa[]> | null = null;
 let ligado = false;
 
 const lerFila = async (): Promise<Fila> => ((await idbGet(K_FILA)) as Fila | undefined) ?? {};
@@ -159,8 +159,7 @@ export async function substituirCacheCaixas(espacos: EspacoCaixa[]) {
  * Envia as alterações pendentes para a base interna (tabela do sistema).
  * Cada registro recebe apenas os campos alterados — nada de planilha.
  */
-export async function enviarPendentesCaixas(): Promise<EspacoCaixa[]> {
-  if (enviando) return [];
+async function processarFilaCaixas(): Promise<EspacoCaixa[]> {
   const fila = await lerFila();
   const linhas = Object.keys(fila).map(Number);
   if (!linhas.length) {
@@ -171,7 +170,7 @@ export async function enviarPendentesCaixas(): Promise<EspacoCaixa[]> {
     definirSync("pendente");
     return [];
   }
-  enviando = true;
+
   definirSync("sincronizando");
   const confirmados: EspacoCaixa[] = [];
   try {
@@ -185,7 +184,10 @@ export async function enviarPendentesCaixas(): Promise<EspacoCaixa[]> {
         .select("*")
         .maybeSingle();
       if (error) throw new Error(error.message);
-      if (data) confirmados.push(daLinha(data as Record<string, unknown>));
+      // UPDATE sem retorno normalmente indica linha inexistente ou bloqueio de RLS.
+      // Nunca descarte a fila: a alteração ainda não foi confirmada no banco.
+      if (!data) throw new Error(`Não foi possível confirmar a gravação do espaço da linha ${row}. Verifique o acesso e se a linha ainda existe na base.`);
+      confirmados.push(daLinha(data as Record<string, unknown>));
       const atual = await lerFila();
       if (JSON.stringify(atual[row]) === JSON.stringify(mudancaOriginal)) delete atual[row];
       await idbSet(K_FILA, atual);
@@ -195,8 +197,22 @@ export async function enviarPendentesCaixas(): Promise<EspacoCaixa[]> {
   } catch (e) {
     definirSync("pendente");
     throw e;
+  }
+}
+
+/** Envio único por vez; chamadas concorrentes aguardam e drenam a fila restante. */
+export async function enviarPendentesCaixas(): Promise<EspacoCaixa[]> {
+  if (envioEmCurso) {
+    await envioEmCurso;
+    if (Object.keys(await lerFila()).length) return enviarPendentesCaixas();
+    return [];
+  }
+  const envio = processarFilaCaixas();
+  envioEmCurso = envio;
+  try {
+    return await envio;
   } finally {
-    enviando = false;
+    if (envioEmCurso === envio) envioEmCurso = null;
   }
 }
 
