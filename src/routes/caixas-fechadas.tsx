@@ -11,6 +11,7 @@ import {
   Pencil,
   RefreshCw,
   Search,
+  Trash2,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -901,6 +902,27 @@ function PainelPosicaoCaixa({
                     }}
                   >
                     {retirado ? "Repor" : "Retirar"}
+                  </Button>
+                )}
+                {e.sku && edicao && (
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="size-8 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    aria-label={`Excluir caixa do espaço ${e.slot}`}
+                    title="Excluir caixa deste espaço"
+                    onClick={() => {
+                      onAplicar(
+                        e,
+                        { sku: "", descricao: "", validade: "", status: statusDisponivel, responsavel: "" },
+                        "Exclusão rápida no Porta-Palete",
+                      );
+                      toast.success(`Espaço ${e.slot} esvaziado.`, {
+                        action: { label: "Desfazer", onClick: () => onAplicar({ ...e, sku: "" }, { sku: e.sku, descricao: e.descricao, validade: e.validade, status: e.status, responsavel: e.responsavel }, "Desfazer exclusão no Porta-Palete") },
+                      });
+                    }}
+                  >
+                    <Trash2 className="size-4" />
                   </Button>
                 )}
               </div>
