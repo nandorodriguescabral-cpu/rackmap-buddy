@@ -171,6 +171,13 @@ export function RackView({
         )}
       </header>
 
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border/60 bg-muted/20 px-3 py-2 text-[10px] font-semibold text-muted-foreground sm:px-4">
+        <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-emerald-500" /> Endereçada</span>
+        <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full border border-dashed border-muted-foreground/60 bg-muted" /> Livre</span>
+        <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-amber-500" /> Bloqueada / cheia</span>
+        <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-primary" /> Selecionada</span>
+      </div>
+
       <div className="max-h-[64vh] overflow-auto overscroll-contain p-2.5 [scrollbar-gutter:stable] sm:max-h-[72vh] sm:p-3 lg:max-h-[78vh]">
         <div
           className="grid w-max min-w-full gap-1.5 sm:gap-2"
