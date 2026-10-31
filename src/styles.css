@@ -259,43 +259,54 @@ button:not(:disabled):active,
 }
 
 
-/* Entrada suave do editor de posição no mapa de endereçamento */
+/* Entrada suave e centralizada do editor de posição no mapa de endereçamento */
 @keyframes vd-position-dialog-enter {
-  from {
+  0% {
     opacity: 0;
-    transform: translate(-50%, calc(-50% + 12px)) scale(.985);
+    scale: .965;
+    margin-top: 18px;
   }
-  to {
+  72% {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+    scale: 1.008;
+    margin-top: -2px;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+    margin-top: 0;
   }
 }
 
 @keyframes vd-position-dialog-exit {
   from {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+    scale: 1;
+    margin-top: 0;
   }
   to {
     opacity: 0;
-    transform: translate(-50%, calc(-50% + 8px)) scale(.99);
+    scale: .985;
+    margin-top: 8px;
   }
 }
 
 @keyframes vd-editor-content-enter {
-  from { opacity: 0; transform: translateY(7px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; translate: 0 9px; }
+  to { opacity: 1; translate: 0 0; }
 }
 
 .rack-position-dialog[data-state="open"] {
-  animation: vd-position-dialog-enter 240ms cubic-bezier(.2,.75,.25,1) both;
+  animation: vd-position-dialog-enter 340ms cubic-bezier(.2,.8,.2,1) both;
+  transform-origin: center center;
 }
 
 .rack-position-dialog[data-state="closed"] {
-  animation: vd-position-dialog-exit 160ms ease-in both;
+  animation: vd-position-dialog-exit 170ms ease-in both;
+  transform-origin: center center;
 }
 
 .rack-editor-content {
-  animation: vd-editor-content-enter 220ms cubic-bezier(.2,.7,.2,1) both;
+  animation: vd-editor-content-enter 280ms cubic-bezier(.2,.7,.2,1) both;
 }
 
