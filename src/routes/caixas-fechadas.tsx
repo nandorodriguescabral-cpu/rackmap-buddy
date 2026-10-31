@@ -28,6 +28,7 @@ import {
   aoMudarSyncCaixas,
   carregarCaixas,
   enviarPendentesCaixas,
+  excluirRackCaixas,
   estaRetirada,
   estadoValidade,
   iniciarSyncCaixas,
@@ -121,6 +122,9 @@ function CaixasFechadas() {
   const [sincronizando, setSincronizando] = useState(false);
   const [termo, setTermo] = useState("");
   const [rackAtual, setRackAtual] = useState<string | null>(null);
+  const [rackParaExcluir, setRackParaExcluir] = useState<string | null>(null);
+  const [textoConfirmacaoRack, setTextoConfirmacaoRack] = useState("");
+  const [excluindoRack, setExcluindoRack] = useState(false);
   const [selecionada, setSelecionada] = useState<string | null>(null);
   /** Dois toques: o 1º só seleciona, o 2º abre a bipagem/edição da posição. */
   const [aberta, setAberta] = useState<string | null>(null);
@@ -159,6 +163,17 @@ function CaixasFechadas() {
 
   const blocos = useMemo(() => agruparCaixas(espacos), [espacos]);
   const bloco = blocos.find((b) => b.rack === rackAtual) ?? blocos[0];
+  const blocoParaExcluir = rackParaExcluir
+    ? blocos.find((b) => b.rack === rackParaExcluir) ?? null
+    : null;
+  const espacosDoRackParaExcluir = blocoParaExcluir?.posicoes.flatMap((p) => p.espacos) ?? [];
+  const etiquetaRack = (rack: string) => {
+    const valor = rack.trim().toUpperCase();
+    return valor.startsWith("RACK") ? valor : `RACK ${valor}`;
+  };
+  const confirmacaoRackValida =
+    rackParaExcluir !== null &&
+    textoConfirmacaoRack.trim().toUpperCase() === etiquetaRack(rackParaExcluir);
   const indice = blocos.findIndex((b) => b.rack === bloco?.rack);
   const resumo = useMemo(() => resumoCaixas(espacos), [espacos]);
   const statusDisponivel =
@@ -256,6 +271,37 @@ function CaixasFechadas() {
       toast.error(e instanceof Error ? e.message : "Falha ao atualizar os dados");
     } finally {
       setSincronizando(false);
+    }
+  };
+
+  const confirmarExclusaoRack = async () => {
+    const rackExato = rackParaExcluir;
+    if (!rackExato || textoConfirmacaoRack.trim().toUpperCase() !== etiquetaRack(rackExato)) return;
+
+    setExcluindoRack(true);
+    try {
+      await gravacoes.current;
+      const resultado = await excluirRackCaixas(rackExato);
+      setEspacos((lista) => lista.filter((item) => item.rack !== rackExato));
+      setStatusEspacos((atual) => {
+        const proximo = { ...atual };
+        for (const sheetRow of resultado.sheetRows) delete proximo[sheetRow];
+        return proximo;
+      });
+      const restantes = blocos.filter((item) => item.rack !== rackExato);
+      setRackAtual(restantes[0]?.rack ?? null);
+      setSelecionada(null);
+      setAberta(null);
+      setSlotAberto(null);
+      toast.success(
+        `${etiquetaRack(rackExato)} excluído: ${resultado.posicoes} posições, ${resultado.skus} SKUs e ${resultado.validades} validades removidos.`,
+      );
+    } catch (erro) {
+      toast.error(erro instanceof Error ? erro.message : "Não foi possível excluir o rack.");
+    } finally {
+      setExcluindoRack(false);
+      setRackParaExcluir(null);
+      setTextoConfirmacaoRack("");
     }
   };
 
@@ -481,7 +527,7 @@ function CaixasFechadas() {
                 onSelecionar={tocar}
                 statusEspacos={statusEspacos}
               />
-              <div className="mt-3 flex justify-between gap-2">
+              <div className="mt-3 flex flex-wrap justify-between gap-2">
                 <Button
                   variant="secondary"
                   disabled={indice <= 0}
@@ -504,6 +550,18 @@ function CaixasFechadas() {
                 >
                   Próximo <ChevronRight className="size-4" />
                 </Button>
+                {edicao && bloco && (
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => {
+                      setRackParaExcluir(bloco.rack);
+                      setTextoConfirmacaoRack("");
+                    }}
+                  >
+                    <Trash2 className="size-4" /> Excluir rack
+                  </Button>
+                )}
               </div>
             </>
           )}
@@ -545,6 +603,71 @@ function CaixasFechadas() {
             />
           </DialogContent>
         )}
+      </Dialog>
+
+      <Dialog
+        open={rackParaExcluir !== null}
+        onOpenChange={(aberto) => {
+          if (!aberto && !excluindoRack) {
+            setRackParaExcluir(null);
+            setTextoConfirmacaoRack("");
+          }
+        }}
+      >
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="size-5" />
+              Excluir {rackParaExcluir ? etiquetaRack(rackParaExcluir) : "rack"} por completo?
+            </DialogTitle>
+            <DialogDescription>
+              Esta ação remove somente o rack identificado acima. Todas as posições, SKUs,
+              descrições, validades e estados físicos vinculados a ele serão excluídos do
+              Porta-Palete. Os outros racks não serão alterados.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
+            <p><strong>{blocoParaExcluir?.posicoes.length ?? 0}</strong> posições</p>
+            <p><strong>{espacosDoRackParaExcluir.filter((e) => Boolean(e.sku)).length}</strong> SKUs cadastrados</p>
+            <p><strong>{espacosDoRackParaExcluir.filter((e) => Boolean(e.validade)).length}</strong> validades cadastradas</p>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium" htmlFor="confirmar-rack">
+              Para confirmar, digite <strong>{rackParaExcluir ? etiquetaRack(rackParaExcluir) : ""}</strong>
+            </label>
+            <Input
+              id="confirmar-rack"
+              value={textoConfirmacaoRack}
+              onChange={(evento) => setTextoConfirmacaoRack(evento.target.value)}
+              placeholder={rackParaExcluir ? etiquetaRack(rackParaExcluir) : "RACK"}
+              disabled={excluindoRack}
+              autoComplete="off"
+            />
+          </div>
+
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              variant="outline"
+              disabled={excluindoRack}
+              onClick={() => {
+                setRackParaExcluir(null);
+                setTextoConfirmacaoRack("");
+              }}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={!confirmacaoRackValida || excluindoRack}
+              onClick={() => void confirmarExclusaoRack()}
+            >
+              {excluindoRack ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+              {excluindoRack ? "Excluindo..." : "Excluir permanentemente"}
+            </Button>
+          </div>
+        </DialogContent>
       </Dialog>
 
     </AppShell>
