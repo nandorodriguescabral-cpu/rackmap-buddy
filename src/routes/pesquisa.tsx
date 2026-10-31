@@ -357,7 +357,7 @@ function Pesquisa() {
           value={termo}
           onChange={(e) => setTermo(e.target.value)}
           placeholder="Buscar por SKU, descrição, código, rua ou rack..."
-          className="h-14 rounded-2xl border-border bg-card pl-12 text-base shadow-sm"
+          className="h-12 rounded-xl border-border/80 bg-card pl-11 text-sm shadow-[0_1px_3px_rgba(15,35,65,0.04)] focus-visible:ring-2 focus-visible:ring-primary/20"
         />
       </div>
 
@@ -380,7 +380,7 @@ function Pesquisa() {
             key={v}
             onClick={() => iniciarFiltro(() => setFiltro(v))}
             className={cn(
-              "shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors",
+              "shrink-0 rounded-lg px-3 py-1.5 text-[11px] font-semibold transition-colors",
               filtro === v
                 ? "bg-primary text-primary-foreground shadow-sm"
                 : "bg-card text-muted-foreground hover:bg-muted",
@@ -435,7 +435,7 @@ function Pesquisa() {
             {duplicados.map((d) => (
               <li key={d.codigo} className="rounded-2xl bg-card p-4 shadow-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-lg font-bold tracking-wider">{d.codigo}</span>
+                  <span className="font-mono text-base font-bold tracking-wide text-foreground sm:text-lg">{d.codigo}</span>
                   <span className="rounded-full bg-warning/15 px-2.5 py-1 text-[10px] font-bold text-warning uppercase">
                     {d.posicoes.length} endereços
                   </span>
@@ -504,10 +504,10 @@ function Pesquisa() {
               return (
 <li
                     key={r.codigo}
-                    className="grid min-h-[148px] grid-cols-[110px_1fr] overflow-hidden rounded-2xl bg-card shadow-sm sm:grid-cols-[140px_1fr] md:grid-cols-[160px_1fr]"
+                    className="grid min-h-[116px] grid-cols-[76px_minmax(0,1fr)] overflow-hidden rounded-xl border border-border/80 bg-card shadow-[0_1px_3px_rgba(15,35,65,0.04)] transition-[border-color,box-shadow] duration-150 hover:border-primary/20 hover:shadow-sm sm:min-h-[128px] sm:grid-cols-[104px_minmax(0,1fr)] md:grid-cols-[120px_minmax(0,1fr)]"
                   >
                     {/* LADO ESQUERDO — IMAGEM (coluna lateral, altura total do card) */}
-                    <div className="flex h-full items-center justify-center bg-muted/60 p-2">
+                    <div className="flex min-h-full items-center justify-center bg-muted/40 p-1.5 sm:p-2">
                       {img?.urlImagem ? (
                         <img
                           src={img.urlThumb || img.urlImagem}
@@ -525,7 +525,7 @@ function Pesquisa() {
                     </div>
 
                     {/* LADO DIREITO — TODAS AS INFORMAÇÕES */}
-                    <div className="flex min-w-0 flex-col justify-between p-3 sm:p-4">
+                    <div className="flex min-w-0 flex-col justify-between p-2.5 sm:p-3">
                       {/* Cabeçalho direito: SKU/desc + menu */}
                       <div className="flex min-w-0 items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
