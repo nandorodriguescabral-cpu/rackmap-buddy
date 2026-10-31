@@ -79,11 +79,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "VD ROCCO LITORAL — Endereçamento" },
-      { name: "description", content: "Aplicativo offline de endereçamento físico por mapa visual de racks." },
+      { title: "VD AMS ROCCO — Gestão de Endereçamento" },
+      { name: "description", content: "Sistema de gestão de endereçamento e localização de produtos." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "VD ROCCO LITORAL — Endereçamento" },
-      { property: "og:description", content: "Endereçe produtos direto no mapa e exporte a planilha atualizada." },
+      { property: "og:title", content: "VD AMS ROCCO — Gestão de Endereçamento" },
+      { property: "og:description", content: "Gerencie endereços e localizações de produtos em diferentes unidades." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
@@ -91,7 +91,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
-      { name: "apple-mobile-web-app-title", content: "VD ROCCO" },
+      { name: "apple-mobile-web-app-title", content: "VD AMS ROCCO" },
     ],
     links: [
       {
