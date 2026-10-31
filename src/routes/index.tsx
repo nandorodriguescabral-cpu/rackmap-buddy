@@ -32,9 +32,8 @@ import { listarLayouts } from "@/lib/layout-interno";
 import { carregarCaixas, resumoCaixas } from "@/lib/caixas";
 
 export const Route = createFileRoute("/")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    painel: search["painel"] == null ? undefined : String(search["painel"]),
-  }),
+  validateSearch: (search: Record<string, unknown>): { painel?: string } =>
+    search["painel"] == null ? {} : { painel: String(search["painel"]) },
   beforeLoad: ({ search }) => {
     if (search.painel !== "1") throw redirect({ to: "/pesquisa" });
   },

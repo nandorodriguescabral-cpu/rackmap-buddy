@@ -90,6 +90,17 @@ function Reposicao() {
     [espacos, selecionados],
   );
 
+  const gruposImpressao = useMemo(() => {
+    const grupos = new Map<string, EspacoCaixa[]>();
+    for (const item of itensSelecionados) {
+      const sku = skusDaPosicao(item.sku).join("; ") || item.sku;
+      const atual = grupos.get(sku) ?? [];
+      atual.push(item);
+      grupos.set(sku, atual);
+    }
+    return Array.from(grupos.entries()).map(([sku, posicoes]) => ({ sku, posicoes }));
+  }, [itensSelecionados]);
+
   const baixarFolha = () => {
     if (!itensSelecionados.length) return;
     const escapar = (valor: unknown) => String(valor ?? "").replace(/[&<>"']/g, (char) => ({
