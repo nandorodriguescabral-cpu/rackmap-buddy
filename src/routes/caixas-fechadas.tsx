@@ -1098,6 +1098,7 @@ function EditorSku({
   const [validandoSku, setValidandoSku] = useState(false);
   const [anoSeletor, setAnoSeletor] = useState(new Date().getFullYear());
   const validadeRef = useRef<HTMLInputElement>(null);
+  const skuRef = useRef<HTMLInputElement>(null);
   const timerBipagem = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     setSku(espaco.sku);
@@ -1205,6 +1206,7 @@ function EditorSku({
   return (
     <div className="mt-2 grid grid-cols-[minmax(0,1fr)_minmax(110px,0.8fr)_auto] items-center gap-2">
       <Input
+        ref={skuRef}
         value={sku}
         inputMode="numeric"
         data-bipagem-slot={espaco.slot}
@@ -1238,8 +1240,32 @@ function EditorSku({
       )}
       {!espaco.sku && etapaValidade && (
         <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/50 p-4 sm:items-center">
-          <section className="w-full max-w-sm rounded-2xl border border-border bg-card p-4 shadow-xl">
-            <h3 className="text-base font-semibold">Validade do produto</h3>
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={`validade-titulo-${espaco.slot}`}
+            className="relative w-full max-w-sm rounded-2xl border border-border bg-card p-4 shadow-xl"
+          >
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="absolute right-2 top-2 h-9 w-9 rounded-full"
+              aria-label="Cancelar cadastro e fechar validade"
+              title="Sair sem cadastrar este SKU"
+              disabled={validandoSku}
+              onClick={() => {
+                if (timerBipagem.current) clearTimeout(timerBipagem.current);
+                setEtapaValidade(false);
+                setSku("");
+                setValidade("");
+                requestAnimationFrame(() => skuRef.current?.focus());
+                toast.info("Cadastro cancelado. Nenhum SKU foi salvo.");
+              }}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+            <h3 id={`validade-titulo-${espaco.slot}`} className="pr-10 text-base font-semibold">Validade do produto</h3>
             <p className="mt-1 text-xs text-muted-foreground">
               SKU {valor} • informe o mês e o ano para continuar a bipagem
             </p>
