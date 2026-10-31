@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { liberarAudio } from "@/lib/sons";
 import { useApp } from "@/lib/store";
 import { supabase } from "@/integrations/supabase/client";
+import { removerRackDoModeloOperacional } from "@/lib/caixas-import";
 import { extrairSku } from "@/lib/sku";
 import {
   agruparCaixas,
@@ -282,6 +283,18 @@ function CaixasFechadas() {
     try {
       await gravacoes.current;
       const resultado = await excluirRackCaixas(rackExato);
+      try {
+        const linhasModelo = await removerRackDoModeloOperacional(rackExato);
+        if (!linhasModelo) {
+          toast.warning("Rack removido do banco, mas não encontrei suas linhas na planilha-modelo. Uma importação de arquivo antigo pode recriá-lo.");
+        }
+      } catch (erroModelo) {
+        toast.warning(
+          erroModelo instanceof Error
+            ? erroModelo.message
+            : "Rack removido do banco, mas a planilha-modelo não foi atualizada. Uma importação de arquivo antigo pode recriá-lo.",
+        );
+      }
       setEspacos((lista) => lista.filter((item) => item.rack !== rackExato));
       setStatusEspacos((atual) => {
         const proximo = { ...atual };
