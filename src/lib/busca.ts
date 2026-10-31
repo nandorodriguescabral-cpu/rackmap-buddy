@@ -1,57 +1,35 @@
 /**
  * Pesquisa inteligente de produtos.
  *
- * IMPORTANTE: esta camada é usada SOMENTE na PESQUISA. A bipagem continua
- * determinística (ver `src/lib/sku.ts`) — nenhuma aproximação daqui pode
- * escolher um SKU durante o endereçamento.
- *
- * A descrição original da planilha NUNCA é alterada: montamos apenas um
- * índice interno com tokens, expansões de abreviações e sinônimos.
+ * Esta camada é usada somente na Pesquisa. A bipagem/endereço continua
+ * determinística: aproximações nunca escolhem ou alteram um SKU.
+ * A descrição original da planilha é preservada; a normalização existe
+ * exclusivamente no índice de busca.
  */
 
-/** minúsculas, sem acento, sem pontuação. */
+/** Minúsculas, sem acento, pontuação ou espaços duplicados. */
 export const normalizarTexto = (s: string): string =>
   (s ?? "")
-    .toLowerCase()
+    .toLocaleLowerCase("pt-BR")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
-    .trim();
+    .trim()
+    .replace(/\s+/g, " ");
 
-/**
- * Abreviações usadas na própria base. Não é uma lista fechada: além dela o
- * sistema reconhece automaticamente qualquer abreviação por prefixo
- * (BAT ↔ BATOM, HIDRA ↔ HIDRATANTE, DESO ↔ DESODORANTE...).
- */
-const ABREVIACOES: Record<string, string> = {
-  bat: "batom",
-  liq: "liquido",
-  mat: "matte",
-  hid: "hidratante",
-  hidr: "hidratante",
-  corp: "corporal",
-  sab: "sabonete",
-  sh: "shampoo",
-  cond: "condicionador",
-  des: "desodorante",
-  deso: "desodorante",
-  perf: "perfume",
-  col: "colonia",
-  fem: "feminino",
-  masc: "masculino",
-  ref: "refil",
-  cr: "creme",
-  crm: "creme",
-  loc: "locao",
-  esm: "esmalte",
-  gel: "gel",
-  antitransp: "antitranspirante",
-  inf: "infantil",
-  kit: "kit",
-  emb: "embalagem",
+const ABREVIACOES: Record<string, string[]> = {
+  bat: ["batom"], liq: ["liquido"], mat: ["matte"], hid: ["hidratante"],
+  hidr: ["hidratante"], hidrat: ["hidratante"], corp: ["corporal"],
+  sab: ["sabonete"], sabon: ["sabonete"], sh: ["shampoo"], shampo: ["shampoo"],
+  cond: ["condicionador"], des: ["desodorante"], deso: ["desodorante"],
+  perf: ["perfume"], col: ["colonia"], fem: ["feminino"], masc: ["masculino"],
+  ref: ["refil"], cr: ["creme"], crm: ["creme"], loc: ["locao"],
+  esm: ["esmalte"], antitransp: ["antitranspirante"], inf: ["infantil"],
+  emb: ["embalagem"], frag: ["fragrancia"], hidrat: ["hidratante"],
+  prot: ["protetor"], solar: ["sol"], un: ["unidade"], pct: ["pacote"],
+  cx: ["caixa"], ml: ["mililitro"], gr: ["grama"], cap: ["capilar"],
 };
 
-/** Termos relacionados (usados com peso menor para não poluir o resultado). */
 const SINONIMOS: string[][] = [
   ["hidratante", "creme", "locao", "hidratacao", "nutritivo"],
   ["perfume", "fragrancia", "colonia", "deo", "parfum", "eau"],
@@ -63,114 +41,133 @@ const SINONIMOS: string[][] = [
   ["corporal", "corpo", "body"],
   ["facial", "rosto", "face"],
   ["mascara", "cilios"],
+  ["protetor", "protecao", "solar"],
+  ["infantil", "crianca", "kids", "baby"],
 ];
 
 const mapaSinonimos = (() => {
   const m = new Map<string, Set<string>>();
   for (const grupo of SINONIMOS)
-    for (const t of grupo) {
-      const s = m.get(t) ?? new Set<string>();
-      for (const o of grupo) if (o !== t) s.add(o);
-      m.set(t, s);
+    for (const palavra of grupo) {
+      const atual = m.get(palavra) ?? new Set<string>();
+      for (const outra of grupo) if (outra !== palavra) atual.add(outra);
+      m.set(palavra, atual);
     }
   return m;
 })();
 
-/** singular simples do português (apenas para a pesquisa). */
-const semPlural = (t: string) =>
-  t.length > 3 && t.endsWith("s") && !t.endsWith("ss") ? t.slice(0, -1) : t;
+const VAZIAS = new Set([
+  "de","da","do","das","dos","para","com","sem","em","no","na","nos","nas",
+  "e","o","a","os","as","por","ao","um","uma","un","x",
+]);
 
-/** palavras sem valor de busca */
-const VAZIAS = new Set(["de","da","do","das","dos","para","com","sem","em","no","na","nos","nas","e","o","a","os","as","por","ao","um","uma"]);
+const semPlural = (token: string) =>
+  token.length > 3 && token.endsWith("s") && !token.endsWith("ss")
+    ? token.slice(0, -1)
+    : token;
 
-const expandir = (token: string): string[] => {
+function formasToken(token: string): string[] {
   const base = semPlural(token);
-  const out = new Set<string>([token, base]);
-  const abrev = ABREVIACOES[base];
-  if (abrev) out.add(abrev);
-  return [...out];
-};
+  const formas = new Set([token, base]);
+  for (const [abreviacao, expandidas] of Object.entries(ABREVIACOES)) {
+    if (base === abreviacao || base.startsWith(abreviacao) && abreviacao.length >= 3)
+      for (const expandida of expandidas) formas.add(expandida);
+    // Consulta completa também encontra a forma abreviada armazenada na planilha.
+    if (expandidaComecaCom(base, expandidas)) formas.add(abreviacao);
+  }
+  return [...formas];
+}
 
-/** distância de edição limitada (para tolerar erros de digitação). */
+function expandidaComecaCom(token: string, expandidas: string[]) {
+  return expandidas.some((palavra) => palavra.startsWith(token) && token.length >= 3);
+}
+
+/** Distância de Levenshtein limitada, com parada antecipada. */
 function distancia(a: string, b: string, limite: number): number {
   if (Math.abs(a.length - b.length) > limite) return limite + 1;
   let anterior = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
     const atual = [i];
-    let melhor = i;
+    let menor = atual[0]!;
     for (let j = 1; j <= b.length; j++) {
-      const custo = a[i - 1] === b[j - 1] ? 0 : 1;
-      const v = Math.min(atual[j - 1]! + 1, anterior[j]! + 1, anterior[j - 1]! + custo);
-      atual[j] = v;
-      if (v < melhor) melhor = v;
+      atual[j] = Math.min(
+        atual[j - 1]! + 1,
+        anterior[j]! + 1,
+        anterior[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+      menor = Math.min(menor, atual[j]!);
     }
-    if (melhor > limite) return limite + 1;
+    if (menor > limite) return limite + 1;
     anterior = atual;
   }
   return anterior[b.length]!;
 }
 
-export type ItemIndexado = {
-  codigo: string;
-  /** texto original, exibido sem qualquer alteração */
-  descricao: string;
-  /** endereços e demais textos pesquisáveis */
-  extra?: string;
-};
-
+export type ItemIndexado = { codigo: string; descricao: string; extra?: string };
 type Entrada = { codigo: string; tokens: string[]; texto: string; desc: string };
 export type IndiceBusca = { entradas: Entrada[]; porCodigo: Map<string, Entrada> };
 
-/** Constrói o índice uma única vez por base carregada (rápido, local). */
+/** Constrói o índice uma única vez por base carregada. */
 export function criarIndice(itens: ItemIndexado[]): IndiceBusca {
   const entradas: Entrada[] = [];
   const porCodigo = new Map<string, Entrada>();
-  for (const it of itens) {
-    const desc = normalizarTexto(it.descricao);
-    const texto = normalizarTexto(`${it.descricao} ${it.extra ?? ""}`);
+  for (const item of itens) {
+    const desc = normalizarTexto(item.descricao);
+    const texto = normalizarTexto(`${item.descricao} ${item.extra ?? ""}`);
     const tokens = texto ? [...new Set(texto.split(" ").filter(Boolean))] : [];
-    const e: Entrada = { codigo: it.codigo, tokens, texto, desc };
-    entradas.push(e);
-    porCodigo.set(it.codigo, e);
+    const entrada: Entrada = { codigo: item.codigo, tokens, texto, desc };
+    entradas.push(entrada);
+    porCodigo.set(item.codigo, entrada);
   }
   return { entradas, porCodigo };
 }
 
-
-/** Pontuação de um token da pesquisa contra um token do produto. */
+/** Compara uma palavra digitada com uma palavra da descrição/endereços. */
 function pontuarToken(consulta: string, alvo: string): number {
   if (consulta === alvo) return 1;
-  // abreviação nos dois sentidos: BAT ↔ BATOM (aprendida da própria base)
-  if (alvo.startsWith(consulta) && consulta.length >= 3) return 0.9;
-  if (consulta.startsWith(alvo) && alvo.length >= 3) return 0.8;
-  if (consulta.length >= 4 && alvo.includes(consulta)) return 0.6;
-  if (consulta.length >= 4) {
-    const limite = consulta.length >= 7 ? 2 : 1;
-    if (distancia(consulta, alvo, limite) <= limite) return 0.5;
+  // Abreviação e palavra completa nos dois sentidos: HIDR ↔ HIDRATANTE.
+  if (consulta.length >= 2 && alvo.startsWith(consulta)) {
+    if (consulta.length >= 4) return 0.91;
+    if (consulta.length === 3) return 0.84;
+    return 0.76;
+  }
+  if (alvo.length >= 2 && consulta.startsWith(alvo)) {
+    if (alvo.length >= 4) return 0.88;
+    if (alvo.length === 3) return 0.8;
+    return 0.7;
+  }
+  // Trechos internos ajudam com descrições truncadas, sem aceitar palavras curtas.
+  if (consulta.length >= 4 && alvo.includes(consulta)) return 0.68;
+  if (alvo.length >= 5 && consulta.length >= 4 && consulta.includes(alvo)) return 0.62;
+  // Pequenos erros de digitação: limite proporcional ao tamanho da palavra.
+  if (consulta.length >= 5 && alvo.length >= 5) {
+    const limite = consulta.length >= 9 ? 2 : 1;
+    if (distancia(consulta, alvo, limite) <= limite) return 0.56;
   }
   return 0;
 }
 
-type Consulta = { formas: string[]; sinonimos: string[] };
+type Consulta = { original: string; formas: string[]; sinonimos: string[] };
 
 function preparar(termo: string): Consulta[] {
-  const t = normalizarTexto(termo);
-  if (!t) return [];
-  const brutos = t.split(" ").filter((x) => x && !VAZIAS.has(x));
-  return (brutos.length ? brutos : t.split(" ").filter(Boolean))
-    .map((token) => {
-      const formas = expandir(token);
-      const sin = new Set<string>();
-      for (const f of formas) for (const s of mapaSinonimos.get(f) ?? []) sin.add(s);
-      return { formas, sinonimos: [...sin] };
-    });
+  const texto = normalizarTexto(termo);
+  if (!texto) return [];
+  const tokens = texto.split(" ").filter((token) => token && !VAZIAS.has(token));
+  return (tokens.length ? tokens : texto.split(" ").filter(Boolean)).map((original) => {
+    const formas = formasToken(original);
+    const sinonimos = new Set<string>();
+    for (const forma of formas)
+      for (const sinonimo of mapaSinonimos.get(forma) ?? []) sinonimos.add(sinonimo);
+    return { original, formas, sinonimos: [...sinonimos] };
+  });
 }
 
 export type Acerto = { codigo: string; score: number };
 
 /**
- * Busca híbrida: exata → prefixo/abreviação → parcial → fuzzy → sinônimo,
- * com ranking por relevância. Toda a execução é local e instantânea.
+ * Busca por todos os termos relevantes, com tolerância a abreviações,
+ * palavras truncadas, plural, ordem diferente e erros simples de digitação.
+ * Resultados aproximados são ordenados por relevância, nunca selecionados.
  */
 export function buscar(indice: IndiceBusca, termo: string, limite = 300): Acerto[] {
   const consultas = preparar(termo);
@@ -179,51 +176,56 @@ export function buscar(indice: IndiceBusca, termo: string, limite = 300): Acerto
   const skuExato = /^\d{1,6}$/.test(cru) ? cru.padStart(5, "0").slice(-5) : "";
   const codigoCru = cru.replace(/\D/g, "");
   const frase = normalizarTexto(cru);
-
   const saida: Acerto[] = [];
-  for (const e of indice.entradas) {
+
+  for (const entrada of indice.entradas) {
     let total = 0;
-    let ok = true;
-    for (const c of consultas) {
+    let sinonimosUsados = 0;
+    let valido = true;
+    for (const consulta of consultas) {
       let melhor = 0;
-      // SKU sempre conta como termo exato
-      for (const f of c.formas) {
-        if (e.codigo === f || e.codigo.includes(f)) melhor = Math.max(melhor, e.codigo === f ? 1.2 : 0.7);
-        if (melhor >= 1.2) break;
+      // Código/SKU é sempre tratado separadamente da descrição.
+      for (const forma of consulta.formas) {
+        if (entrada.codigo === forma || entrada.codigo.includes(forma))
+          melhor = Math.max(melhor, entrada.codigo === forma ? 1.2 : 0.7);
       }
-      if (melhor < 1.2)
-        for (const alvo of e.tokens) {
-          for (const f of c.formas) {
-            const p = pontuarToken(f, alvo);
-            if (p > melhor) melhor = p;
+      if (melhor < 1.2) {
+        for (const alvo of entrada.tokens) {
+          for (const forma of consulta.formas)
+            melhor = Math.max(melhor, pontuarToken(forma, alvo));
+        }
+      }
+      // Sinônimos têm peso menor e só entram como último recurso.
+      if (melhor === 0 && consulta.sinonimos.length) {
+        for (const alvo of entrada.tokens) {
+          if (consulta.sinonimos.some((sin) =>
+            alvo === sin || (sin.length >= 4 && (alvo.startsWith(sin) || sin.startsWith(alvo))),
+          )) {
+            melhor = 0.34;
+            sinonimosUsados++;
+            break;
           }
-          if (melhor >= 1) break;
         }
-      if (melhor === 0 && c.sinonimos.length)
-        for (const alvo of e.tokens) {
-          for (const s of c.sinonimos)
-            if (alvo === s || alvo.startsWith(s) || (alvo.length >= 3 && s.startsWith(alvo))) {
-              melhor = Math.max(melhor, 0.3);
-              break;
-            }
-          if (melhor) break;
-        }
+      }
       if (melhor === 0) {
-        ok = false;
+        valido = false;
         break;
       }
       total += melhor;
     }
-    if (!ok) continue;
+    if (!valido) continue;
+
     let score = total / consultas.length;
-    // 1) SKU exato  2) código exato  3) descrição exata
-    if (skuExato && e.codigo === skuExato) score += 10;
-    else if (codigoCru && e.codigo === codigoCru) score += 8;
-    if (frase && e.desc === frase) score += 5;
-    else if (frase && e.desc.startsWith(frase)) score += 2;
-    // 6) palavras na mesma ordem valem mais que fora de ordem
-    else if (frase.includes(" ") && e.texto.includes(frase)) score += 1;
-    saida.push({ codigo: e.codigo, score });
+    // Correspondências na descrição original têm prioridade sobre endereços.
+    if (frase && entrada.desc === frase) score += 6;
+    else if (frase && entrada.desc.startsWith(frase)) score += 3;
+    else if (frase && entrada.desc.includes(frase)) score += 2;
+    if (frase.includes(" ") && entrada.desc.includes(frase)) score += 1.5;
+    // Evita que resultados sustentados quase só por sinônimos dominem a lista.
+    score -= sinonimosUsados * 0.08;
+    if (skuExato && entrada.codigo === skuExato) score += 20;
+    else if (codigoCru && entrada.codigo === codigoCru) score += 12;
+    saida.push({ codigo: entrada.codigo, score });
   }
 
   saida.sort((a, b) => b.score - a.score || a.codigo.localeCompare(b.codigo));
