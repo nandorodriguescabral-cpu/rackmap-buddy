@@ -53,9 +53,9 @@ export const Route = createFileRoute("/enderecamento-dinamico")({
   }),
   head: () => ({
     meta: [
-      { title: "Endereçamento Dinâmico — VD ROCCO LITORAL" },
+      { title: "Endereçamento Auxiliar — VD ROCCO LITORAL" },
       { name: "description", content: "Crie racks-guia configuráveis com endereçamento horizontal ou vertical, sem alterar os dados oficiais." },
-      { property: "og:title", content: "Endereçamento Dinâmico — VD ROCCO LITORAL" },
+      { property: "og:title", content: "Endereçamento Auxiliar — VD ROCCO LITORAL" },
       { property: "og:description", content: "Área local e independente para criar e operar racks-guia configuráveis." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -196,11 +196,11 @@ function EnderecamentoDinamico() {
   };
 
   return (
-    <AppShell title="Endereçamento Dinâmico">
+    <AppShell title="Endereçamento Auxiliar">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:flex sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="text-xs font-semibold text-primary uppercase">Modo guia</p>
-          <h2 className="truncate text-xl font-bold sm:text-2xl">Endereçamento Dinâmico</h2>
+          <h2 className="truncate text-xl font-bold sm:text-2xl">Endereçamento Auxiliar</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             Racks compartilhados entre aparelhos. Nada nesta área altera o mapa, o estoque ou as planilhas oficiais.
           </p>
@@ -223,7 +223,7 @@ function EnderecamentoDinamico() {
       ) : racks.length === 0 ? (
         <div className="mt-8 border-y border-border py-12 text-center">
           <Box className="mx-auto size-8 text-muted-foreground" />
-          <h3 className="mt-3 font-semibold">Nenhum rack dinâmico criado</h3>
+          <h3 className="mt-3 font-semibold">Nenhum rack auxiliar criado</h3>
           <p className="mt-1 text-sm text-muted-foreground">Crie o primeiro layout para iniciar seu guia operacional.</p>
           <Button onClick={abrirCriacao} className="mt-5"><Plus className="size-4" /> Criar rack</Button>
         </div>
@@ -255,7 +255,7 @@ function EnderecamentoDinamico() {
             <div className="mt-3 rounded-lg border border-border bg-card p-3">
               {resultados.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  Nada encontrado no Endereçamento Dinâmico para “{termoBusca}”.
+                  Nada encontrado no Endereçamento Auxiliar para “{termoBusca}”.
                 </p>
               ) : (
                 <ul className="space-y-2">
