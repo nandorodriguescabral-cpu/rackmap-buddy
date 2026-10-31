@@ -71,6 +71,14 @@ export async function carregarStatusEspacosCaixas(
   }
 }
 
+/** Remove do cache local somente os espaços pertencentes ao rack excluído. */
+export async function removerCacheStatusEspacosCaixas(sheetRows: number[]) {
+  if (!sheetRows.length) return;
+  const mapa = ((await idbGet(CACHE)) as MapaStatusEspacos | undefined) ?? {};
+  for (const sheetRow of sheetRows) delete mapa[sheetRow];
+  await idbSet(CACHE, mapa);
+}
+
 /** Atualiza somente o espaço alterado (cache + nuvem). */
 export async function salvarStatusEspacoCaixa(
   espaco: EspacoCaixa,
