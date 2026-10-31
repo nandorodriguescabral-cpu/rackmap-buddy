@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Barcode, Boxes, Check, ClipboardList, Download, Loader2, PackageCheck, Printer, RefreshCw, ScanLine, X } from "lucide-react";
+import { Barcode, Boxes, Check, ClipboardList, Download, Loader2, PackageCheck, RefreshCw, ScanLine, X } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
