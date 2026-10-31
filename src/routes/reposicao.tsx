@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Barcode, Check, ClipboardList, Loader2, PackageCheck, RefreshCw, ScanLine, X } from "lucide-react";
+import { Barcode, Boxes, Check, ClipboardList, Loader2, PackageCheck, Printer, RefreshCw, ScanLine, X } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -89,6 +89,17 @@ function Reposicao() {
     () => selecionados.map((row) => espacos.find((e) => e.sheetRow === row)).filter((e): e is EspacoCaixa => Boolean(e) && !estaRetirada(e!.status)),
     [espacos, selecionados],
   );
+
+  const gruposImpressao = useMemo(() => {
+    const grupos = new Map<string, EspacoCaixa[]>();
+    for (const item of itensSelecionados) {
+      const sku = skusDaPosicao(item.sku).join("; ") || item.sku;
+      const atual = grupos.get(sku) ?? [];
+      atual.push(item);
+      grupos.set(sku, atual);
+    }
+    return Array.from(grupos.entries()).map(([sku, posicoes]) => ({ sku, posicoes }));
+  }, [itensSelecionados]);
 
   const bipar = (valor = codigo) => {
     if (timerLeitura.current) clearTimeout(timerLeitura.current);
@@ -267,6 +278,11 @@ function Reposicao() {
                 <p className="text-xs text-muted-foreground">{itensSelecionados.length} {itensSelecionados.length === 1 ? "posição selecionada" : "posições selecionadas"}</p>
               </div>
             </div>
+            {itensSelecionados.length > 0 && (
+              <Button size="sm" variant="outline" onClick={() => window.print()} disabled={finalizando}>
+                <Printer className="size-4" /> Imprimir folha
+              </Button>
+            )}
             {selecionados.length > 0 && <Button size="sm" variant="ghost" disabled={finalizando} onClick={() => setSelecionados([])}>Limpar lista</Button>}
           </div>
           {itensSelecionados.length ? (
@@ -292,6 +308,39 @@ function Reposicao() {
           ) : (
             <div className="px-4 py-7 text-center text-sm text-muted-foreground">Nenhuma posição selecionada. Continue bipando e selecionando as caixas necessárias.</div>
           )}
+        </section>
+
+
+        <section className="replenicao-print" aria-hidden="true">
+          <header className="replenicao-print-header">
+            <div className="replenicao-print-brand">
+              <span className="replenicao-print-mark"><Boxes size={24} strokeWidth={2.4} /></span>
+              <div><strong>VD ROCCO</strong><small>LITORAL</small></div>
+            </div>
+            <div className="replenicao-print-title">
+              <h1>Reposição</h1>
+              <p>Folha de separação de caixas</p>
+            </div>
+          </header>
+          <div className="replenicao-print-meta">
+            <span><strong>Data:</strong> {new Date().toLocaleDateString("pt-BR")}</span>
+            <span><strong>Colaborador:</strong> {colaborador || "________________________"}</span>
+            <span><strong>Posições:</strong> {itensSelecionados.length}</span>
+          </div>
+          <table className="replenicao-print-table">
+            <thead><tr><th>SKU</th><th>Posição no Porta-Palete</th><th>Validade</th><th>Conferido</th></tr></thead>
+            <tbody>
+              {gruposImpressao.flatMap((grupo) => grupo.posicoes.map((posicao, index) => (
+                <tr key={posicao.sheetRow}>
+                  <td className="replenicao-print-sku">{index === 0 ? grupo.sku : ""}</td>
+                  <td>{posicao.endereco} · espaço {posicao.slot}</td>
+                  <td>{posicao.validade ? rotuloValidade(posicao.validade) : "—"}</td>
+                  <td><span className="replenicao-print-check" /></td>
+                </tr>
+              )))}
+            </tbody>
+          </table>
+          <footer className="replenicao-print-footer">VD ROCCO LITORAL · Documento de apoio para separação de reposição</footer>
         </section>
 
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 py-2.5">
