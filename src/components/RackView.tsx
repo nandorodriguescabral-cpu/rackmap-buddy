@@ -128,14 +128,14 @@ export function RackView({
   };
 
   return (
-    <section className="rounded-xl border border-border bg-card">
-      <header className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
+    <section className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[0_2px_10px_rgba(15,35,65,0.045)]">
+      <header className="flex items-center justify-between gap-3 border-b border-border/80 bg-gradient-to-r from-card to-muted/35 px-3 py-3 sm:px-4">
         <div className="min-w-0">
-          <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase">{rotuloRua(rack.estacao)}</p>
-          <h2 className="text-2xl leading-none font-black tracking-tight uppercase">
+          <p className="text-[10px] font-bold tracking-[0.16em] text-primary uppercase">{rotuloRua(rack.estacao)}</p>
+          <h2 className="mt-0.5 text-xl leading-none font-extrabold tracking-tight text-foreground uppercase sm:text-2xl">
             RACK {String(rack.rack).padStart(2, "0")}
           </h2>
-          <p className="mt-0.5 font-mono text-[11px] font-semibold text-muted-foreground">
+          <p className="mt-1 font-mono text-[10px] font-medium text-muted-foreground sm:text-[11px]">
             {enderecoCurtoPartes({ rua: rack.estacao, rack: rack.rack, linha: null, coluna: null })} ·{" "}
             {capacidade.ocupadas}/{capacidade.total} ocupadas · {capacidade.livres} livres
             {capacidade.cheias > 0 ? ` · ${capacidade.cheias} cheias` : ""}
@@ -171,16 +171,16 @@ export function RackView({
         )}
       </header>
 
-      <div className="max-h-[68vh] overflow-auto overscroll-contain p-2 [scrollbar-gutter:stable] sm:max-h-[72vh] lg:max-h-[78vh]">
+      <div className="max-h-[64vh] overflow-auto overscroll-contain p-2.5 [scrollbar-gutter:stable] sm:max-h-[72vh] sm:p-3 lg:max-h-[78vh]">
         <div
-          className="grid w-max gap-1.5"
-          style={{ gridTemplateColumns: `3.5rem repeat(${rack.colunas.length}, 9rem)` }}
+          className="grid w-max min-w-full gap-1.5 sm:gap-2"
+          style={{ gridTemplateColumns: `3rem repeat(${rack.colunas.length}, minmax(6.5rem, 8.5rem))` }}
         >
-          <span className="sticky top-0 left-0 z-20 h-10 rounded-md bg-card" />
+          <span className="sticky top-0 left-0 z-20 h-9 rounded-lg bg-card" />
           {rack.colunas.map((coluna) => (
             <span
               key={coluna}
-              className="sticky top-0 z-10 grid h-10 place-content-center rounded-md bg-secondary text-base leading-none font-bold text-foreground uppercase shadow-sm"
+              className="sticky top-0 z-10 grid h-9 place-content-center rounded-lg border border-border/70 bg-muted text-xs font-bold uppercase tracking-wide text-muted-foreground shadow-sm sm:text-sm"
             >
               {coluna}
             </span>
@@ -290,13 +290,13 @@ function FragmentRow({
 }) {
   return (
     <>
-      <span className="sticky left-0 z-10 grid h-28 place-content-center rounded-md bg-secondary px-1 text-center leading-none shadow-sm">
-        <span className="block text-[10px] font-semibold text-muted-foreground uppercase">Linha</span>
-        <span className="block text-xl font-bold">{String(linha).padStart(2, "0")}</span>
+      <span className="sticky left-0 z-10 grid h-24 place-content-center rounded-lg border border-border/70 bg-muted px-1 text-center leading-none shadow-sm">
+        <span className="block text-[9px] font-semibold tracking-wide text-muted-foreground uppercase">Linha</span>
+        <span className="mt-1 block text-lg font-extrabold tabular-nums text-foreground">{String(linha).padStart(2, "0")}</span>
       </span>
       {rack.colunas.map((coluna) => {
         const posicao = rack.posicoes.find((item) => item.linha === linha && item.coluna === coluna);
-        if (!posicao) return <div key={coluna} className="h-28 rounded-md border border-dashed border-border/50" />;
+        if (!posicao) return <div key={coluna} className="h-24 rounded-lg border border-dashed border-border/50 bg-muted/20" />;
         const skus = skusDaPosicao(posicao.codigo);
         return (
           <CelulaMapa
@@ -374,46 +374,46 @@ function CelulaMapa({
         onLayoutInterno(posicao.id);
       }}
       className={cn(
-        "relative h-28 w-36 min-w-36 items-stretch justify-start overflow-hidden rounded-md border p-2 text-left whitespace-normal",
+        "group relative h-24 w-full min-w-0 items-stretch justify-start overflow-hidden rounded-xl border p-2 text-left whitespace-normal shadow-[0_1px_2px_rgba(15,35,65,0.035)] transition-[background,border-color,box-shadow,transform] duration-150",
         posicao.codigo
-          ? "border-success/60 bg-secondary hover:bg-secondary"
+          ? "border-emerald-600/25 bg-emerald-500/[0.055] hover:border-emerald-600/40 hover:bg-emerald-500/[0.09]"
           : bloqueada
-            ? "border-warning bg-warning/10 hover:bg-warning/10"
-            : "border-dashed border-destructive/50 bg-background/40 hover:bg-background/70",
+            ? "border-amber-500/40 bg-amber-500/[0.07] hover:bg-amber-500/[0.11]"
+            : "border-dashed border-border bg-muted/25 hover:border-primary/40 hover:bg-primary/[0.035]",
         alterada && "border-primary/70 ring-1 ring-primary/40",
-        (destacada || selecionada) && "border-accent ring-2 ring-accent",
+        (destacada || selecionada) && "z-[1] border-primary bg-primary/[0.08] ring-2 ring-primary/35 shadow-md",
         temLayout && "ring-1 ring-warning/60",
       )}
     >
       <span className="flex h-full min-w-0 flex-col">
-        <span className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
+        <span className="flex items-center justify-between gap-1 text-[10px] font-semibold text-muted-foreground">
           <span>Posição {posicao.label}</span>
           {alterada && <Check className="size-3 text-primary" />}
         </span>
         {skus.length > 0 ? (
           <>
-            <span className="mt-1 flex items-center gap-1 text-lg leading-tight font-bold">
+            <span className="mt-1 flex items-center gap-1 text-base leading-tight font-extrabold tracking-tight text-foreground sm:text-lg">
               <span className="truncate">{skus[0]}</span>
               {skus.length > 1 && (
-                <span className="shrink-0 rounded bg-background px-1 text-[10px] text-muted-foreground">
+                <span className="shrink-0 rounded-md border border-border/70 bg-card px-1.5 py-0.5 text-[9px] font-bold text-muted-foreground">
                   +{skus.length - 1}
                 </span>
               )}
             </span>
-            <span className="mt-1 line-clamp-2 text-xs leading-snug text-muted-foreground">
+            <span className="mt-1 line-clamp-2 text-[10px] leading-snug text-muted-foreground sm:text-[11px]">
               {descricao || "Produto"}
             </span>
           </>
         ) : bloqueada ? (
-          <span className="mt-3 flex items-center gap-1 text-xs font-semibold text-warning uppercase">
+          <span className="mt-auto flex items-center gap-1 pt-2 text-[10px] font-bold tracking-wide text-amber-600 uppercase dark:text-amber-400">
             <Ban className="size-3.5" /> Cheia
           </span>
         ) : (
-          <span className="mt-3 flex items-center gap-1 text-xs font-semibold text-muted-foreground uppercase">
+          <span className="mt-auto flex items-center gap-1 pt-2 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
             <AlertTriangle className="size-3.5" /> Livre
           </span>
         )}
-        {temLayout && <span className="mt-auto text-[9px] font-semibold text-warning uppercase">Subendereço</span>}
+        {temLayout && <span className="mt-auto pt-1 text-[9px] font-bold tracking-wide text-amber-600 uppercase dark:text-amber-400">Subendereço</span>}
       </span>
     </Button>
   );
