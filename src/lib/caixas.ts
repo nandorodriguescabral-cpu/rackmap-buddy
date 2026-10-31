@@ -7,6 +7,7 @@
 import { del as idbDel, get as idbGet, set as idbSet } from "idb-keyval";
 import { supabase } from "@/integrations/supabase/client";
 import { registrarAuditoria } from "./auditoria";
+import { removerCacheStatusEspacosCaixas } from "./caixas-espacos";
 import type { EspacoCaixa } from "./caixas.functions";
 
 export type { EspacoCaixa };
@@ -153,6 +154,142 @@ const lerFila = async (): Promise<Fila> => ((await idbGet(K_FILA)) as Fila | und
 export async function substituirCacheCaixas(espacos: EspacoCaixa[]) {
   await Promise.all([idbSet(K_CACHE, espacos), idbDel(K_FILA)]);
   definirSync("sincronizado");
+}
+
+/**
+ * Exclui um rack usando igualdade exata do campo rack em TODAS as tabelas
+ * do Porta-Palete. As linhas são guardadas antes da exclusão para permitir
+ * restauração caso uma das tabelas falhe.
+ */
+export type ResultadoExclusaoRack = {
+  rack: string;
+  espacos: number;
+  posicoes: number;
+  skus: number;
+  validades: number;
+  sheetRows: number[];
+};
+
+export async function excluirRackCaixas(rack: string): Promise<ResultadoExclusaoRack> {
+  const rackExato = rack.trim();
+  if (!rackExato) throw new Error("Rack inválido para exclusão.");
+
+  // Primeiro conclui as alterações pendentes para não deixar uma gravação
+  // atrasada recriar dados depois que o rack for removido.
+  await enviarPendentesCaixas();
+
+  const [caixasResp, espacosResp, posicoesResp] = await Promise.all([
+    supabase.from("caixas_fechadas").select("*").eq("rack", rackExato),
+    supabase.from("caixas_fechadas_espacos").select("*").eq("rack", rackExato),
+    supabase.from("caixas_fechadas_posicoes").select("*").eq("rack", rackExato),
+  ]);
+  if (caixasResp.error) throw new Error(caixasResp.error.message);
+  if (espacosResp.error) throw new Error(espacosResp.error.message);
+  if (posicoesResp.error) throw new Error(posicoesResp.error.message);
+
+  const caixas = caixasResp.data ?? [];
+  const espacosFisicos = espacosResp.data ?? [];
+  const posicoesLegadas = posicoesResp.data ?? [];
+  if (!caixas.length && !espacosFisicos.length && !posicoesLegadas.length) {
+    throw new Error(`Não encontrei registros do Rack ${rackExato} para excluir.`);
+  }
+
+  let caixasExcluidas: typeof caixas = [];
+  let espacosExcluidos: typeof espacosFisicos = [];
+  let posicoesExcluidas: typeof posicoesLegadas = [];
+
+  try {
+    const rCaixas = await supabase
+      .from("caixas_fechadas")
+      .delete()
+      .eq("rack", rackExato)
+      .select("*");
+    if (rCaixas.error) throw new Error(rCaixas.error.message);
+    caixasExcluidas = rCaixas.data ?? [];
+    if (caixasExcluidas.length !== caixas.length)
+      throw new Error("A exclusão das caixas não correspondeu exatamente ao rack selecionado.");
+
+    const rEspacos = await supabase
+      .from("caixas_fechadas_espacos")
+      .delete()
+      .eq("rack", rackExato)
+      .select("*");
+    if (rEspacos.error) throw new Error(rEspacos.error.message);
+    espacosExcluidos = rEspacos.data ?? [];
+    if (espacosExcluidos.length !== espacosFisicos.length)
+      throw new Error("A exclusão dos espaços físicos não correspondeu exatamente ao rack selecionado.");
+
+    const rPosicoes = await supabase
+      .from("caixas_fechadas_posicoes")
+      .delete()
+      .eq("rack", rackExato)
+      .select("*");
+    if (rPosicoes.error) throw new Error(rPosicoes.error.message);
+    posicoesExcluidas = rPosicoes.data ?? [];
+    if (posicoesExcluidas.length !== posicoesLegadas.length)
+      throw new Error("A exclusão das posições não correspondeu exatamente ao rack selecionado.");
+  } catch (erro) {
+    // Se uma etapa falhar, restaura somente os registros efetivamente removidos.
+    if (caixasExcluidas.length) {
+      const { error } = await supabase.from("caixas_fechadas").upsert(caixasExcluidas as never, { onConflict: "sheet_row" });
+      if (error) throw new Error(`Falha na exclusão e também na restauração das caixas: ${error.message}`);
+    }
+    if (espacosExcluidos.length) {
+      const { error } = await supabase.from("caixas_fechadas_espacos").upsert(espacosExcluidos as never, { onConflict: "sheet_row" });
+      if (error) throw new Error(`Falha na exclusão e também na restauração dos espaços: ${error.message}`);
+    }
+    if (posicoesExcluidas.length) {
+      const { error } = await supabase.from("caixas_fechadas_posicoes").upsert(posicoesExcluidas as never, { onConflict: "endereco" });
+      if (error) throw new Error(`Falha na exclusão e também na restauração das posições: ${error.message}`);
+    }
+    throw erro;
+  }
+
+  const sheetRows = [...new Set([
+    ...caixas.map((e) => e.sheet_row),
+    ...espacosFisicos.map((e) => e.sheet_row),
+  ])];
+  const cache = ((await idbGet(K_CACHE)) as EspacoCaixa[] | undefined) ?? [];
+  await idbSet(K_CACHE, cache.filter((e) => e.rack !== rackExato));
+
+  const fila = await lerFila();
+  for (const sheetRow of sheetRows) delete fila[sheetRow];
+  await idbSet(K_FILA, fila);
+  await removerCacheStatusEspacosCaixas(sheetRows);
+  definirSync(Object.keys(fila).length ? "pendente" : "sincronizado");
+
+  const enderecos = new Set([
+    ...caixas.map((e) => e.endereco),
+    ...espacosFisicos.map((e) => e.endereco),
+    ...posicoesLegadas.map((e) => e.endereco),
+  ]);
+  const skus = caixas.filter((e) => Boolean(e.sku)).length;
+  const validades = caixas.filter((e) => Boolean(e.validade)).length;
+
+  registrarAuditoria({
+    tipo: "porta_palete",
+    acao: "Excluir rack completo",
+    sku: null,
+    de: `Rack ${rackExato}`,
+    para: null,
+    detalhes: {
+      rack: rackExato,
+      posicoes: enderecos.size,
+      espacos: caixas.length,
+      skus,
+      validades,
+      sheetRows,
+    },
+  });
+
+  return {
+    rack: rackExato,
+    espacos: caixas.length,
+    posicoes: enderecos.size,
+    skus,
+    validades,
+    sheetRows,
+  };
 }
 
 /**
