@@ -190,6 +190,7 @@ export interface FileRouteTypes {
     | '/pesquisa'
     | '/reposicao'
     | '/reposicao'
+    | '/reposicao'
     | '/usuarios'
     | '/api/public/sgi-sync'
   fileRoutesByTo: FileRoutesByTo
@@ -208,6 +209,7 @@ export interface FileRouteTypes {
     | '/movimentacao'
     | '/perfil'
     | '/pesquisa'
+    | '/reposicao'
     | '/usuarios'
     | '/api/public/sgi-sync'
   id:
@@ -226,6 +228,7 @@ export interface FileRouteTypes {
     | '/movimentacao'
     | '/perfil'
     | '/pesquisa'
+    | '/reposicao'
     | '/usuarios'
     | '/api/public/sgi-sync'
   fileRoutesById: FileRoutesById
