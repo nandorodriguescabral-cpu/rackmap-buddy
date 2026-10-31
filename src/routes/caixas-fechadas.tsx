@@ -1065,7 +1065,7 @@ function EditorSku({
               onChange={(evento) => {
                 const formatada = formatarValidade(evento.target.value);
                 setValidade(formatada);
-                const partes = formatada.match(/^\\d{2}\\/(20\\d{2})$/);
+                const partes = formatada.match(/^\d{2}\/(20\d{2})$/);
                 if (partes) setAnoSeletor(Number(partes[1]));
               }}
               onKeyDown={(evento) => {
@@ -1086,7 +1086,7 @@ function EditorSku({
                   onChange={(evento) => {
                     const novoAno = Number(evento.target.value);
                     setAnoSeletor(novoAno);
-                    const mesAtual = validade.match(/^(0[1-9]|1[0-2])\\//)?.[1];
+                    const mesAtual = validade.match(/^(0[1-9]|1[0-2])\//)?.[1];
                     if (mesAtual) setValidade(`${mesAtual}/${novoAno}`);
                   }}
                   className="mt-1 h-10 w-full rounded-md border border-border bg-background px-2 text-sm font-semibold text-foreground"
