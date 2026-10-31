@@ -871,7 +871,7 @@ function PainelPosicaoCaixa({
                     onClick={() => {
                       onAplicar(
                         e,
-                        { sku: "", descricao: "", validade: "", status: statusDisponivel, responsavel: "" },
+                        { sku: "", descricao: "", validade: null, status: statusDisponivel, responsavel: "" },
                         "Exclusão rápida no Porta-Palete",
                       );
                       toast.success(`Espaço ${e.slot} esvaziado.`, {
