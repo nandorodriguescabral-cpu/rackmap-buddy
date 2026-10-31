@@ -25,7 +25,7 @@ const ABREVIACOES: Record<string, string[]> = {
   perf: ["perfume"], col: ["colonia"], fem: ["feminino"], masc: ["masculino"],
   ref: ["refil"], cr: ["creme"], crm: ["creme"], loc: ["locao"],
   esm: ["esmalte"], antitransp: ["antitranspirante"], inf: ["infantil"],
-  emb: ["embalagem"], frag: ["fragrancia"], hidrat: ["hidratante"],
+  emb: ["embalagem"], frag: ["fragrancia"],
   prot: ["protetor"], solar: ["sol"], un: ["unidade"], pct: ["pacote"],
   cx: ["caixa"], ml: ["mililitro"], gr: ["grama"], cap: ["capilar"],
 };
