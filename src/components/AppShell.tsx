@@ -17,16 +17,15 @@ import {
 
 const nav = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, admin: false },
-  { to: "/mapa", label: "Mapa", icon: Map, admin: false },
-  { to: "/enderecamento-dinamico", label: "Endereçamento Dinâmico", icon: PanelsTopLeft, admin: false },
+  { to: "/mapa", label: "Mapa de Endereçamento", icon: Map, admin: false },
+  { to: "/enderecamento-dinamico", label: "Endereçamento Auxiliar", icon: PanelsTopLeft, admin: false },
   { to: "/pesquisa", label: "Pesquisa", icon: Search, admin: false },
-  { to: "/layout-interno", label: "Layout Interno", icon: Grid3X3, admin: false },
   { to: "/caixas-fechadas", label: "Porta-Palete", icon: PackageCheck, admin: false },
   { to: "/reposicao", label: "Reposição", icon: ClipboardList, admin: false },
   { to: "/movimentacao", label: "Movimentação", icon: ArrowLeftRight, admin: false },
+  { to: "/exportacoes", label: "Exportações", icon: Download, admin: false },
   { to: "/importacoes", label: "Importações", icon: Upload, admin: false },
   { to: "/historico", label: "Histórico", icon: History, admin: false },
-  { to: "/exportacoes", label: "Exportações", icon: Download, admin: false },
   { to: "/ajuda", label: "Ajuda", icon: HelpCircle, admin: false },
   { to: "/usuarios", label: "Usuários", icon: Users, admin: true },
   { to: "/perfil", label: "Configurações do Usuário", icon: UserCog, admin: false },
@@ -73,8 +72,8 @@ function Marca({ compacto = false }: { compacto?: boolean }) {
         <Boxes className={compacto ? "size-[19px]" : "size-5"} />
       </span>
       <div className="min-w-0 leading-none">
-        <p className={cn("whitespace-nowrap font-extrabold tracking-tight text-foreground", compacto ? "text-sm" : "text-base")}>VD ROCCO</p>
-        <p className="mt-1 text-[9px] font-semibold tracking-[0.32em] text-muted-foreground">LITORAL</p>
+        <p className={cn("whitespace-nowrap border-b-2 border-primary pb-0.5 font-extrabold tracking-[0.12em] text-foreground", compacto ? "text-[10px]" : "text-xs")}>VD AMS</p>
+        <p className={cn("mt-0.5 whitespace-nowrap font-extrabold tracking-[0.18em] text-foreground", compacto ? "text-xs" : "text-sm")}>ROCCO</p>
       </div>
     </div>
   );
@@ -177,7 +176,7 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
 
   const mobileNav = [
     { to: "/pesquisa", label: "Pesquisa", icon: Search },
-    { to: "/mapa", label: "Mapa", icon: Map },
+    { to: "/mapa", label: "Mapa de Endereçamento", icon: Map },
     { to: "/caixas-fechadas", label: "Porta-Palete", icon: PackageCheck },
     { to: "/", label: "Painel", icon: LayoutDashboard },
   ] as const;
@@ -219,7 +218,7 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
 
         <main className="page-enter mx-auto w-full max-w-[1440px] flex-1 px-3 pb-28 pt-4 sm:px-5 sm:pt-5 lg:px-7 lg:pb-8">
           <div className="mb-4 lg:hidden">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">VD ROCCO LITORAL</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">VD AMS ROCCO</p>
             <h1 className="mt-1 text-xl font-bold tracking-tight text-foreground">{title}</h1>
           </div>
           {children}
