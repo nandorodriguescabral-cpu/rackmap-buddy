@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { liberarAudio } from "@/lib/sons";
 import { useApp } from "@/lib/store";
 import { supabase } from "@/integrations/supabase/client";
+import { extrairSku } from "@/lib/sku";
 import {
   agruparCaixas,
   aoMudarSyncCaixas,
@@ -1027,36 +1028,41 @@ function EditorSku({
     const digitos = texto.replace(/\D/g, "").slice(0, 6);
     return digitos.length > 2 ? `${digitos.slice(0, 2)}/${digitos.slice(2)}` : digitos;
   };
+  const validarSkuNaBase = async (entrada: string) => {
+    // Leitor pode enviar o código de barras completo; no sistema, a chave é o SKU extraído.
+    const sku = extrairSku(entrada);
+    if (!sku) throw new Error("Código inválido. Não foi possível identificar o SKU.");
+    const { data: fonte, error: erroFonte } = await supabase
+      .from("fontes")
+      .select("ativa")
+      .eq("id", "base_geral")
+      .maybeSingle();
+    if (erroFonte) throw new Error(`Falha ao consultar a Base Geral: ${erroFonte.message}`);
+    if (!fonte?.ativa)
+      throw new Error("A Base Geral não está ativa. Importe a Base Geral antes de cadastrar SKUs.");
+    const { data: produto, error } = await supabase
+      .from("produtos")
+      .select("sku")
+      .eq("sku", sku)
+      .limit(1)
+      .maybeSingle();
+    if (error) throw new Error(`Falha ao consultar o SKU na Base Geral: ${error.message}`);
+    if (!produto)
+      throw new Error(`SKU ${sku} não existe na Base Geral. Cadastro bloqueado.`);
+    return sku;
+  };
+
   const salvarNovo = async () => {
     const match = validade.match(/^(0[1-9]|1[0-2])\/(20\d{2})$/);
     if (!valor) return toast.error("Bipe ou informe o SKU.");
     if (!match) return toast.error("Validade inválida. Use MM/AAAA.");
     setValidandoSku(true);
     try {
-      const { data: fonte, error: erroFonte } = await supabase
-        .from("fontes")
-        .select("ativa")
-        .eq("id", "base_geral")
-        .maybeSingle();
-      if (erroFonte) throw new Error(erroFonte.message);
-      if (!fonte?.ativa) {
-        toast.error("A Base Geral não está ativa. Importe a Base Geral antes de cadastrar SKUs.");
-        return;
-      }
-      const { data: produto, error } = await supabase
-        .from("produtos")
-        .select("sku")
-        .eq("sku", valor)
-        .maybeSingle();
-      if (error) throw new Error(error.message);
-      if (!produto) {
-        toast.error(`SKU ${valor} não existe na Base Geral. Cadastro bloqueado.`);
-        return;
-      }
+      const skuConfirmado = await validarSkuNaBase(valor);
       const iso = `${match[2]}-${match[1]}-01`;
       onAplicar(
         espaco,
-        { sku: valor, descricao: descricaoConhecida(valor), validade: iso },
+        { sku: skuConfirmado, descricao: descricaoConhecida(skuConfirmado), validade: iso },
         "Inclusão de SKU com validade no Porta-Palete",
       );
       setSku("");
@@ -1071,14 +1077,27 @@ function EditorSku({
         if (!proximo) toast.success("Posição completa: limite de 6 SKUs atingido.");
       });
     } catch (erro) {
-      toast.error(erro instanceof Error ? `Não foi possível validar o SKU: ${erro.message}` : "Falha ao validar o SKU na Base Geral.");
+      toast.error(erro instanceof Error ? erro.message : "Falha ao validar o SKU na Base Geral.");
     } finally {
       setValidandoSku(false);
     }
   };
-  const salvarEdicao = () => {
-    const descricao = valor ? descricaoConhecida(valor) : "";
-    onAplicar(espaco, { sku: valor, descricao }, valor ? "Alteração de SKU no Porta-Palete" : "Remoção de SKU no Porta-Palete");
+
+  const salvarEdicao = async () => {
+    if (!valor) {
+      onAplicar(espaco, { sku: "", descricao: "" }, "Remoção de SKU no Porta-Palete");
+      return;
+    }
+    if (valor === espaco.sku) return;
+    setValidandoSku(true);
+    try {
+      const skuConfirmado = await validarSkuNaBase(valor);
+      onAplicar(espaco, { sku: skuConfirmado, descricao: descricaoConhecida(skuConfirmado) }, "Alteração de SKU no Porta-Palete");
+    } catch (erro) {
+      toast.error(erro instanceof Error ? erro.message : "Falha ao validar o SKU na Base Geral.");
+    } finally {
+      setValidandoSku(false);
+    }
   };
 
   return (
@@ -1093,7 +1112,7 @@ function EditorSku({
           if (evento.key !== "Enter") return;
           evento.preventDefault();
           if (espaco.sku) {
-            if (valor !== espaco.sku) salvarEdicao();
+            if (valor !== espaco.sku) void salvarEdicao();
             return;
           }
           if (!valor) return;
@@ -1101,7 +1120,7 @@ function EditorSku({
         }}
         className="h-9 font-mono text-xs"
         placeholder="Bipe o SKU"
-        disabled={!espaco.sku && etapaValidade}
+        disabled={validandoSku || (!espaco.sku && etapaValidade)}
       />
       {!espaco.sku ? (
         <span className="truncate text-[11px] text-muted-foreground">
@@ -1113,7 +1132,7 @@ function EditorSku({
       {!espaco.sku ? (
         <span className="text-[10px] text-muted-foreground">Obrigatória</span>
       ) : (
-        <Button size="sm" variant="outline" className="h-9 px-3 text-xs" disabled={valor === espaco.sku} onClick={salvarEdicao}>Salvar</Button>
+        <Button size="sm" variant="outline" className="h-9 px-3 text-xs" disabled={valor === espaco.sku} onClick={() => void salvarEdicao()} disabled={validandoSku}>Salvar</Button>
       )}
       {!espaco.sku && etapaValidade && (
         <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/50 p-4 sm:items-center">
