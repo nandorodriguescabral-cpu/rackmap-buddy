@@ -218,8 +218,8 @@ function Reposicao() {
                     const valor = ev.target.value;
                     setCodigo(valor);
                     if (timerLeitura.current) clearTimeout(timerLeitura.current);
-                    if (valor.replace(/\D/g, "").length >= 8) {
-                      timerLeitura.current = setTimeout(() => bipar(valor), 220);
+                    if (valor.replace(/\D/g, "").length >= 6) {
+                      timerLeitura.current = setTimeout(() => bipar(valor), 450);
                     }
                   }}
                   onKeyDown={(ev) => {
@@ -300,8 +300,8 @@ function Reposicao() {
               </div>
             </div>
             {itensSelecionados.length > 0 && (
-              <Button size="sm" variant="outline" onClick={() => window.print()} disabled={finalizando}>
-                <Printer className="size-4" /> Imprimir folha
+              <Button size="sm" variant="outline" onClick={baixarFolha} disabled={finalizando}>
+                <Download className="size-4" /> Baixar folha
               </Button>
             )}
             {selecionados.length > 0 && <Button size="sm" variant="ghost" disabled={finalizando} onClick={() => setSelecionados([])}>Limpar lista</Button>}
