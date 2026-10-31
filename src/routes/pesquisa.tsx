@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { buscar, criarIndice } from "@/lib/busca";
 import { useDados } from "@/lib/dados-cache";
 import { listarLayouts, subendereco, type LayoutInterno } from "@/lib/layout-interno";
-import { carregarCaixas, rotuloValidade, estadoValidade, type EspacoCaixa } from "@/lib/caixas";
+import { carregarCaixas, rotuloValidade, estadoValidade, estaRetirada, type EspacoCaixa } from "@/lib/caixas";
 import { useAuth } from "@/lib/auth";
 import {
   carregarImagens,
@@ -149,6 +149,19 @@ function Pesquisa() {
       const arr = m.get(e.sku) ?? [];
       arr.push(e);
       m.set(e.sku, arr);
+    }
+    return m;
+  }, [caixas]);
+
+  /** Sugestão FEFO por SKU: primeira caixa disponível com validade cadastrada. */
+  const sugestoesFefoPorSku = useMemo(() => {
+    const m = new Map<string, EspacoCaixa>();
+    for (const e of caixas) {
+      if (!e.sku || !e.validade || estaRetirada(e.status)) continue;
+      const atual = m.get(e.sku);
+      if (!atual || (e.validade ?? "").localeCompare(atual.validade ?? "") < 0) {
+        m.set(e.sku, e);
+      }
     }
     return m;
   }, [caixas]);
@@ -482,6 +495,7 @@ function Pesquisa() {
             {visiveis.map((r) => {
               const internos = internosPorSku.get(r.codigo) ?? [];
               const espacosCaixas = caixasPorSku.get(r.codigo) ?? [];
+              const sugestaoFefo = sugestoesFefoPorSku.get(r.codigo) ?? null;
               const img = imagens[r.codigo];
               const alocacoes = sgi.get(r.codigo) ?? [];
               const enderecosDoSku = posicoesPorSku.get(r.codigo) ?? (r.posicao ? [r.posicao] : []);
@@ -637,6 +651,35 @@ function Pesquisa() {
                         </div>
                       ) : (
                         <p className="mt-2 text-xs text-muted-foreground">Sem endereço oficial.</p>
+                      )}
+
+                      {sugestaoFefo && (
+                        <div className="mt-2 rounded-xl border border-success/30 bg-success/5 p-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-[9px] font-bold uppercase tracking-wider text-success">
+                                Sugestão de retirada · FEFO
+                              </p>
+                              <p className="mt-0.5 text-xs font-bold text-foreground">
+                                {sugestaoFefo.endereco} · espaço {sugestaoFefo.slot}
+                              </p>
+                              <p className="text-[11px] text-muted-foreground">
+                                Validade mais próxima: {rotuloValidade(sugestaoFefo.validade)}
+                              </p>
+                            </div>
+                            <button
+                              onClick={() =>
+                                navigate({
+                                  to: "/caixas-fechadas",
+                                  search: { endereco: sugestaoFefo.endereco, edicao: true },
+                                })
+                              }
+                              className="shrink-0 rounded-lg bg-success/10 px-3 py-2 text-[10px] font-bold text-success hover:bg-success/15"
+                            >
+                              Abrir posição
+                            </button>
+                          </div>
+                        </div>
                       )}
 
                       {!!enderecosDinamicos.length && (
