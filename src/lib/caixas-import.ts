@@ -239,6 +239,30 @@ export async function analisarPlanilhaCaixas(
   nomeArquivo: string,
 ): Promise<PreviaCaixas> {
   const { aba, espacos: espacosPlanilha, cols } = lerPlanilhaCaixas(buffer, nomeArquivo);
+
+  // Códigos escritos diretamente na planilha também precisam existir na Base Geral.
+  const codigosImportados = [...new Set(espacosPlanilha.map((e) => e.sku).filter(Boolean))];
+  if (codigosImportados.length) {
+    const { data: fonteBase, error: erroFonteBase } = await supabase
+      .from("fontes")
+      .select("ativa")
+      .eq("id", "base_geral")
+      .maybeSingle();
+    if (erroFonteBase) throw new Error(erroFonteBase.message);
+    if (!fonteBase?.ativa)
+      throw new Error("A Base Geral precisa estar ativa para importar códigos no Porta-Palete.");
+    const encontrados = new Set<string>();
+    for (let i = 0; i < codigosImportados.length; i += 500) {
+      const lote = codigosImportados.slice(i, i + 500);
+      const { data, error } = await supabase.from("produtos").select("sku").in("sku", lote);
+      if (error) throw new Error(`Falha ao validar os códigos da planilha: ${error.message}`);
+      for (const produto of data ?? []) encontrados.add(produto.sku);
+    }
+    const desconhecidos = codigosImportados.filter((sku) => !encontrados.has(sku));
+    if (desconhecidos.length)
+      throw new Error(`A planilha contém ${desconhecidos.length} código(s) que não existem na Base Geral: ${desconhecidos.slice(0, 10).join(", ")}${desconhecidos.length > 10 ? "..." : ""}. Nenhuma alteração foi aplicada.`);
+  }
+
   const atuais = await lerBancoCaixas();
   const atuaisPorEndereco = new Map(atuais.map((e) => [chave(e.endereco, e.slot), e]));
   // A planilha é autoridade quando traz um SKU. Quando a célula vem vazia,
