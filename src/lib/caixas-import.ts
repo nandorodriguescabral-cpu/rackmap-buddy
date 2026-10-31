@@ -5,7 +5,7 @@
  * são apenas espelhos rápidos dos dados desse arquivo.
  */
 import * as XLSX from "xlsx";
-import { get as idbGet, set as idbSet } from "idb-keyval";
+import { del as idbDel, get as idbGet, set as idbSet } from "idb-keyval";
 import { supabase } from "@/integrations/supabase/client";
 import type { EspacoCaixa } from "./caixas.functions";
 import { serialParaIso } from "./caixas.functions";
@@ -53,7 +53,6 @@ export type ModeloOperacional = {
 
 const K_MODELO = "rocco.caixas.modelo";
 const BUCKET_MODELOS = "planilhas";
-const CAMINHO_MODELO = "original/porta-palete.xlsx";
 
 export const lerModeloOperacional = async (): Promise<ModeloOperacional | null> => {
   // O arquivo central é a fonte oficial: qualquer navegador/dispositivo baixa
@@ -65,6 +64,10 @@ export const lerModeloOperacional = async (): Promise<ModeloOperacional | null> 
       .eq("id", "porta_palete")
       .maybeSingle();
     if (erroFonte) throw new Error(erroFonte.message);
+    if (fonte && !fonte.ativa) {
+      await idbDel(K_MODELO);
+      return null;
+    }
     if (fonte?.ativa && fonte.storage_path) {
       const { data, error } = await supabase.storage.from(BUCKET_MODELOS).download(fonte.storage_path);
       if (error) throw new Error(error.message);
