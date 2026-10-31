@@ -277,8 +277,32 @@ function Pesquisa() {
           ),
         )
       : filtrado;
-    return porRua;
-  }, [consulta, indice, catalogoCompleto, filtro, caixasPorSku, ruaFiltro, posicoes]);
+
+    // Prioriza produtos que o colaborador consegue localizar no estoque.
+    // A relevância textual da busca continua preservada dentro de cada grupo.
+    const temEndereco = (r: (typeof catalogoCompleto)[number]) =>
+      !!r.posicao ||
+      internosPorSku.has(r.codigo) ||
+      caixasPorSku.has(r.codigo) ||
+      indiceDinamico.porSku.has(r.codigo) ||
+      sgi.has(r.codigo);
+
+    const prioridade = (r: (typeof catalogoCompleto)[number]) => {
+      const emEstoque = (r.estoque ?? 0) > 0;
+      const enderecado = temEndereco(r);
+      if (emEstoque && enderecado) return 0;
+      if (emEstoque) return 1;
+      if (enderecado) return 2;
+      return 3;
+    };
+
+    // sort é estável: em cada faixa mantém a ordem de relevância calculada
+    // pelo mecanismo de busca inteligente.
+    return [...porRua].sort((a, b) => prioridade(a) - prioridade(b));
+  }, [
+    consulta, indice, catalogoCompleto, filtro, caixasPorSku, ruaFiltro, posicoes,
+    internosPorSku, indiceDinamico, sgi,
+  ]);
 
   // ao mudar consulta/filtros, volta ao primeiro bloco da lista
   useEffect(() => {
