@@ -238,7 +238,7 @@ function CaixasFechadas() {
           setEspacos((lista) =>
             lista.map((item) => (item.sheetRow === espaco.sheetRow ? espaco : item)),
           );
-          toast.error(e instanceof Error ? e.message : "Falha ao gravar na planilha");
+          toast.error(e instanceof Error ? e.message : "Falha ao salvar no banco");
         });
     },
     [],
@@ -505,10 +505,6 @@ function CaixasFechadas() {
               slotAberto={slotAberto}
               onStatusEspaco={alterarStatusEspaco}
               onAplicar={aplicar}
-              onFechar={() => {
-                setAberta(null);
-                setSlotAberto(null);
-              }}
             />
           </DialogContent>
         )}
@@ -761,7 +757,6 @@ function PainelPosicaoCaixa({
   slotAberto,
   onStatusEspaco,
   onAplicar,
-  onFechar,
 }: {
   pos: PosicaoCaixa;
   edicao: boolean;
@@ -774,7 +769,6 @@ function PainelPosicaoCaixa({
   slotAberto: number | null;
   onStatusEspaco: (espaco: EspacoCaixa, status: StatusFisicoCaixa) => void;
   onAplicar: (espaco: EspacoCaixa, mudanca: MudancaCaixa, acao: string) => void;
-  onFechar: () => void;
 }) {
   const ocupados = pos.espacos.filter((e) => e.sku).length;
   const primeiroSlotVazio = pos.espacos.find((e) => e.slot <= 6 && !e.sku)?.slot ?? null;
@@ -963,13 +957,34 @@ function EditorSku({
   const [validade, setValidade] = useState(rotuloValidade(espaco.validade));
   const [etapaValidade, setEtapaValidade] = useState(false);
   const validadeRef = useRef<HTMLInputElement>(null);
+  const timerBipagem = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     setSku(espaco.sku);
     setValidade(rotuloValidade(espaco.validade));
     setEtapaValidade(false);
   }, [espaco.sku, espaco.validade]);
+  useEffect(() => () => {
+    if (timerBipagem.current) clearTimeout(timerBipagem.current);
+  }, []);
 
   const valor = sku.trim();
+  const abrirValidade = () => {
+    if (!sku.trim() || etapaValidade) return;
+    if (timerBipagem.current) clearTimeout(timerBipagem.current);
+    setEtapaValidade(true);
+    requestAnimationFrame(() => validadeRef.current?.focus());
+  };
+  const digitarSku = (texto: string) => {
+    const limpo = texto.replace(/\\D/g, "").slice(0, 30);
+    setSku(limpo);
+    if (timerBipagem.current) clearTimeout(timerBipagem.current);
+    if (!espaco.sku && limpo.length >= 5) {
+      timerBipagem.current = setTimeout(() => {
+        setEtapaValidade(true);
+        requestAnimationFrame(() => validadeRef.current?.focus());
+      }, 280);
+    }
+  };
   const formatarValidade = (texto: string) => {
     const digitos = texto.replace(/\D/g, "").slice(0, 6);
     return digitos.length > 2 ? `${digitos.slice(0, 2)}/${digitos.slice(2)}` : digitos;
@@ -1008,7 +1023,7 @@ function EditorSku({
         inputMode="numeric"
         data-bipagem-slot={espaco.slot}
         autoFocus={autoFocus && !espaco.sku}
-        onChange={(evento) => setSku(evento.target.value)}
+        onChange={(evento) => digitarSku(evento.target.value)}
         onKeyDown={(evento) => {
           if (evento.key !== "Enter") return;
           evento.preventDefault();
@@ -1017,8 +1032,7 @@ function EditorSku({
             return;
           }
           if (!valor) return;
-          setEtapaValidade(true);
-          requestAnimationFrame(() => validadeRef.current?.focus());
+          abrirValidade();
         }}
         className="h-9 font-mono text-xs"
         placeholder="Bipe o SKU"
