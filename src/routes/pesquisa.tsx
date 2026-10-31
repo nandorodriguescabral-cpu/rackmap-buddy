@@ -654,7 +654,11 @@ function Pesquisa() {
                       )}
 
                       {sugestaoFefo && (
-                        <div className="mt-2 rounded-xl border border-success/30 bg-success/5 p-3">
+                        <div className="mt-2 min-w-0">
+                          <p className="mb-1 flex items-center gap-1 text-[9px] font-bold text-muted-foreground uppercase">
+                            <Building2 className="size-3" /> PORTA PALETE
+                          </p>
+                          <div className="rounded-xl border border-success/30 bg-success/5 p-3">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="min-w-0">
                               <p className="text-[9px] font-bold uppercase tracking-wider text-success">
