@@ -342,3 +342,61 @@ button:not(:disabled):active,
 .rack-editor-content > *:nth-child(3) { animation-delay: 130ms; }
 .rack-editor-content > *:nth-child(4) { animation-delay: 190ms; }
 
+
+
+/* Folha de separação de reposição — somente impressão */
+.replenicao-print { display: none; }
+
+@media print {
+  @page { size: A4 portrait; margin: 14mm; }
+  body * { visibility: hidden !important; }
+  .replenicao-print,
+  .replenicao-print * { visibility: visible !important; }
+  .replenicao-print {
+    display: block !important;
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    color: #172033 !important;
+    background: #fff !important;
+    font-family: Arial, sans-serif !important;
+    font-size: 10pt !important;
+  }
+  .replenicao-print-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding-bottom: 16px;
+    border-bottom: 2px solid #1e4f91;
+  }
+  .replenicao-print-brand { display: flex; align-items: center; gap: 10px; }
+  .replenicao-print-mark {
+    display: grid; place-items: center; width: 42px; height: 42px;
+    color: #fff; background: #1e4f91; border-radius: 10px;
+  }
+  .replenicao-print-brand strong { display: block; font-size: 15pt; letter-spacing: -.5px; }
+  .replenicao-print-brand small { display: block; margin-top: 2px; font-size: 7pt; letter-spacing: 3px; color: #52627a; }
+  .replenicao-print-title { text-align: right; }
+  .replenicao-print-title h1 { margin: 0; font-size: 22pt; font-weight: 800; }
+  .replenicao-print-title p { margin: 3px 0 0; color: #64748b; font-size: 9pt; }
+  .replenicao-print-meta {
+    display: flex; flex-wrap: wrap; gap: 18px;
+    margin: 18px 0; padding: 10px 12px;
+    background: #f1f5f9; border: 1px solid #dbe3ed; border-radius: 6px;
+    font-size: 9pt;
+  }
+  .replenicao-print-table { width: 100%; border-collapse: collapse; }
+  .replenicao-print-table th {
+    padding: 9px 8px; color: #fff; background: #1e4f91;
+    text-align: left; font-size: 8pt; text-transform: uppercase; letter-spacing: .5px;
+  }
+  .replenicao-print-table td { padding: 10px 8px; border-bottom: 1px solid #dbe3ed; vertical-align: middle; }
+  .replenicao-print-table tr { break-inside: avoid; }
+  .replenicao-print-sku { font-family: monospace; font-weight: 700; font-size: 11pt; }
+  .replenicao-print-check { display: inline-block; width: 14px; height: 14px; border: 1px solid #64748b; border-radius: 3px; }
+  .replenicao-print-footer {
+    margin-top: 24px; padding-top: 8px; border-top: 1px solid #dbe3ed;
+    color: #64748b; font-size: 8pt; text-align: center;
+  }
+}
