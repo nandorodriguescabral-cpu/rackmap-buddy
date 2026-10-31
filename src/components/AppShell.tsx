@@ -70,6 +70,7 @@ function Navegacao({ aoNavegar }: { aoNavegar?: () => void }) {
             <Link
               key={n.to}
               to={n.to}
+              search={n.to === "/" ? { painel: "1" } : undefined}
               onClick={aoNavegar}
               className={cn(
                 "flex items-center gap-4 rounded-xl px-4 py-3.5 text-[15px] font-semibold transition-colors",

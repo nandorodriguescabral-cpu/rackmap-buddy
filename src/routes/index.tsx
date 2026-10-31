@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { ouvirRacksDinamicosCloud } from "@/lib/enderecamento-dinamico-cloud";
 import { statusPosicao } from "@/lib/enderecamento-dinamico";
@@ -32,6 +32,12 @@ import { listarLayouts } from "@/lib/layout-interno";
 import { carregarCaixas, resumoCaixas } from "@/lib/caixas";
 
 export const Route = createFileRoute("/")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    painel: search["painel"] == null ? undefined : String(search["painel"]),
+  }),
+  beforeLoad: ({ search }) => {
+    if (search.painel !== "1") throw redirect({ to: "/pesquisa" });
+  },
   head: () => ({
     meta: [
       { title: "Painel — VD ROCCO | Endereçamento de estoque" },

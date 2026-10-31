@@ -162,17 +162,23 @@ export const useApp = create<State>((set, get) => ({
 
   recarregarMateriais: async () => {
     set({ carregandoMateriais: true });
-    try {
-      const materiais = await carregarMateriais();
-      // A Base Geral de Produtos é a origem dos SKUs/descrições — não repetimos
-      // o download da tabela de produtos na sincronização do mapa.
+    const publicar = (materiais: Material[], cache = false) => {
+      // A Base Geral de Produtos é a origem dos SKUs e descrições.
       const porSku = new Map(get().posicoes.flatMap((p) => skusDaPosicao(p.codigo).map((sku) => [sku, p.id] as const)));
       const produtos: Produto[] = materiais.map((m) => ({
         codigo: m.sku,
         descricao: m.descricao,
         posicaoId: porSku.get(m.sku) ?? null,
       }));
-      set(produtos.length ? { materiais, produtos } : { materiais });
+      set({
+        materiais,
+        ...(produtos.length ? { produtos } : {}),
+        ...(cache && materiais.length ? { carregandoMateriais: false } : {}),
+      });
+    };
+    try {
+      const materiais = await carregarMateriais((cache) => publicar(cache, true));
+      publicar(materiais);
     } finally {
       set({ carregandoMateriais: false });
     }
@@ -203,15 +209,24 @@ export const useApp = create<State>((set, get) => ({
   },
 
   carregar: async () => {
-    // 0. as fontes mandam: planilha apagada limpa o cache deste aparelho
+    if (get().pronto) return;
+
+    // A consulta das fontes vem primeiro por segurança: uma planilha desativada
+    // nunca pode reaparecer a partir de um cache antigo deste dispositivo.
     const fontes = await carregarFontes();
     set({ fontes });
 
-    // 1. cache local primeiro — o app abre instantaneamente e funciona offline
-    const saved = await idbGet<{ base: BaseData | null; posicoes: Position[]; produtos: Produto[] }>(K_BASE);
-    const alteracoes = (await idbGet<Alteracao[]>(K_ALT)) ?? [];
-    const versoes = (await idbGet<Versao[]>(K_VER)) ?? [];
-    const config = { ...configPadrao, ...((await idbGet<Config>(K_CFG)) ?? {}) };
+    // Recupera o estado local em paralelo e libera a interface sem aguardar
+    // envio da fila, sincronização da estrutura ou download da planilha original.
+    const [saved, alteracoesSalvas, versoesSalvas, configSalva] = await Promise.all([
+      idbGet<{ base: BaseData | null; posicoes: Position[]; produtos: Produto[] }>(K_BASE),
+      idbGet<Alteracao[]>(K_ALT),
+      idbGet<Versao[]>(K_VER),
+      idbGet<Config>(K_CFG),
+    ]);
+    const alteracoes = alteracoesSalvas ?? [];
+    const versoes = versoesSalvas ?? [];
+    const config = { ...configPadrao, ...(configSalva ?? {}) };
     set({
       pronto: true,
       base: saved?.base ?? null,
@@ -222,15 +237,24 @@ export const useApp = create<State>((set, get) => ({
       config,
     });
 
-    // 2. fila offline + banco central (fonte oficial da estrutura)
     iniciarSync();
     aoMudarFila((n) => set({ pendentes: n }));
     void get().recarregarMateriais();
-    // O banco central é sempre consultado: qualquer dispositivo autorizado
-    // recebe a mesma estrutura, mesmo sem nunca ter importado nada localmente.
-    await enviarFila();
-    await get().sincronizarDaNuvem();
-    assinarRealtime(() => void get().sincronizarDaNuvem());
+
+    // Operações de rede são executadas em segundo plano, sem segurar a Pesquisa.
+    void (async () => {
+      try {
+        // Uma falha ao enviar a fila não deve impedir a tentativa de atualização.
+        try {
+          await enviarFila();
+        } catch {
+          // A fila permanece persistida para uma nova tentativa.
+        }
+        await get().sincronizarDaNuvem();
+      } finally {
+        assinarRealtime(() => void get().sincronizarDaNuvem());
+      }
+    })();
   },
 
 
