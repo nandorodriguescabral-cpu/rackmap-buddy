@@ -174,7 +174,7 @@ async function estilizarPlanilhaExportada(zip: JSZip, caminho: string) {
       const ref = `${col}${row}`;
       let style = band === 1 ? 2 : 3;
       if (col === "F") {
-        const cell = xml.match(new RegExp(`<c\b[^>]*\br="${ref}"[^>]*>[\s\S]*?</c>`))?.[0] ?? "";
+        const cell = xml.match(new RegExp(String.raw`<c\b[^>]*\br="${ref}"[^>]*>[\s\S]*?</c>`))?.[0] ?? "";
         if (/DISPONIVEL/i.test(cell)) style = 4;
         else if (/RETIRADO/i.test(cell)) style = 5;
       }
@@ -207,14 +207,14 @@ async function estilizarPlanilhaExportada(zip: JSZip, caminho: string) {
 
 function aplicarEstiloCelula(xml: string, ref: string, styleId: number) {
   const escaped = ref.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\const mesAno =");
-  const re = new RegExp(`<c\b([^>]*\br="${escaped}"[^>]*)(/?>)([\s\S]*?)</c>`);
+  const re = new RegExp(String.raw`<c\b([^>]*\br="${escaped}"[^>]*)(/?>)([\s\S]*?)</c>`);
   const match = xml.match(re);
   if (match) {
     const attrs = match[1]!.replace(/\s+s="\d+"/, "");
     return xml.replace(re, `<c${attrs} s="${styleId}"${match[2]}${match[3]}</c>`);
   }
   const row = Number(ref.replace(/[A-Z]/g, ""));
-  const rowRe = new RegExp(`(<row\b[^>]*\br="${row}"[^>]*>)([\s\S]*?)(</row>)`);
+  const rowRe = new RegExp(String.raw`(<row\b[^>]*\br="${row}"[^>]*>)([\s\S]*?)(</row>)`);
   if (!rowRe.test(xml)) return xml;
   return xml.replace(rowRe, `$1$2<c r="${ref}" s="${styleId}"/>$3`);
 }
