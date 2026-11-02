@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 190" role="img" aria-labelledby="title">
+<title id="title">VD AMS</title>
+<defs>
+ <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0B2A62"/><stop offset=".55" stop-color="#075CCB"/><stop offset="1" stop-color="#10A8F5"/></linearGradient>
+ <linearGradient id="swoosh" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#42C8FF"/><stop offset=".55" stop-color="#0877E8"/><stop offset="1" stop-color="#06275C"/></linearGradient>
+</defs>
+<g transform="translate(12 4)">
+ <path d="M46 104V53L132 8l86 45v51" fill="none" stroke="#09285D" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M69 103V64l63-33 63 33v39" fill="none" stroke="#0C4FAE" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+ <g fill="url(#blue)" stroke="#fff" stroke-width="3" stroke-linejoin="round">
+  <path d="M91 77l29-15 29 15v29l-29 15-29-15z"/>
+  <path d="M145 77l29-15 29 15v29l-29 15-29-15z"/>
+  <path d="M118 48l29-15 29 15v28l-29 15-29-15z"/>
+ </g>
+ <path d="M18 81h49M8 97h64M0 113h72" stroke="#25A9F5" stroke-width="8" stroke-linecap="round"/>
+ <path d="M20 139c105 7 238-5 330-39 35-13 63-31 83-53-7 29-28 55-61 73-85 47-232 60-352 45" fill="url(#swoosh)"/>
+</g>
+<text x="320" y="174" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="66" font-weight="900" letter-spacing="2" fill="#08275C">VD AMS</text>
+</svg>
