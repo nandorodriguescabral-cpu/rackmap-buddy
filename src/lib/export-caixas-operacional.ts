@@ -52,7 +52,7 @@ function aplicarNoXml(xmlOriginal: string, alteracoes: Alteracao[]) {
     const ref = a.ref;
     const linha = Number(ref.replace(/[A-Z]/g, ""));
     const cellRe = new RegExp(
-      `<${P}c\\b([^>]*\\br="${ref}"[^>]*?)(\\/>|>[\\s\\S]*?<\\/${P}c>)`,
+      `<${P}c\b([^>]*\br="${ref}"[^>]*?)(\/>|>[\s\S]*?<\/${P}c>)`,
     );
     const match = xml.match(cellRe);
     const celula = (attrs: string) => {
@@ -73,13 +73,13 @@ function aplicarNoXml(xmlOriginal: string, alteracoes: Alteracao[]) {
     // célula ainda não existe: insere na linha, em ordem de coluna
     const alvo = colIndexFromRef(ref);
     const nova = celula("");
-    const rowRe = new RegExp(`(<${P}row\\b[^>]*\\br="${linha}"[^>]*>)([\\s\\S]*?)(<\\/${P}row>)`);
+    const rowRe = new RegExp(`(<${P}row\b[^>]*\br="${linha}"[^>]*>)([\s\S]*?)(<\/${P}row>)`);
     const rowMatch = xml.match(rowRe);
     if (rowMatch) {
       const interno = rowMatch[2] ?? "";
       const celulas = [
         ...interno.matchAll(
-          new RegExp(`<${P}c\\b[^>]*\\br="([A-Z]+\\d+)"[\\s\\S]*?(?:\\/>|<\\/${P}c>)`, "g"),
+          new RegExp(`<${P}c\b[^>]*\br="([A-Z]+\d+)"[\s\S]*?(?:\/>|<\/${P}c>)`, "g"),
         ),
       ];
       const anterior = celulas.filter((c) => colIndexFromRef(c[1]!) < alvo).pop();
@@ -89,7 +89,7 @@ function aplicarNoXml(xmlOriginal: string, alteracoes: Alteracao[]) {
       xml = xml.replace(rowRe, `$1${atualizado}$3`);
       continue;
     }
-    const linhaVaziaRe = new RegExp(`<${P}row\\b([^>]*\\br="${linha}"[^>]*)\\/>`);
+    const linhaVaziaRe = new RegExp(`<${P}row\b([^>]*\br="${linha}"[^>]*)\/>`);
     if (linhaVaziaRe.test(xml))
       xml = xml.replace(linhaVaziaRe, `<${prefix}row$1>${nova}</${prefix}row>`);
   }
@@ -148,7 +148,7 @@ async function estilizarPlanilhaExportada(zip: JSZip, caminho: string) {
   ];
 
   const addToCollection = (xml: string, tag: string, entries: string[]) => {
-    const re = new RegExp(`<${tag} count="(\\d+)">([\\s\\S]*?)</${tag}>`);
+    const re = new RegExp(`<${tag} count="(\d+)">([\s\S]*?)</${tag}>`);
     const match = xml.match(re);
     if (!match) return xml;
     const count = Number(match[1]);
@@ -166,7 +166,7 @@ async function estilizarPlanilhaExportada(zip: JSZip, caminho: string) {
   for (const col of ["B", "C", "D", "E", "F", "G"]) {
     xml = aplicarEstiloCelula(xml, `${col}2`, styleStart);
   }
-  const rowMatches = [...xml.matchAll(/<row\\b[^>]*\\br="(\\d+)"[^>]*>/g)];
+  const rowMatches = [...xml.matchAll(/<row\b[^>]*\br="(\d+)"[^>]*>/g)];
   const lastRow = Math.max(2, ...rowMatches.map((m) => Number(m[1])));
   for (let row = 3; row <= lastRow; row++) {
     const band = row % 2 === 0 ? 1 : 2;
@@ -174,7 +174,7 @@ async function estilizarPlanilhaExportada(zip: JSZip, caminho: string) {
       const ref = `${col}${row}`;
       let style = band === 1 ? 2 : 3;
       if (col === "F") {
-        const cell = xml.match(new RegExp(`<c\\b[^>]*\\br="${ref}"[^>]*>[\\s\\S]*?</c>`))?.[0] ?? "";
+        const cell = xml.match(new RegExp(`<c\b[^>]*\br="${ref}"[^>]*>[\s\S]*?</c>`))?.[0] ?? "";
         if (/DISPONIVEL/i.test(cell)) style = 4;
         else if (/RETIRADO/i.test(cell)) style = 5;
       }
@@ -184,20 +184,20 @@ async function estilizarPlanilhaExportada(zip: JSZip, caminho: string) {
 
   // Colunas com dimensões confortáveis, mantendo os mesmos campos e a ordem original.
   const cols = '<cols><col min="1" max="1" width="3" customWidth="1"/><col min="2" max="2" width="17" customWidth="1"/><col min="3" max="3" width="43" customWidth="1"/><col min="4" max="4" width="14" customWidth="1"/><col min="5" max="5" width="18" customWidth="1"/><col min="6" max="6" width="18" customWidth="1"/><col min="7" max="7" width="20" customWidth="1"/></cols>';
-  if (/<cols\\b/.test(xml)) xml = xml.replace(/<cols\\b[\\s\\S]*?</cols>/, cols);
-  else xml = xml.replace(/(<sheetFormatPr\\b[^>]*\\/?\s*>)/, `$1${cols}`);
+  if (/<cols\b/.test(xml)) xml = xml.replace(/<cols\b[\s\S]*?</cols>/, cols);
+  else xml = xml.replace(/(<sheetFormatPr\b[^>]*\/?\s*>)/, `$1${cols}`);
 
   // Congela o cabeçalho e ativa filtros no intervalo da tabela.
   const views = '<sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="B3" sqref="B3"/></sheetView></sheetViews>';
-  if (/<sheetViews\\b/.test(xml)) xml = xml.replace(/<sheetViews\\b[\\s\\S]*?</sheetViews>/, views);
+  if (/<sheetViews\b/.test(xml)) xml = xml.replace(/<sheetViews\b[\s\S]*?</sheetViews>/, views);
   else xml = xml.replace(/(<worksheet[^>]*>)/, `$1${views}`);
   const filter = `<autoFilter ref="B2:G${lastRow}"/>`;
-  if (/<autoFilter\\b/.test(xml)) xml = xml.replace(/<autoFilter\\b[^>]*\\/>/, filter);
-  else xml = xml.replace(/(<\\/sheetData>)/, `$1${filter}`);
+  if (/<autoFilter\b/.test(xml)) xml = xml.replace(/<autoFilter\b[^>]*\/>/, filter);
+  else xml = xml.replace(/(<\/sheetData>)/, `$1${filter}`);
 
   // Altura uniforme e confortável para leitura.
-  xml = xml.replace(/<row\\b([^>]*\\br="2"[^>]*)>/, '<row$1 ht="30" customHeight="1">');
-  xml = xml.replace(/<row\\b([^>]*\\br="([3-9]|[1-9]\\d{1,})"[^>]*)>/g, (whole, attrs, n) =>
+  xml = xml.replace(/<row\b([^>]*\br="2"[^>]*)>/, '<row$1 ht="30" customHeight="1">');
+  xml = xml.replace(/<row\b([^>]*\br="([3-9]|[1-9]\d{1,})"[^>]*)>/g, (whole, attrs, n) =>
     /customHeight=/.test(attrs) ? whole : `<row${attrs} ht="22" customHeight="1">`,
   );
 
@@ -207,14 +207,14 @@ async function estilizarPlanilhaExportada(zip: JSZip, caminho: string) {
 
 function aplicarEstiloCelula(xml: string, ref: string, styleId: number) {
   const escaped = ref.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\const mesAno =");
-  const re = new RegExp(`<c\\b([^>]*\\br="${escaped}"[^>]*)(/?>)([\\s\\S]*?)</c>`);
+  const re = new RegExp(`<c\b([^>]*\br="${escaped}"[^>]*)(/?>)([\s\S]*?)</c>`);
   const match = xml.match(re);
   if (match) {
-    const attrs = match[1]!.replace(/\\s+s="\\d+"/, "");
+    const attrs = match[1]!.replace(/\s+s="\d+"/, "");
     return xml.replace(re, `<c${attrs} s="${styleId}"${match[2]}${match[3]}</c>`);
   }
   const row = Number(ref.replace(/[A-Z]/g, ""));
-  const rowRe = new RegExp(`(<row\\b[^>]*\\br="${row}"[^>]*>)([\\s\\S]*?)(</row>)`);
+  const rowRe = new RegExp(`(<row\b[^>]*\br="${row}"[^>]*>)([\s\S]*?)(</row>)`);
   if (!rowRe.test(xml)) return xml;
   return xml.replace(rowRe, `$1$2<c r="${ref}" s="${styleId}"/>$3`);
 }
