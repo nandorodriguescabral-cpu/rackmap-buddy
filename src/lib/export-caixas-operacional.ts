@@ -110,6 +110,115 @@ async function caminhoDaAba(zip: JSZip, nomeAba: string) {
   return `xl/${(target ?? "worksheets/sheet1.xml").replace(/^\/?xl\//, "")}`;
 }
 
+
+/**
+ * Aplica uma apresentação profissional à cópia exportada, sem alterar valores,
+ * fórmulas ou a estrutura das colunas/abas do modelo importado.
+ */
+async function estilizarPlanilhaExportada(zip: JSZip, caminho: string) {
+  const estilos = zip.file("xl/styles.xml");
+  const aba = zip.file(caminho);
+  if (!estilos || !aba) return;
+
+  let sx = await estilos.async("string");
+  const fonts = [
+    '<font><sz val="11"/><color rgb="FFFFFFFF"/><b/><name val="Aptos Display"/></font>',
+    '<font><sz val="10"/><color rgb="FF243247"/><name val="Aptos"/></font>',
+    '<font><sz val="10"/><color rgb="FF243247"/><name val="Aptos"/></font>',
+    '<font><sz val="10"/><color rgb="FF166534"/><b/><name val="Aptos"/></font>',
+    '<font><sz val="10"/><color rgb="FF9F1239"/><b/><name val="Aptos"/></font>',
+  ];
+  const fills = [
+    '<fill><patternFill patternType="solid"><fgColor rgb="FF17365D"/><bgColor indexed="64"/></patternFill></fill>',
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFF3F6FA"/><bgColor indexed="64"/></patternFill></fill>',
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/><bgColor indexed="64"/></patternFill></fill>',
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFE8F5EC"/><bgColor indexed="64"/></patternFill></fill>',
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFFCE8EE"/><bgColor indexed="64"/></patternFill></fill>',
+  ];
+  const borders = [
+    '<border><left style="thin"><color rgb="FFE1E7EF"/></left><right style="thin"><color rgb="FFE1E7EF"/></right><top/><bottom style="hair"><color rgb="FFE1E7EF"/></bottom><diagonal/></border>',
+    '<border><left style="thin"><color rgb="FFE1E7EF"/></left><right style="thin"><color rgb="FFE1E7EF"/></right><top/><bottom style="hair"><color rgb="FFE1E7EF"/></bottom><diagonal/></border>',
+  ];
+  const xfs = [
+    '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" horizontal="center" wrapText="1"/></xf>',
+    '<xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>',
+    '<xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>',
+    '<xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" horizontal="center"/></xf>',
+    '<xf numFmtId="0" fontId="4" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" horizontal="center"/></xf>',
+  ];
+
+  const addToCollection = (xml: string, tag: string, entries: string[]) => {
+    const re = new RegExp(`<${tag} count="(\\d+)">([\\s\\S]*?)</${tag}>`);
+    const match = xml.match(re);
+    if (!match) return xml;
+    const count = Number(match[1]);
+    return xml.replace(re, `<${tag} count="${count + entries.length}">${match[2]}${entries.join("")}</${tag}>`);
+  };
+  sx = addToCollection(sx, "fonts", fonts);
+  sx = addToCollection(sx, "fills", fills);
+  sx = addToCollection(sx, "borders", borders);
+  sx = addToCollection(sx, "cellXfs", xfs);
+  // IDs absolutos: 0 é o estilo original; os novos começam após as coleções originais.
+  const styleStart = 1;
+  let xml = await aba.async("string");
+
+  // Cabeçalho da tabela: linha 2, colunas B:G.
+  for (const col of ["B", "C", "D", "E", "F", "G"]) {
+    xml = aplicarEstiloCelula(xml, `${col}2`, styleStart);
+  }
+  const rowMatches = [...xml.matchAll(/<row\\b[^>]*\\br="(\\d+)"[^>]*>/g)];
+  const lastRow = Math.max(2, ...rowMatches.map((m) => Number(m[1])));
+  for (let row = 3; row <= lastRow; row++) {
+    const band = row % 2 === 0 ? 1 : 2;
+    for (const col of ["B", "C", "D", "E", "F", "G"]) {
+      const ref = `${col}${row}`;
+      let style = band === 1 ? 2 : 3;
+      if (col === "F") {
+        const cell = xml.match(new RegExp(`<c\\b[^>]*\\br="${ref}"[^>]*>[\\s\\S]*?</c>`))?.[0] ?? "";
+        if (/DISPONIVEL/i.test(cell)) style = 4;
+        else if (/RETIRADO/i.test(cell)) style = 5;
+      }
+      xml = aplicarEstiloCelula(xml, ref, styleStart + style - 1);
+    }
+  }
+
+  // Colunas com dimensões confortáveis, mantendo os mesmos campos e a ordem original.
+  const cols = '<cols><col min="1" max="1" width="3" customWidth="1"/><col min="2" max="2" width="17" customWidth="1"/><col min="3" max="3" width="43" customWidth="1"/><col min="4" max="4" width="14" customWidth="1"/><col min="5" max="5" width="18" customWidth="1"/><col min="6" max="6" width="18" customWidth="1"/><col min="7" max="7" width="20" customWidth="1"/></cols>';
+  if (/<cols\\b/.test(xml)) xml = xml.replace(/<cols\\b[\\s\\S]*?</cols>/, cols);
+  else xml = xml.replace(/(<sheetFormatPr\\b[^>]*\\/?\s*>)/, `$1${cols}`);
+
+  // Congela o cabeçalho e ativa filtros no intervalo da tabela.
+  const views = '<sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="B3" sqref="B3"/></sheetView></sheetViews>';
+  if (/<sheetViews\\b/.test(xml)) xml = xml.replace(/<sheetViews\\b[\\s\\S]*?</sheetViews>/, views);
+  else xml = xml.replace(/(<worksheet[^>]*>)/, `$1${views}`);
+  const filter = `<autoFilter ref="B2:G${lastRow}"/>`;
+  if (/<autoFilter\\b/.test(xml)) xml = xml.replace(/<autoFilter\\b[^>]*\\/>/, filter);
+  else xml = xml.replace(/(<\\/sheetData>)/, `$1${filter}`);
+
+  // Altura uniforme e confortável para leitura.
+  xml = xml.replace(/<row\\b([^>]*\\br="2"[^>]*)>/, '<row$1 ht="30" customHeight="1">');
+  xml = xml.replace(/<row\\b([^>]*\\br="([3-9]|[1-9]\\d{1,})"[^>]*)>/g, (whole, attrs, n) =>
+    /customHeight=/.test(attrs) ? whole : `<row${attrs} ht="22" customHeight="1">`,
+  );
+
+  zip.file("xl/styles.xml", sx);
+  zip.file(caminho, xml);
+}
+
+function aplicarEstiloCelula(xml: string, ref: string, styleId: number) {
+  const escaped = ref.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\const mesAno =");
+  const re = new RegExp(`<c\\b([^>]*\\br="${escaped}"[^>]*)(/?>)([\\s\\S]*?)</c>`);
+  const match = xml.match(re);
+  if (match) {
+    const attrs = match[1]!.replace(/\\s+s="\\d+"/, "");
+    return xml.replace(re, `<c${attrs} s="${styleId}"${match[2]}${match[3]}</c>`);
+  }
+  const row = Number(ref.replace(/[A-Z]/g, ""));
+  const rowRe = new RegExp(`(<row\\b[^>]*\\br="${row}"[^>]*>)([\\s\\S]*?)(</row>)`);
+  if (!rowRe.test(xml)) return xml;
+  return xml.replace(rowRe, `$1$2<c r="${ref}" s="${styleId}"/>$3`);
+}
+
 const mesAno = (iso: string | null) => (iso ? `${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "");
 
 /** Serial do Excel (1899-12-30 = 0) para o dia 01 do mês da validade. */
@@ -174,6 +283,7 @@ export async function gerarPlanilhaOperacional(espacos: EspacoCaixa[]): Promise<
   if (!arquivoAba) throw new Error(`A aba "${modelo.aba}" não existe mais no arquivo importado.`);
   const xml = await arquivoAba.async("string");
   zip.file(caminho, aplicarNoXml(xml, alteracoes));
+  await estilizarPlanilhaExportada(zip, caminho);
 
   const blob = await zip.generateAsync({
     type: "blob",
