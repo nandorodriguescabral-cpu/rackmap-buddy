@@ -80,7 +80,10 @@ function AuthPage() {
       </div>
       <div className="relative w-full max-w-md overflow-hidden rounded-[28px] border border-white/80 bg-white/90 p-7 shadow-[0_24px_80px_rgba(12,48,105,0.14)] backdrop-blur-xl sm:p-9">
         <div className="mb-8 flex flex-col items-center text-center">
-          <img src="/vd-ams-icon.svg" alt="VD AMS" className="mb-5 h-auto w-full max-w-[210px]" />
+          <div className="mb-5 flex flex-col items-center text-center">
+            <span className="border-b-[3px] border-primary pb-1 text-[34px] font-black leading-none tracking-tight text-[#08275C]">VD AMS</span>
+            <span className="mt-2 text-[14px] font-bold uppercase leading-none tracking-[0.32em] text-slate-500">ROCCO</span>
+          </div>
           <p className="text-sm font-medium text-slate-500">Gestão inteligente de estoque e endereçamento</p>
         </div>
 
