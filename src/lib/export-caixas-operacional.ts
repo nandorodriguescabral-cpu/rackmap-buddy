@@ -40,7 +40,7 @@ function aplicarNoXml(xmlOriginal: string, alteracoes: Alteracao[]) {
   const prefix = /<(\w+:)?worksheet/.exec(xml)?.[1] ?? "";
   const P = prefix.replace(":", "\\:");
   const esc = (v: string) =>
-    v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    v.replace(/&/g, "&" + "amp;").replace(/</g, "&" + "lt;").replace(/>/g, "&" + "gt;");
   // preserva o estilo (s="…") da célula; remove só tipo e referência
   const manterAtributos = (attrs: string) =>
     attrs
@@ -52,7 +52,7 @@ function aplicarNoXml(xmlOriginal: string, alteracoes: Alteracao[]) {
     const ref = a.ref;
     const linha = Number(ref.replace(/[A-Z]/g, ""));
     const cellRe = new RegExp(
-      `<${P}c\b([^>]*\br="${ref}"[^>]*?)(\/>|>[\s\S]*?<\/${P}c>)`,
+      String.raw`<${P}c\b([^>]*\br="${ref}"[^>]*?)(/>|>[\s\S]*?</${P}c>)`,
     );
     const match = xml.match(cellRe);
     const celula = (attrs: string) => {
@@ -73,13 +73,15 @@ function aplicarNoXml(xmlOriginal: string, alteracoes: Alteracao[]) {
     // célula ainda não existe: insere na linha, em ordem de coluna
     const alvo = colIndexFromRef(ref);
     const nova = celula("");
-    const rowRe = new RegExp(`(<${P}row\b[^>]*\br="${linha}"[^>]*>)([\s\S]*?)(<\/${P}row>)`);
+    const rowRe = new RegExp(
+      String.raw`(<${P}row\b[^>]*\br="${linha}"[^>]*>)([\s\S]*?)(</${P}row>)`,
+    );
     const rowMatch = xml.match(rowRe);
     if (rowMatch) {
       const interno = rowMatch[2] ?? "";
       const celulas = [
         ...interno.matchAll(
-          new RegExp(`<${P}c\b[^>]*\br="([A-Z]+\d+)"[\s\S]*?(?:\/>|<\/${P}c>)`, "g"),
+          new RegExp(String.raw`<${P}c\b[^>]*\br="([A-Z]+\d+)"[\s\S]*?(?:/>|</${P}c>)`, "g"),
         ),
       ];
       const anterior = celulas.filter((c) => colIndexFromRef(c[1]!) < alvo).pop();
@@ -89,7 +91,7 @@ function aplicarNoXml(xmlOriginal: string, alteracoes: Alteracao[]) {
       xml = xml.replace(rowRe, `$1${atualizado}$3`);
       continue;
     }
-    const linhaVaziaRe = new RegExp(`<${P}row\b([^>]*\br="${linha}"[^>]*)\/>`);
+    const linhaVaziaRe = new RegExp(String.raw`<${P}row\b([^>]*\br="${linha}"[^>]*)/>`);
     if (linhaVaziaRe.test(xml))
       xml = xml.replace(linhaVaziaRe, `<${prefix}row$1>${nova}</${prefix}row>`);
   }
@@ -101,7 +103,7 @@ async function caminhoDaAba(zip: JSZip, nomeAba: string) {
   const wbXml = await zip.file("xl/workbook.xml")!.async("string");
   const relsXml = await zip.file("xl/_rels/workbook.xml.rels")!.async("string");
   const tag = [...wbXml.matchAll(/<sheet[^>]*\/?>/g)].find((m) =>
-    m[0].includes(`name="${nomeAba.replace(/&/g, "&amp;")}"`),
+    m[0].includes(`name="${nomeAba.replace(/&/g, "&" + "amp;")}"`),
   );
   const rid = tag?.[0].match(/r:id="([^"]+)"/)?.[1];
   const target = rid
@@ -148,7 +150,7 @@ async function estilizarPlanilhaExportada(zip: JSZip, caminho: string) {
   ];
 
   const addToCollection = (xml: string, tag: string, entries: string[]) => {
-    const re = new RegExp(`<${tag} count="(\d+)">([\s\S]*?)</${tag}>`);
+    const re = new RegExp(String.raw`<${tag} count="(\d+)">([\s\S]*?)</${tag}>`);
     const match = xml.match(re);
     if (!match) return xml;
     const count = Number(match[1]);
@@ -184,12 +186,12 @@ async function estilizarPlanilhaExportada(zip: JSZip, caminho: string) {
 
   // Colunas com dimensões confortáveis, mantendo os mesmos campos e a ordem original.
   const cols = '<cols><col min="1" max="1" width="3" customWidth="1"/><col min="2" max="2" width="17" customWidth="1"/><col min="3" max="3" width="43" customWidth="1"/><col min="4" max="4" width="14" customWidth="1"/><col min="5" max="5" width="18" customWidth="1"/><col min="6" max="6" width="18" customWidth="1"/><col min="7" max="7" width="20" customWidth="1"/></cols>';
-  if (/<cols\b/.test(xml)) xml = xml.replace(/<cols\b[\s\S]*?</cols>/, cols);
+  if (/<cols\b/.test(xml)) xml = xml.replace(/<cols\b[\s\S]*?<\/cols>/, cols);
   else xml = xml.replace(/(<sheetFormatPr\b[^>]*\/?\s*>)/, `$1${cols}`);
 
   // Congela o cabeçalho e ativa filtros no intervalo da tabela.
   const views = '<sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="B3" sqref="B3"/></sheetView></sheetViews>';
-  if (/<sheetViews\b/.test(xml)) xml = xml.replace(/<sheetViews\b[\s\S]*?</sheetViews>/, views);
+  if (/<sheetViews\b/.test(xml)) xml = xml.replace(/<sheetViews\b[\s\S]*?<\/sheetViews>/, views);
   else xml = xml.replace(/(<worksheet[^>]*>)/, `$1${views}`);
   const filter = `<autoFilter ref="B2:G${lastRow}"/>`;
   if (/<autoFilter\b/.test(xml)) xml = xml.replace(/<autoFilter\b[^>]*\/>/, filter);
@@ -206,7 +208,7 @@ async function estilizarPlanilhaExportada(zip: JSZip, caminho: string) {
 }
 
 function aplicarEstiloCelula(xml: string, ref: string, styleId: number) {
-  const escaped = ref.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\const mesAno =");
+  const escaped = ref.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const re = new RegExp(String.raw`<c\b([^>]*\br="${escaped}"[^>]*)(/?>)([\s\S]*?)</c>`);
   const match = xml.match(re);
   if (match) {
