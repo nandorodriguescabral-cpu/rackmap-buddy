@@ -202,35 +202,61 @@ export async function carregarMateriais(
   aoLerCache?.(local);
   if (typeof navigator !== "undefined" && !navigator.onLine) return local;
   try {
-    const out: Material[] = [];
-    // O banco devolve no máximo 1.000 linhas por requisição: avançamos pela
-    // quantidade REALMENTE recebida e só paramos quando não vem mais nada.
-    // (não existe limite de 1.000 produtos — a base pode ter dezenas de milhares)
+    // Descobre o total uma única vez e busca as páginas em paralelo limitado.
+    // A implementação antiga fazia 1 requisição por 1.000 SKUs, em série:
+    // em bases grandes isso multiplicava a latência de abertura da Pesquisa.
     const passo = 1000;
-    for (let de = 0; ; ) {
-      const { data, error } = await supabase
-        .from("produtos")
-        .select("sku, descricao, estoque")
-        .order("sku")
-        .range(de, de + passo - 1);
-      if (error) throw new Error(error.message);
-      if (!data?.length) break;
-      for (const r of data)
-        out.push({
-          sku: r.sku,
-          descricao: r.descricao ?? "",
-          estoque: r.estoque == null ? null : Number(r.estoque),
-          extra: {},
-        });
-      de += data.length;
-      if (data.length < passo) break;
+    const concorrencia = 5;
+    const { count, error: erroContagem } = await supabase
+      .from("produtos")
+      .select("sku", { count: "exact", head: true });
+    if (erroContagem) throw new Error(erroContagem.message);
+
+    const total = count ?? 0;
+    if (total === 0) {
+      await idbSet(K_MATERIAIS, []);
+      return [];
     }
-    if (out.length) {
-      await idbSet(K_MATERIAIS, out);
-      return out;
+
+    const paginas = Array.from(
+      { length: Math.ceil(total / passo) },
+      (_, i) => i * passo,
+    );
+    const linhas: { sku: string; descricao: string | null; estoque: number | null }[] = [];
+
+    // No máximo cinco consultas simultâneas: reduz o tempo sem sobrecarregar
+    // o Supabase nem disparar dezenas de requisições de uma só vez.
+    for (let i = 0; i < paginas.length; i += concorrencia) {
+      const lote = paginas.slice(i, i + concorrencia);
+      const respostas = await Promise.all(
+        lote.map((de) =>
+          supabase
+            .from("produtos")
+            .select("sku, descricao, estoque")
+            .order("sku")
+            .range(de, de + passo - 1),
+        ),
+      );
+      for (const resposta of respostas) {
+        if (resposta.error) throw new Error(resposta.error.message);
+        if (resposta.data) linhas.push(...resposta.data);
+      }
     }
+
+    const out: Material[] = linhas.map((r) => ({
+      sku: r.sku,
+      descricao: r.descricao ?? "",
+      estoque: r.estoque == null ? null : Number(r.estoque),
+      extra: {},
+    }));
+
+    // Não publica uma carga incompleta: se houver divergência de paginação,
+    // preserva o cache anterior e deixa a próxima abertura tentar novamente.
+    if (out.length !== total) throw new Error("A Base Geral foi recebida incompleta.");
+    await idbSet(K_MATERIAIS, out);
+    return out;
   } catch {
-    // sem rede ou banco indisponível: segue com o cache
+    // Sem rede, banco indisponível ou paginação incompleta: usa o cache local.
   }
   return local;
 }
