@@ -69,9 +69,9 @@ function Marca({ compacto = false }: { compacto?: boolean }) {
   return (
     <div className={cn("flex items-center", compacto ? "px-0" : "px-3 py-4")}>
       <img
-        src="/vd-ams-logo.svg"
+        src="/vd-ams-header.svg"
         alt="VD AMS"
-        className={cn("h-auto w-auto object-contain", compacto ? "h-10 max-w-[92px]" : "h-[82px] max-w-[116px]")}
+        className={cn("h-auto w-auto object-contain", compacto ? "h-10 w-[142px]" : "h-[62px] w-[220px]")}
       />
     </div>
   );
