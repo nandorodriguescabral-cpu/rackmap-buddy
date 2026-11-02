@@ -71,7 +71,7 @@ function Marca({ compacto = false }: { compacto?: boolean }) {
       <img
         src="/vd-ams-logo.svg"
         alt="VD AMS"
-        className={cn("h-auto w-auto object-contain", compacto ? "h-9 max-w-[112px]" : "h-[76px] max-w-[190px]")}
+        className={cn("h-auto w-auto object-contain", compacto ? "h-10 max-w-[92px]" : "h-[82px] max-w-[116px]")}
       />
     </div>
   );
