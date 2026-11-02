@@ -1,7 +1,7 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  Map, Search, History, LayoutDashboard, Upload, Users, Boxes, Menu, LogOut,
+  Map, Search, History, LayoutDashboard, Upload, Users, Menu, LogOut,
   ChevronDown, Loader2, Clock, Download, Settings, HelpCircle, Grid3X3,
   PackageCheck, PanelsTopLeft, ArrowLeftRight, UserCog, Sun, Moon, MoreHorizontal, ClipboardList,
 } from "lucide-react";
@@ -67,14 +67,12 @@ function Navegacao({ aoNavegar }: { aoNavegar?: () => void }) {
 
 function Marca({ compacto = false }: { compacto?: boolean }) {
   return (
-    <div className={cn("flex items-center gap-2.5", compacto ? "" : "px-3 py-5")}>
-      <span className={cn("grid shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm", compacto ? "size-9" : "size-10")}>
-        <Boxes className={compacto ? "size-[19px]" : "size-5"} />
-      </span>
-      <div className="min-w-0 leading-none">
-        <p className={cn("whitespace-nowrap border-b-2 border-primary pb-0.5 font-extrabold tracking-[0.12em] text-foreground", compacto ? "text-[10px]" : "text-xs")}>VD AMS</p>
-        <p className={cn("mt-0.5 whitespace-nowrap font-extrabold tracking-[0.18em] text-foreground", compacto ? "text-xs" : "text-sm")}>ROCCO</p>
-      </div>
+    <div className={cn("flex items-center", compacto ? "px-0" : "px-3 py-4")}>
+      <img
+        src="/vd-ams-logo.svg"
+        alt="VD AMS"
+        className={cn("h-auto w-auto object-contain", compacto ? "h-9 max-w-[112px]" : "h-[76px] max-w-[190px]")}
+      />
     </div>
   );
 }
@@ -218,7 +216,7 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
 
         <main className="page-enter mx-auto w-full max-w-[1440px] flex-1 px-3 pb-28 pt-4 sm:px-5 sm:pt-5 lg:px-7 lg:pb-8">
           <div className="mb-4 lg:hidden">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">VD AMS ROCCO</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">VD AMS</p>
             <h1 className="mt-1 text-xl font-bold tracking-tight text-foreground">{title}</h1>
           </div>
           {children}
