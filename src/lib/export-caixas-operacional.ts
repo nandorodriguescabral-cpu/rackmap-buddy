@@ -40,7 +40,7 @@ function aplicarNoXml(xmlOriginal: string, alteracoes: Alteracao[]) {
   const prefix = /<(\w+:)?worksheet/.exec(xml)?.[1] ?? "";
   const P = prefix.replace(":", "\\:");
   const esc = (v: string) =>
-    v.replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">");
+    v.replace(/&/g, "&" + "amp;").replace(/</g, "&" + "lt;").replace(/>/g, "&" + "gt;");
   // preserva o estilo (s="…") da célula; remove só tipo e referência
   const manterAtributos = (attrs: string) =>
     attrs
@@ -103,7 +103,7 @@ async function caminhoDaAba(zip: JSZip, nomeAba: string) {
   const wbXml = await zip.file("xl/workbook.xml")!.async("string");
   const relsXml = await zip.file("xl/_rels/workbook.xml.rels")!.async("string");
   const tag = [...wbXml.matchAll(/<sheet[^>]*\/?>/g)].find((m) =>
-    m[0].includes(`name="${nomeAba.replace(/&/g, "&")}"`),
+    m[0].includes(`name="${nomeAba.replace(/&/g, "&" + "amp;")}"`),
   );
   const rid = tag?.[0].match(/r:id="([^"]+)"/)?.[1];
   const target = rid
