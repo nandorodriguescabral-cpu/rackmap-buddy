@@ -67,12 +67,9 @@ function Navegacao({ aoNavegar }: { aoNavegar?: () => void }) {
 
 function Marca({ compacto = false }: { compacto?: boolean }) {
   return (
-    <div className={cn("flex items-center", compacto ? "px-0" : "px-3 py-4")}>
-      <img
-        src="/vd-ams-header.svg"
-        alt="VD AMS"
-        className={cn("h-auto w-auto object-contain", compacto ? "h-10 w-[142px]" : "h-[62px] w-[220px]")}
-      />
+    <div className={cn("flex flex-col items-center justify-center text-center", compacto ? "w-[116px] py-0" : "w-full px-3 py-4")}>
+      <span className={cn("border-b-2 border-primary pb-0.5 font-black leading-none tracking-tight text-[#08275C] dark:text-primary", compacto ? "text-[17px]" : "text-[25px]")}>VD AMS</span>
+      <span className={cn("mt-1 font-bold uppercase leading-none tracking-[0.28em] text-slate-500 dark:text-muted-foreground", compacto ? "text-[9px]" : "text-[11px]")}>ROCCO</span>
     </div>
   );
 }
