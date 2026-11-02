@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Loader2, Boxes } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
@@ -11,13 +11,10 @@ import { Label } from "@/components/ui/label";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Entrar — VD ROCCO" },
-      {
-        name: "description",
-        content: "Acesse o VD ROCCO para endereçar produtos, consultar o mapa de racks e sincronizar os dados.",
-      },
-      { property: "og:title", content: "Entrar — VD ROCCO" },
-      { property: "og:description", content: "Login e cadastro do sistema de endereçamento VD ROCCO." },
+      { title: "Entrar — VD AMS" },
+      { name: "description", content: "Acesse o VD AMS para gerenciar estoque, endereçamento e movimentações." },
+      { property: "og:title", content: "VD AMS" },
+      { property: "og:description", content: "Sistema de gestão de estoque e endereçamento." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -36,10 +33,7 @@ function AuthPage() {
   const [senha, setSenha] = useState("");
   const [enviando, setEnviando] = useState(false);
 
-  useEffect(() => {
-    iniciar();
-  }, [iniciar]);
-
+  useEffect(() => { iniciar(); }, [iniciar]);
   useEffect(() => {
     if (!carregando && usuario) void navigate({ to: "/" });
   }, [carregando, usuario, navigate]);
@@ -55,12 +49,8 @@ function AuthPage() {
         void navigate({ to: "/" });
       } else if (modo === "cadastro") {
         const { error } = await supabase.auth.signUp({
-          email,
-          password: senha,
-          options: {
-            emailRedirectTo: `${window.location.origin}/`,
-            data: { nome },
-          },
+          email, password: senha,
+          options: { emailRedirectTo: `${window.location.origin}/`, data: { nome } },
         });
         if (error) throw error;
         toast.success("Cadastro enviado. Aguarde a aprovação de um administrador.");
@@ -75,25 +65,23 @@ function AuthPage() {
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Falha ao processar";
-      toast.error(
-        msg.includes("Invalid login") ? "E-mail ou senha inválidos." : msg.includes("already registered") ? "E-mail já cadastrado." : msg,
-      );
+      toast.error(msg.includes("Invalid login") ? "E-mail ou senha inválidos." : msg.includes("already registered") ? "E-mail já cadastrado." : msg);
     } finally {
       setEnviando(false);
     }
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-muted/40 px-4 py-10">
-      <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <div className="mb-6 flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <Boxes className="size-5" />
-          </span>
-          <div>
-            <h1 className="text-lg font-semibold leading-none">VD ROCCO</h1>
-            <p className="mt-1 text-xs text-muted-foreground">Endereçamento físico de produtos</p>
-          </div>
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#F4F8FF] px-4 py-10">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -left-24 -top-24 size-80 rounded-full bg-blue-300/20 blur-3xl" />
+        <div className="absolute -bottom-32 -right-20 size-96 rounded-full bg-sky-300/25 blur-3xl" />
+        <div className="absolute inset-x-0 top-0 h-2 bg-gradient-to-r from-emerald-500 via-pink-500 via-60% to-rose-700" />
+      </div>
+      <div className="relative w-full max-w-md overflow-hidden rounded-[28px] border border-white/80 bg-white/90 p-7 shadow-[0_24px_80px_rgba(12,48,105,0.14)] backdrop-blur-xl sm:p-9">
+        <div className="mb-8 flex flex-col items-center text-center">
+          <img src="/vd-ams-logo.svg" alt="VD AMS" className="mb-5 h-auto w-full max-w-[260px]" />
+          <p className="text-sm font-medium text-slate-500">Gestão inteligente de estoque e endereçamento</p>
         </div>
 
         <form onSubmit={enviar} className="space-y-4">
@@ -105,30 +93,15 @@ function AuthPage() {
           )}
           <div className="space-y-1.5">
             <Label htmlFor="email">E-mail</Label>
-            <Input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              autoComplete="email"
-            />
+            <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
           </div>
           {modo !== "recuperar" && (
             <div className="space-y-1.5">
               <Label htmlFor="senha">Senha</Label>
-              <Input
-                id="senha"
-                type="password"
-                value={senha}
-                onChange={(e) => setSenha(e.target.value)}
-                required
-                minLength={6}
-                autoComplete={modo === "login" ? "current-password" : "new-password"}
-              />
+              <Input id="senha" type="password" value={senha} onChange={(e) => setSenha(e.target.value)} required minLength={6} autoComplete={modo === "login" ? "current-password" : "new-password"} />
             </div>
           )}
-          <Button type="submit" className="w-full" disabled={enviando}>
+          <Button type="submit" className="w-full rounded-xl bg-gradient-to-r from-[#09285D] to-[#0879E7] font-semibold shadow-lg shadow-blue-900/15 hover:brightness-110" disabled={enviando}>
             {enviando && <Loader2 className="mr-2 size-4 animate-spin" />}
             {modo === "login" ? "Entrar" : modo === "cadastro" ? "Criar conta" : "Enviar recuperação"}
           </Button>
@@ -136,23 +109,18 @@ function AuthPage() {
 
         <div className="mt-5 space-y-2 text-center text-sm">
           {modo !== "login" ? (
-            <button type="button" className="text-primary hover:underline" onClick={() => setModo("login")}>
-              Já tenho conta — entrar
-            </button>
+            <button type="button" className="text-primary hover:underline" onClick={() => setModo("login")}>Já tenho conta — entrar</button>
           ) : (
             <>
-              <button type="button" className="block w-full text-primary hover:underline" onClick={() => setModo("cadastro")}>
-                Criar conta
-              </button>
-              <button
-                type="button"
-                className="block w-full text-muted-foreground hover:underline"
-                onClick={() => setModo("recuperar")}
-              >
-                Esqueci minha senha
-              </button>
+              <button type="button" className="block w-full text-primary hover:underline" onClick={() => setModo("cadastro")}>Criar conta</button>
+              <button type="button" className="block w-full text-muted-foreground hover:underline" onClick={() => setModo("recuperar")}>Esqueci minha senha</button>
             </>
           )}
+        </div>
+        <div className="mt-8 flex items-center justify-center gap-2">
+          <span className="h-px w-10 bg-slate-200" />
+          <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">VD AMS • Gestão de estoque</span>
+          <span className="h-px w-10 bg-slate-200" />
         </div>
       </div>
     </main>
