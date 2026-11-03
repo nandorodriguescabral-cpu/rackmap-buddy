@@ -58,11 +58,12 @@ import {
 } from "@/lib/caixas-espacos";
 
 
-type Busca = { endereco?: string; edicao?: boolean };
+type Busca = { endereco?: string; edicao?: boolean; sku?: string };
 
 export const Route = createFileRoute("/caixas-fechadas")({
   validateSearch: (search: Record<string, unknown>): Busca => ({
     ...(typeof search["endereco"] === "string" ? { endereco: search["endereco"] } : {}),
+    ...(search["sku"] != null && String(search["sku"]).trim() ? { sku: String(search["sku"]).trim() } : {}),
     ...(search["edicao"] === true || search["edicao"] === "true" ? { edicao: true } : {}),
   }),
   head: () => ({
@@ -115,7 +116,7 @@ function corEspaco(e: EspacoCaixa) {
 }
 
 function CaixasFechadas() {
-  const { endereco: enderecoBuscado, edicao: edicaoBuscada } = Route.useSearch();
+  const { endereco: enderecoBuscado, edicao: edicaoBuscada, sku: skuBuscado } = Route.useSearch();
   const { pronto, carregar } = useApp();
   const produtos = useApp((s) => s.produtos);
   const [espacos, setEspacos] = useState<EspacoCaixa[]>([]);
@@ -220,10 +221,14 @@ function CaixasFechadas() {
     if (edicaoBuscada) setEdicao(true);
     setSelecionada(enderecoBuscado);
     setAberta(enderecoBuscado);
-    requestAnimationFrame(() =>
-      document.getElementById(`cx-${enderecoBuscado}`)?.scrollIntoView({ block: "center" }),
-    );
-  }, [enderecoBuscado, edicaoBuscada, blocos]);
+    const posicaoAlvo = alvo.posicoes.find((p) => p.endereco === enderecoBuscado);
+    const espacoAlvo = skuBuscado ? posicaoAlvo?.espacos.find((e) => e.sku.trim() === skuBuscado) : undefined;
+    setSlotAberto(espacoAlvo?.slot ?? null);
+    requestAnimationFrame(() => {
+      document.getElementById(`cx-${enderecoBuscado}`)?.scrollIntoView({ block: "center" });
+      if (espacoAlvo) requestAnimationFrame(() => document.getElementById(`cx-slot-${enderecoBuscado}-${espacoAlvo.slot}`)?.scrollIntoView({ block: "center", behavior: "smooth" }));
+    });
+  }, [enderecoBuscado, edicaoBuscada, skuBuscado, blocos]);
 
   /**
    * Grava SOMENTE os campos da operação atual e atualiza apenas o registro
@@ -948,6 +953,7 @@ function PainelPosicaoCaixa({
           return (
             <li
               key={e.sheetRow}
+              id={`cx-slot-${pos.endereco}-${e.slot}`}
               className={cn(
                 "rounded-lg border px-2 py-1.5",
                 e.sku ? CORES[estado ?? "ok"] : "border-dashed border-border",
