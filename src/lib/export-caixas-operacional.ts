@@ -141,27 +141,41 @@ async function estilizarPlanilhaExportada(zip: JSZip, caminho: string) {
     '<border><left style="thin"><color rgb="FFE1E7EF"/></left><right style="thin"><color rgb="FFE1E7EF"/></right><top/><bottom style="hair"><color rgb="FFE1E7EF"/></bottom><diagonal/></border>',
     '<border><left style="thin"><color rgb="FFE1E7EF"/></left><right style="thin"><color rgb="FFE1E7EF"/></right><top/><bottom style="hair"><color rgb="FFE1E7EF"/></bottom><diagonal/></border>',
   ];
+  // Conta os itens já existentes para gerar IDs válidos (antes eram fixos e
+  // apontavam para estilos errados/inexistentes no arquivo importado).
+  const contar = (tag: string, item: string) => {
+    const bloco = sx.match(new RegExp(String.raw`<${tag}\b[^>]*>([\s\S]*?)</${tag}>`))?.[1] ?? "";
+    return (bloco.match(new RegExp(String.raw`<${item}\b`, "g")) ?? []).length;
+  };
+  const fBase = contar("fonts", "font");
+  const flBase = contar("fills", "fill");
+  const bBase = contar("borders", "border");
+  const xfBase = contar("cellXfs", "xf");
+  const xf = (font: number, fill: number, align: string) =>
+    `<xf numFmtId="0" fontId="${fBase + font}" fillId="${flBase + fill}" borderId="${bBase}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment ${align}/></xf>`;
   const xfs = [
-    '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" horizontal="center" wrapText="1"/></xf>',
-    '<xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>',
-    '<xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>',
-    '<xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" horizontal="center"/></xf>',
-    '<xf numFmtId="0" fontId="4" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" horizontal="center"/></xf>',
+    xf(0, 0, 'vertical="center" horizontal="center" wrapText="1"'),
+    xf(1, 1, 'vertical="center"'),
+    xf(1, 2, 'vertical="center"'),
+    xf(3, 3, 'vertical="center" horizontal="center"'),
+    xf(4, 4, 'vertical="center" horizontal="center"'),
   ];
 
   const addToCollection = (xml: string, tag: string, entries: string[]) => {
-    const re = new RegExp(String.raw`<${tag} count="(\d+)">([\s\S]*?)</${tag}>`);
+    const re = new RegExp(String.raw`<${tag}\b([^>]*)>([\s\S]*?)</${tag}>`);
     const match = xml.match(re);
     if (!match) return xml;
-    const count = Number(match[1]);
-    return xml.replace(re, `<${tag} count="${count + entries.length}">${match[2]}${entries.join("")}</${tag}>`);
+    const item = tag === "cellXfs" ? "xf" : tag.slice(0, -1);
+    const total = (match[2]!.match(new RegExp(String.raw`<${item}\b`, "g")) ?? []).length + entries.length;
+    const attrs = match[1]!.replace(/\s*\bcount="\d+"/, "");
+    return xml.replace(re, () => `<${tag} count="${total}"${attrs}>${match[2]}${entries.join("")}</${tag}>`);
   };
   sx = addToCollection(sx, "fonts", fonts);
   sx = addToCollection(sx, "fills", fills);
   sx = addToCollection(sx, "borders", borders);
   sx = addToCollection(sx, "cellXfs", xfs);
-  // IDs absolutos: 0 é o estilo original; os novos começam após as coleções originais.
-  const styleStart = 1;
+  const styleStart = xfBase;
+  let xml = repararXml(await aba.async("string"));
   let xml = await aba.async("string");
 
   // Cabeçalho da tabela: linha 2, colunas B:G.
