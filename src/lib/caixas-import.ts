@@ -75,25 +75,42 @@ export const lerModeloOperacional = async (): Promise<ModeloOperacional | null> 
       const resumo = (fonte.resumo ?? {}) as Record<string, unknown>;
       const cols = resumo["cols"] as ColunasCaixas | undefined;
       if (!cols) throw new Error("Os metadados do modelo do Porta-Palete estão incompletos.");
-      const modelo: ModeloOperacional = {
+      const modelo = validarModeloOperacional({
         nomeArquivo: fonte.nome_arquivo,
         aba: fonte.sheet_name,
         cols,
         buffer: await data.arrayBuffer(),
         importadoEm: fonte.importado_em ?? "",
-      };
+      });
       await idbSet(K_MODELO, modelo);
       return modelo;
     }
   } catch (erro) {
     // Sem conexão, usa a cópia local já validada.
     const local = (await idbGet(K_MODELO)) as ModeloOperacional | undefined;
-    if (local) return local;
+    if (local) {
+      try { return validarModeloOperacional(local); } catch { /* ignore invalid local cache */ }
+    }
     throw erro;
   }
-  return ((await idbGet(K_MODELO)) as ModeloOperacional | undefined) ?? null;
+  const local = (await idbGet(K_MODELO)) as ModeloOperacional | undefined;
+  if (!local) return null;
+  return validarModeloOperacional(local);
 };
 
+/** Impede que um modelo vazio/corrompido seja usado na exportação. */
+const validarModeloOperacional = (m: ModeloOperacional) => {
+  const wb = XLSX.read(m.buffer, { type: "array", bookSheets: false });
+  const ws = wb.Sheets[m.aba];
+  if (!ws) throw new Error("A aba do modelo de Caixas Fechadas não foi encontrada.");
+  const rows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, raw: true, defval: null, blankrows: false });
+  const { codigo, endereco } = m.cols;
+  const temCodigo = rows.some((row) => ["codigo", "codigos", "codigomaterial"].includes(norm(row?.[codigo])));
+  const temEndereco = rows.some((row) => norm(row?.[endereco]) === "endereco");
+  const registros = rows.filter((row) => String(row?.[endereco] ?? "").trim() && norm(row?.[endereco]) !== "endereco").length;
+  if (!temCodigo || !temEndereco || registros === 0) throw new Error("O modelo armazenado de Caixas Fechadas está vazio ou inválido.");
+  return m;
+};
 const guardarModeloOperacional = (m: ModeloOperacional) => idbSet(K_MODELO, m);
 
 /**
