@@ -117,7 +117,7 @@ async function caminhoDaAba(zip: JSZip, nomeAba: string) {
  * Aplica uma apresentação profissional à cópia exportada, sem alterar valores,
  * fórmulas ou a estrutura das colunas/abas do modelo importado.
  */
-async function estilizarPlanilhaExportada(zip: JSZip, caminho: string) {
+export async function estilizarPlanilhaExportada(zip: JSZip, caminho: string) {
   const estilos = zip.file("xl/styles.xml");
   const aba = zip.file(caminho);
   if (!estilos || !aba) return;
@@ -332,7 +332,7 @@ export async function gerarPlanilhaOperacional(espacos: EspacoCaixa[]): Promise<
   const arquivoAba = zip.file(caminho);
   if (!arquivoAba) throw new Error(`A aba "${modelo.aba}" não existe mais no arquivo importado.`);
   const xml = await arquivoAba.async("string");
-  zip.file(caminho, aplicarNoXml(xml, alteracoes));
+  zip.file(caminho, aplicarNoXml(repararXml(xml), alteracoes));
   await estilizarPlanilhaExportada(zip, caminho);
 
   const blob = await zip.generateAsync({
