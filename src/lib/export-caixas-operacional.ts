@@ -176,7 +176,6 @@ export async function estilizarPlanilhaExportada(zip: JSZip, caminho: string) {
   sx = addToCollection(sx, "cellXfs", xfs);
   const styleStart = xfBase;
   let xml = repararXml(await aba.async("string"));
-  let xml = await aba.async("string");
 
   // Cabeçalho da tabela: linha 2, colunas B:G.
   for (const col of ["B", "C", "D", "E", "F", "G"]) {
