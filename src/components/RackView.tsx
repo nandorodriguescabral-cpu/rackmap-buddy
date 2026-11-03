@@ -560,9 +560,6 @@ function EditorPosicao({
               placeholder="Código do produto"
               className="h-11 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-lg font-bold outline-none focus:ring-2 focus:ring-ring"
             />
-            <Button onClick={() => (corrigindo ? confirmarCorrecao() : gravar(valor))} disabled={!valor} aria-label="Salvar código">
-              <Check className="size-5" />
-            </Button>
           </div>
         </div>
       )}
@@ -626,19 +623,6 @@ function EditorPosicao({
         </span>
         {edicao && (
           <div className="grid grid-cols-1 gap-2 sm:flex">
-            {!posicao.codigo && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full sm:w-auto"
-                onClick={() => {
-                  definirStatusPosicao(posicao.id, bloqueada ? "livre" : "cheia");
-                  toast.success(bloqueada ? "Posição liberada" : "Posição marcada como CHEIA");
-                }}
-              >
-                {bloqueada ? "Liberar" : "Marcar cheia"}
-              </Button>
-            )}
             {posicao.codigo && (
               <Button variant="outline" size="sm" className="w-full text-destructive sm:w-auto" onClick={() => limparPosicao(posicao.id)}>
                 Limpar posição
