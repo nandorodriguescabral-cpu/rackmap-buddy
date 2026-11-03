@@ -61,7 +61,7 @@ export const lerModeloOperacional = async (): Promise<ModeloOperacional | null> 
     const { data: fonte, error: erroFonte } = await supabase
       .from("fontes")
       .select("ativa, nome_arquivo, storage_path, sheet_name, resumo, importado_em")
-      .eq("id", "porta_palete")
+      .eq("id", "caixas_fechadas")
       .maybeSingle();
     if (erroFonte) throw new Error(erroFonte.message);
     if (fonte && !fonte.ativa) {
@@ -184,7 +184,7 @@ export async function removerRackDoModeloOperacional(rack: string): Promise<numb
 
   const novoBuffer = XLSX.write(wb, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
   const agora = new Date().toISOString();
-  const novoCaminho = `original/porta-palete/modelo-${Date.now()}.xlsx`;
+  const novoCaminho = `original/caixas-fechadas/modelo-${Date.now()}.xlsx`;
   const { error: erroUpload } = await supabase.storage
     .from(BUCKET_MODELOS)
     .upload(novoCaminho, novoBuffer, {
@@ -551,7 +551,7 @@ export async function importarBancoCaixas(
   }
 
   const { error: erroFonte } = await supabase.from("fontes").upsert({
-    id: "porta_palete",
+    id: "caixas_fechadas",
     ativa: true,
     nome_arquivo: previa.nomeArquivo,
     storage_path: caminhoModelo,
