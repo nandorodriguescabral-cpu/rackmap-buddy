@@ -117,7 +117,7 @@ async function caminhoDaAba(zip: JSZip, nomeAba: string) {
  * Aplica uma apresentação profissional à cópia exportada, sem alterar valores,
  * fórmulas ou a estrutura das colunas/abas do modelo importado.
  */
-async function estilizarPlanilhaExportada(zip: JSZip, caminho: string) {
+export async function estilizarPlanilhaExportada(zip: JSZip, caminho: string) {
   const estilos = zip.file("xl/styles.xml");
   const aba = zip.file(caminho);
   if (!estilos || !aba) return;
@@ -141,28 +141,41 @@ async function estilizarPlanilhaExportada(zip: JSZip, caminho: string) {
     '<border><left style="thin"><color rgb="FFE1E7EF"/></left><right style="thin"><color rgb="FFE1E7EF"/></right><top/><bottom style="hair"><color rgb="FFE1E7EF"/></bottom><diagonal/></border>',
     '<border><left style="thin"><color rgb="FFE1E7EF"/></left><right style="thin"><color rgb="FFE1E7EF"/></right><top/><bottom style="hair"><color rgb="FFE1E7EF"/></bottom><diagonal/></border>',
   ];
+  // Conta os itens já existentes para gerar IDs válidos (antes eram fixos e
+  // apontavam para estilos errados/inexistentes no arquivo importado).
+  const contar = (tag: string, item: string) => {
+    const bloco = sx.match(new RegExp(String.raw`<${tag}\b[^>]*>([\s\S]*?)</${tag}>`))?.[1] ?? "";
+    return (bloco.match(new RegExp(String.raw`<${item}\b`, "g")) ?? []).length;
+  };
+  const fBase = contar("fonts", "font");
+  const flBase = contar("fills", "fill");
+  const bBase = contar("borders", "border");
+  const xfBase = contar("cellXfs", "xf");
+  const xf = (font: number, fill: number, align: string) =>
+    `<xf numFmtId="0" fontId="${fBase + font}" fillId="${flBase + fill}" borderId="${bBase}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment ${align}/></xf>`;
   const xfs = [
-    '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" horizontal="center" wrapText="1"/></xf>',
-    '<xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>',
-    '<xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>',
-    '<xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" horizontal="center"/></xf>',
-    '<xf numFmtId="0" fontId="4" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" horizontal="center"/></xf>',
+    xf(0, 0, 'vertical="center" horizontal="center" wrapText="1"'),
+    xf(1, 1, 'vertical="center"'),
+    xf(1, 2, 'vertical="center"'),
+    xf(3, 3, 'vertical="center" horizontal="center"'),
+    xf(4, 4, 'vertical="center" horizontal="center"'),
   ];
 
   const addToCollection = (xml: string, tag: string, entries: string[]) => {
-    const re = new RegExp(String.raw`<${tag} count="(\d+)">([\s\S]*?)</${tag}>`);
+    const re = new RegExp(String.raw`<${tag}\b([^>]*)>([\s\S]*?)</${tag}>`);
     const match = xml.match(re);
     if (!match) return xml;
-    const count = Number(match[1]);
-    return xml.replace(re, `<${tag} count="${count + entries.length}">${match[2]}${entries.join("")}</${tag}>`);
+    const item = tag === "cellXfs" ? "xf" : tag.slice(0, -1);
+    const total = (match[2]!.match(new RegExp(String.raw`<${item}\b`, "g")) ?? []).length + entries.length;
+    const attrs = match[1]!.replace(/\s*\bcount="\d+"/, "");
+    return xml.replace(re, () => `<${tag} count="${total}"${attrs}>${match[2]}${entries.join("")}</${tag}>`);
   };
   sx = addToCollection(sx, "fonts", fonts);
   sx = addToCollection(sx, "fills", fills);
   sx = addToCollection(sx, "borders", borders);
   sx = addToCollection(sx, "cellXfs", xfs);
-  // IDs absolutos: 0 é o estilo original; os novos começam após as coleções originais.
-  const styleStart = 1;
-  let xml = await aba.async("string");
+  const styleStart = xfBase;
+  let xml = repararXml(await aba.async("string"));
 
   // Cabeçalho da tabela: linha 2, colunas B:G.
   for (const col of ["B", "C", "D", "E", "F", "G"]) {
@@ -197,28 +210,62 @@ async function estilizarPlanilhaExportada(zip: JSZip, caminho: string) {
   if (/<autoFilter\b/.test(xml)) xml = xml.replace(/<autoFilter\b[^>]*\/>/, filter);
   else xml = xml.replace(/(<\/sheetData>)/, `$1${filter}`);
 
-  // Altura uniforme e confortável para leitura.
-  xml = xml.replace(/<row\b([^>]*\br="2"[^>]*)>/, '<row$1 ht="30" customHeight="1">');
-  xml = xml.replace(/<row\b([^>]*\br="([3-9]|[1-9]\d{1,})"[^>]*)>/g, (whole, attrs, n) =>
-    /customHeight=/.test(attrs) ? whole : `<row${attrs} ht="22" customHeight="1">`,
-  );
+  // Altura uniforme e confortável para leitura (sem duplicar atributos).
+  const semAltura = (a: string) => a.replace(/\s*\b(ht|customHeight)="[^"]*"/g, "");
+  xml = xml.replace(/<row\b([^>]*?)(\/?)>/g, (whole, attrs: string, fecha: string) => {
+    const n = Number(attrs.match(/\br="(\d+)"/)?.[1] ?? 0);
+    if (n === 2) return `<row${semAltura(attrs)} ht="30" customHeight="1"${fecha}>`;
+    if (n >= 3 && !/customHeight=/.test(attrs)) return `<row${attrs} ht="22" customHeight="1"${fecha}>`;
+    return whole;
+  });
 
   zip.file("xl/styles.xml", sx);
   zip.file(caminho, xml);
 }
 
-function aplicarEstiloCelula(xml: string, ref: string, styleId: number) {
-  const escaped = ref.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp(String.raw`<c\b([^>]*\br="${escaped}"[^>]*)(/?>)([\s\S]*?)</c>`);
-  const match = xml.match(re);
+const colNum = (ref: string) =>
+  ref.replace(/\d/g, "").split("").reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
+
+/**
+ * Conserta arquivos gerados por exportações antigas, que tinham células
+ * malformadas (`<c r="G3"/ s="3">`) e atributos de linha repetidos — o Excel
+ * descartava o conteúdo da aba e o arquivo abria em branco.
+ */
+export function repararXml(xml: string) {
+  let out = xml.replace(/<c\b([^>]*?)\/\s+(s="\d+")\s*>/g, "<c$1 $2/>");
+  out = out.replace(/<row\b([^>]*?)(\/?)>/g, (_w, attrs: string, fecha: string) => {
+    const vistos = new Set<string>();
+    const limpos = attrs.replace(/\s*\b([\w:]+)="[^"]*"/g, (a, nome: string) => {
+      if (vistos.has(nome)) return "";
+      vistos.add(nome);
+      return a;
+    });
+    return `<row${limpos}${fecha}>`;
+  });
+  return out;
+}
+
+export function aplicarEstiloCelula(xml: string, ref: string, styleId: number) {
+  const cellRe = new RegExp(String.raw`<c\b([^>]*?\br="${ref}"[^>]*?)(/>|>([\s\S]*?)</c>)`);
+  const match = xml.match(cellRe);
   if (match) {
     const attrs = match[1]!.replace(/\s+s="\d+"/, "");
-    return xml.replace(re, `<c${attrs} s="${styleId}"${match[2]}${match[3]}</c>`);
+    const corpo = match[2] === "/>" ? "/>" : `>${match[3] ?? ""}</c>`;
+    return xml.replace(cellRe, () => `<c${attrs} s="${styleId}"${corpo}`);
   }
   const row = Number(ref.replace(/[A-Z]/g, ""));
-  const rowRe = new RegExp(String.raw`(<row\b[^>]*\br="${row}"[^>]*>)([\s\S]*?)(</row>)`);
-  if (!rowRe.test(xml)) return xml;
-  return xml.replace(rowRe, `$1$2<c r="${ref}" s="${styleId}"/>$3`);
+  const rowRe = new RegExp(String.raw`<row\b([^>]*?\br="${row}"[^>]*?)(/>|>([\s\S]*?)</row>)`);
+  const rm = xml.match(rowRe);
+  if (!rm) return xml;
+  const nova = `<c r="${ref}" s="${styleId}"/>`;
+  const interno = rm[2] === "/>" ? "" : (rm[3] ?? "");
+  // insere na ordem correta das colunas
+  const celulas = [...interno.matchAll(/<c\b[^>]*?\br="([A-Z]+)\d+"[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g)];
+  const depois = celulas.find((c) => colNum(c[1]!) > colNum(ref));
+  const atualizado = depois
+    ? interno.slice(0, depois.index) + nova + interno.slice(depois.index)
+    : interno + nova;
+  return xml.replace(rowRe, () => `<row${rm[1]}>${atualizado}</row>`);
 }
 
 const mesAno = (iso: string | null) => (iso ? `${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "");
@@ -284,7 +331,7 @@ export async function gerarPlanilhaOperacional(espacos: EspacoCaixa[]): Promise<
   const arquivoAba = zip.file(caminho);
   if (!arquivoAba) throw new Error(`A aba "${modelo.aba}" não existe mais no arquivo importado.`);
   const xml = await arquivoAba.async("string");
-  zip.file(caminho, aplicarNoXml(xml, alteracoes));
+  zip.file(caminho, aplicarNoXml(repararXml(xml), alteracoes));
   await estilizarPlanilhaExportada(zip, caminho);
 
   const blob = await zip.generateAsync({
