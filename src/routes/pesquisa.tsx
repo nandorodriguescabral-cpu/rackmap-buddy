@@ -699,7 +699,7 @@ function Pesquisa() {
                               onClick={() =>
                                 navigate({
                                   to: "/caixas-fechadas",
-                                  search: { endereco: sugestaoFefo.endereco, edicao: true },
+                                  search: { endereco: sugestaoFefo.endereco, sku: r.codigo, edicao: true },
                                 })
                               }
                               className="shrink-0 rounded-lg bg-success/10 px-3 py-2 text-[10px] font-bold text-success hover:bg-success/15"
@@ -762,7 +762,7 @@ function Pesquisa() {
                                 onClick={() =>
                                   navigate({
                                     to: "/caixas-fechadas",
-                                    search: { endereco: g.endereco, edicao: true },
+                                    search: { endereco: g.endereco, sku: r.codigo, edicao: true },
                                   })
                                 }
                                 className="inline-flex items-center gap-1 rounded-md bg-warning/10 px-1.5 py-0.5 text-[10px] font-semibold text-warning hover:bg-warning/15"
