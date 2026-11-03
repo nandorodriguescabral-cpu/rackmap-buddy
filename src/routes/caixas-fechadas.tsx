@@ -1050,21 +1050,6 @@ function PainelPosicaoCaixa({
                     Validade {rotuloValidade(e.validade) || "—"}
                   </span>
                 )}
-                <label className="ml-auto flex items-center gap-1 text-[10px] text-muted-foreground">
-                  <span className="font-semibold uppercase">Espaço</span>
-                  <select
-                    value={fisico}
-                    disabled={!edicao}
-                    onChange={(evento) =>
-                      onStatusEspaco(e, evento.target.value as StatusFisicoCaixa)
-                    }
-                    className="h-8 rounded-md border border-border bg-background px-1.5 text-[11px]"
-                  >
-                    {(["livre", "ocupada", "cheia"] as const).map((status) => (
-                      <option key={status} value={status}>{rotuloStatusEspacoCaixa[status]}</option>
-                    ))}
-                  </select>
-                </label>
               </div>
             </li>
           );
@@ -1236,7 +1221,7 @@ function EditorSku({
       {!espaco.sku ? (
         <span className="text-[10px] text-muted-foreground">Obrigatória</span>
       ) : (
-        <Button size="sm" variant="outline" className="h-9 px-3 text-xs" disabled={validandoSku || valor === espaco.sku} onClick={() => void salvarEdicao()}>Salvar</Button>
+        <span className="text-[10px] text-muted-foreground">Edição automática</span>
       )}
       {!espaco.sku && etapaValidade && (
         <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/50 p-4 sm:items-center">
