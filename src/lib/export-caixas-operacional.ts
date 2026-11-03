@@ -211,28 +211,62 @@ async function estilizarPlanilhaExportada(zip: JSZip, caminho: string) {
   if (/<autoFilter\b/.test(xml)) xml = xml.replace(/<autoFilter\b[^>]*\/>/, filter);
   else xml = xml.replace(/(<\/sheetData>)/, `$1${filter}`);
 
-  // Altura uniforme e confortável para leitura.
-  xml = xml.replace(/<row\b([^>]*\br="2"[^>]*)>/, '<row$1 ht="30" customHeight="1">');
-  xml = xml.replace(/<row\b([^>]*\br="([3-9]|[1-9]\d{1,})"[^>]*)>/g, (whole, attrs, n) =>
-    /customHeight=/.test(attrs) ? whole : `<row${attrs} ht="22" customHeight="1">`,
-  );
+  // Altura uniforme e confortável para leitura (sem duplicar atributos).
+  const semAltura = (a: string) => a.replace(/\s*\b(ht|customHeight)="[^"]*"/g, "");
+  xml = xml.replace(/<row\b([^>]*?)(\/?)>/g, (whole, attrs: string, fecha: string) => {
+    const n = Number(attrs.match(/\br="(\d+)"/)?.[1] ?? 0);
+    if (n === 2) return `<row${semAltura(attrs)} ht="30" customHeight="1"${fecha}>`;
+    if (n >= 3 && !/customHeight=/.test(attrs)) return `<row${attrs} ht="22" customHeight="1"${fecha}>`;
+    return whole;
+  });
 
   zip.file("xl/styles.xml", sx);
   zip.file(caminho, xml);
 }
 
-function aplicarEstiloCelula(xml: string, ref: string, styleId: number) {
-  const escaped = ref.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp(String.raw`<c\b([^>]*\br="${escaped}"[^>]*)(/?>)([\s\S]*?)</c>`);
-  const match = xml.match(re);
+const colNum = (ref: string) =>
+  ref.replace(/\d/g, "").split("").reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
+
+/**
+ * Conserta arquivos gerados por exportações antigas, que tinham células
+ * malformadas (`<c r="G3"/ s="3">`) e atributos de linha repetidos — o Excel
+ * descartava o conteúdo da aba e o arquivo abria em branco.
+ */
+export function repararXml(xml: string) {
+  let out = xml.replace(/<c\b([^>]*?)\/\s+(s="\d+")\s*>/g, "<c$1 $2/>");
+  out = out.replace(/<row\b([^>]*?)(\/?)>/g, (_w, attrs: string, fecha: string) => {
+    const vistos = new Set<string>();
+    const limpos = attrs.replace(/\s*\b([\w:]+)="[^"]*"/g, (a, nome: string) => {
+      if (vistos.has(nome)) return "";
+      vistos.add(nome);
+      return a;
+    });
+    return `<row${limpos}${fecha}>`;
+  });
+  return out;
+}
+
+export function aplicarEstiloCelula(xml: string, ref: string, styleId: number) {
+  const cellRe = new RegExp(String.raw`<c\b([^>]*?\br="${ref}"[^>]*?)(/>|>([\s\S]*?)</c>)`);
+  const match = xml.match(cellRe);
   if (match) {
     const attrs = match[1]!.replace(/\s+s="\d+"/, "");
-    return xml.replace(re, `<c${attrs} s="${styleId}"${match[2]}${match[3]}</c>`);
+    const corpo = match[2] === "/>" ? "/>" : `>${match[3] ?? ""}</c>`;
+    return xml.replace(cellRe, () => `<c${attrs} s="${styleId}"${corpo}`);
   }
   const row = Number(ref.replace(/[A-Z]/g, ""));
-  const rowRe = new RegExp(String.raw`(<row\b[^>]*\br="${row}"[^>]*>)([\s\S]*?)(</row>)`);
-  if (!rowRe.test(xml)) return xml;
-  return xml.replace(rowRe, `$1$2<c r="${ref}" s="${styleId}"/>$3`);
+  const rowRe = new RegExp(String.raw`<row\b([^>]*?\br="${row}"[^>]*?)(/>|>([\s\S]*?)</row>)`);
+  const rm = xml.match(rowRe);
+  if (!rm) return xml;
+  const nova = `<c r="${ref}" s="${styleId}"/>`;
+  const interno = rm[2] === "/>" ? "" : (rm[3] ?? "");
+  // insere na ordem correta das colunas
+  const celulas = [...interno.matchAll(/<c\b[^>]*?\br="([A-Z]+)\d+"[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g)];
+  const depois = celulas.find((c) => colNum(c[1]!) > colNum(ref));
+  const atualizado = depois
+    ? interno.slice(0, depois.index) + nova + interno.slice(depois.index)
+    : interno + nova;
+  return xml.replace(rowRe, () => `<row${rm[1]}>${atualizado}</row>`);
 }
 
 const mesAno = (iso: string | null) => (iso ? `${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "");
