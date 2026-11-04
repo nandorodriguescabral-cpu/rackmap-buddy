@@ -319,7 +319,7 @@ export async function gerarPlanilhaOperacional(espacos: EspacoCaixa[]): Promise<
   const ordenados = [...espacos].sort(
     (a, b) =>
       compararNatural(a.rack, b.rack) ||
-      compararNatural(b.linha, a.linha) ||
+      compararNatural(a.linha, b.linha) ||
       compararNatural(a.coluna, b.coluna) ||
       a.slot - b.slot ||
       a.sheetRow - b.sheetRow,
