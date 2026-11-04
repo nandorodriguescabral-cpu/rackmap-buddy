@@ -110,9 +110,10 @@ const CORES: Record<string, string> = {
 };
 
 function corEspaco(e: EspacoCaixa) {
-  // Posição sem SKU é sempre disponível e deve aparecer em verde.
-  if (!e.sku) return "border-success/60 bg-success/5";
-  if (e.status.toLowerCase().startsWith("retir")) return "border-border bg-muted";
+  const status = e.status.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  // Status operacional tem prioridade sobre a validade.
+  if (status.startsWith("retir")) return "border-destructive/60 bg-destructive/10";
+  if (!e.sku || status.startsWith("dispon")) return "border-success/60 bg-success/5";
   return CORES[estadoValidade(e.validade) ?? "ok"] ?? "border-success/60 bg-success/5";
 }
 
@@ -957,7 +958,7 @@ function PainelPosicaoCaixa({
               id={`cx-slot-${pos.endereco}-${e.slot}`}
               className={cn(
                 "rounded-lg border px-2 py-1.5",
-                e.sku ? CORES[estado ?? "ok"] : "border-success/60 bg-success/5",
+                corEspaco(e),
                 slotAberto === e.slot && "ring-2 ring-primary",
               )}
             >
