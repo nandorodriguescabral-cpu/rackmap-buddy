@@ -33,6 +33,7 @@ import {
   estaRetirada,
   estadoValidade,
   iniciarSyncCaixas,
+  ouvirMudancasCaixas,
   ordemNatural,
   porValidade,
   resumoCaixas,
@@ -148,11 +149,39 @@ function CaixasFechadas() {
 
   useEffect(() => {
     iniciarSyncCaixas();
-    void carregarCaixas().then((e) => {
-      setEspacos(e);
+    let vivo = true;
+
+    const atualizarLista = (lista: EspacoCaixa[]) => {
+      if (!vivo) return;
+      setEspacos(lista);
       setCarregando(false);
+    };
+
+    void carregarCaixas().then(atualizarLista);
+
+    // Atualização em tempo real: quando alguém marca uma caixa como Retirada
+    // em outro celular, a sugestão FEFO muda sem precisar recarregar a página.
+    const pararRealtime = ouvirMudancasCaixas((atualizado) => {
+      setEspacos((lista) => lista.map((item) =>
+        item.sheetRow === atualizado.sheetRow ? atualizado : item,
+      ));
     });
+
+    // Recuperação adicional ao voltar para a aba, inclusive se o Realtime
+    // ficou desconectado enquanto o dispositivo estava em segundo plano.
+    const atualizarAoVoltar = () => {
+      if (document.visibilityState === "visible") {
+        void carregarCaixas().then(atualizarLista);
+      }
+    };
+    window.addEventListener("focus", atualizarAoVoltar);
+    document.addEventListener("visibilitychange", atualizarAoVoltar);
+
     return () => {
+      vivo = false;
+      pararRealtime();
+      window.removeEventListener("focus", atualizarAoVoltar);
+      document.removeEventListener("visibilitychange", atualizarAoVoltar);
       void enviarPendentesCaixas().catch(() => {});
     };
   }, []);
