@@ -81,7 +81,17 @@ const rotuloCategoria: Record<Exclude<TipoFiltro, "todos">, string> = {
 };
 
 function Historico() {
-  const { pronto, carregar, posicoes, produtos, materiais, moverSku, versoes, alteracoes } = useApp();
+  // Assina somente os dados realmente usados por esta tela.
+  // Evita renderizações causadas por estados globais sem relação com o histórico
+  // (sincronização, fila pendente, seleção de posição etc.).
+  const pronto = useApp((s) => s.pronto);
+  const carregar = useApp((s) => s.carregar);
+  const posicoes = useApp((s) => s.posicoes);
+  const produtos = useApp((s) => s.produtos);
+  const materiais = useApp((s) => s.materiais);
+  const moverSku = useApp((s) => s.moverSku);
+  const versoes = useApp((s) => s.versoes);
+  const quantidadeAlteracoesPendentes = useApp((s) => s.alteracoes.length);
   const [registros, setRegistros] = useState<Registro[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [carregandoMais, setCarregandoMais] = useState(false);
@@ -233,7 +243,7 @@ function Historico() {
       }
       if (rack) {
         const re = new RegExp(`rack\\s*0*${rack}\\b`, "i");
-        if (!re.test(`${r.de ?? ""} ${r.para ?? ""} ${JSON.stringify(r.detalhes)}`)) return false;
+        if (!re.test(r.textoBusca)) return false;
       }
       const ts = new Date(r.criadoEm).getTime();
       if (dDe && ts < dDe) return false;
@@ -274,9 +284,9 @@ function Historico() {
 
   return (
     <AppShell title="Histórico">
-      {alteracoes.length > 0 && (
+      {quantidadeAlteracoesPendentes > 0 && (
         <div className="mb-3 rounded-xl border border-primary/50 bg-primary/10 p-3">
-          <p className="text-sm font-semibold">{alteracoes.length} alterações pendentes de exportação</p>
+          <p className="text-sm font-semibold">{quantidadeAlteracoesPendentes} alterações pendentes de exportação</p>
         </div>
       )}
 
