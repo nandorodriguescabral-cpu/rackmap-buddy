@@ -1,6 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 190"><g transform="translate(8 8) scale(.62)"><defs><linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#071D49"/><stop offset=".55" stop-color="#075CCB"/><stop offset="1" stop-color="#13A8F5"/></linearGradient><linearGradient id="swoosh" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#28B7F4"/><stop offset=".55" stop-color="#0879E7"/><stop offset="1" stop-color="#08275C"/></linearGradient></defs>
-<path d="M24 116V48L150 8l126 40v68" fill="none" stroke="#071D49" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M58 116V67l92-30 92 30v49" fill="none" stroke="#08275C" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-<g fill="url(#blue)" stroke="#fff" stroke-width="5" stroke-linejoin="round"><path d="M93 88l42-18 42 18v48l-42 18-42-18z"/><path d="M169 88l42-18 42 18v48l-42 18-42-18z"/><path d="M131 46l42-18 42 18v48l-42 18-42-18z"/></g>
-<path d="M0 70h48M-5 91h53M-10 112h58" stroke="#25A9F5" stroke-width="12" stroke-linecap="round"/>
-<path d="M4 157c102 18 235 2 328-41 34-16 61-37 82-64-8 44-34 76-76 99-89 48-227 59-334 37" fill="url(#swoosh)"/></g><g text-anchor="middle" font-family="Arial,sans-serif"><text x="365" y="91" font-size="53" font-weight="900" letter-spacing="-1" fill="#08275C">VD AMS</text><path d="M280 105H450" stroke="#0879E7" stroke-width="4" stroke-linecap="round"/><text x="365" y="145" font-size="28" font-weight="700" letter-spacing="5" fill="#37618F">ROCCO</text></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 190" role="img" aria-label="VD AMS ROCCO">
+  <rect width="520" height="190" fill="none"/>
+  <g text-anchor="middle" font-family="Arial, Helvetica, sans-serif">
+    <text x="260" y="83" font-size="72" font-weight="900" letter-spacing="-2" fill="#08275C">VD AMS</text>
+    <path d="M145 101H375" stroke="#0879E7" stroke-width="5" stroke-linecap="round"/>
+    <text x="260" y="151" font-size="31" font-weight="700" letter-spacing="8" fill="#37618F">ROCCO</text>
+  </g>
+</svg>
