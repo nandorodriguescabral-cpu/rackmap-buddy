@@ -555,6 +555,7 @@ function Importacoes() {
               <Item rotulo="Novos" valor={previaCaixas.novos} />
               <Item rotulo="Endereços mantidos/atualizados" valor={previaCaixas.atualizados} />
               <Item rotulo="Posições que saem da base" valor={previaCaixas.removidos} />
+              <Item rotulo="Produtos fora do sistema (serão limpos)" valor={prioridadeCaixas === "sistema" ? previaCaixas.produtosDescartados : 0} />
             </dl>
             <div className="mt-4 rounded-lg border border-border p-3">
               <p className="text-sm font-semibold">Qual informação de endereço deve prevalecer?</p>
@@ -565,7 +566,7 @@ function Importacoes() {
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 <label className={cn("flex cursor-pointer gap-2 rounded-lg border p-3 text-sm", prioridadeCaixas === "sistema" ? "border-primary bg-primary/5" : "border-border")}>
                   <input type="radio" name="prioridade-caixas" checked={prioridadeCaixas === "sistema"} disabled={!!caixasOcupado} onChange={() => void escolherPrioridadeCaixas("sistema")} />
-                  <span><b>Sistema prevalece</b><span className="mt-1 block text-xs text-muted-foreground">Mantém o endereço atual do VD AMS para os SKUs já cadastrados. Produtos novos usam o endereço da planilha.</span></span>
+                  <span><b>Sistema prevalece</b><span className="mt-1 block text-xs text-muted-foreground">Mantém os endereços dos SKUs cadastrados no VD AMS. Produtos que aparecem na planilha, mas não existem mais no sistema, serão removidos da posição; produtos novos não serão adicionados.</span></span>
                 </label>
                 <label className={cn("flex cursor-pointer gap-2 rounded-lg border p-3 text-sm", prioridadeCaixas === "planilha" ? "border-primary bg-primary/5" : "border-border")}>
                   <input type="radio" name="prioridade-caixas" checked={prioridadeCaixas === "planilha"} disabled={!!caixasOcupado} onChange={() => void escolherPrioridadeCaixas("planilha")} />
