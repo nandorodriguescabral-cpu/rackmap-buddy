@@ -368,9 +368,12 @@ function Historico() {
                     {rotuloCategoria[cat]}
                   </span>
                 </div>
-                <p className="truncate text-xs text-muted-foreground">
-                  {descricoes.get(r.sku ?? "") || r.acao}
-                </p>
+                <p className="truncate text-xs text-muted-foreground">{r.acao}</p>
+                {descricoes.get(r.sku ?? "") && (
+                  <p className="truncate text-[11px] text-muted-foreground">
+                    {descricoes.get(r.sku ?? "")}
+                  </p>
+                )}
                 {r.tipo === "porta_palete" && r.detalhes.endereco ? (
                   <p className="mt-1 text-[11px] font-semibold">
                     {String(r.detalhes.endereco)} · espaço {String(r.detalhes.slot ?? "—")}
@@ -460,6 +463,7 @@ function Historico() {
               <p className="text-muted-foreground">
                 {descricoes.get(detalhe.sku ?? "") || "Produto sem descrição na Base Geral"}
               </p>
+              <p className="text-xs font-semibold">{detalhe.acao}</p>
 
               <div className="rounded-lg border border-border p-3">
                 {detalhe.tipo === "porta_palete" && detalhe.detalhes.endereco ? (
