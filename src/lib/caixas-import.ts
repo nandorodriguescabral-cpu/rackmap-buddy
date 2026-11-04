@@ -9,6 +9,7 @@ import { del as idbDel, get as idbGet, set as idbSet } from "idb-keyval";
 import { supabase } from "@/integrations/supabase/client";
 import type { EspacoCaixa } from "./caixas.functions";
 import { serialParaIso } from "./caixas.functions";
+import { registrarAuditorias, type EventoAuditoria } from "./auditoria";
 import { substituirCacheCaixas } from "./caixas";
 import {
   substituirCacheStatusEspacosCaixas,
@@ -496,6 +497,51 @@ export async function lerBancoCaixas(): Promise<EspacoCaixa[]> {
   }));
 }
 
+/**
+ * Compara cada espaço físico individualmente. Um SKU repetido em outros slots
+ * nunca é tratado como se fosse o endereço anterior desta ocorrência.
+ */
+function eventosDeAlteracaoCaixas(antes: EspacoCaixa[], depois: EspacoCaixa[], acao: string): EventoAuditoria[] {
+  const chave = (e: EspacoCaixa) => `${e.endereco}||${e.slot}`;
+  const mapaAntes = new Map(antes.map((e) => [chave(e), e]));
+  const mapaDepois = new Map(depois.map((e) => [chave(e), e]));
+  const chaves = new Set([...mapaAntes.keys(), ...mapaDepois.keys()]);
+  const eventos: EventoAuditoria[] = [];
+
+  for (const id of chaves) {
+    const antigo = mapaAntes.get(id);
+    const novo = mapaDepois.get(id);
+    const codigoAnterior = antigo?.sku?.trim() || "";
+    const codigoNovo = novo?.sku?.trim() || "";
+    if (codigoAnterior === codigoNovo) continue;
+    const base = novo ?? antigo!;
+    const local = `${base.endereco} • espaço ${base.slot}`;
+    eventos.push({
+      tipo: "porta_palete",
+      acao: codigoAnterior && codigoNovo
+        ? `${acao}: troca de código`
+        : codigoNovo
+          ? `${acao}: inclusão de código`
+          : `${acao}: retirada de código`,
+      sku: codigoNovo || codigoAnterior || null,
+      de: codigoAnterior ? local : `Espaço vazio — ${local}`,
+      para: codigoNovo ? local : `Espaço vazio — ${local}`,
+      detalhes: {
+        endereco: base.endereco,
+        rack: base.rack,
+        linha: base.linha,
+        coluna: base.coluna,
+        slot: base.slot,
+        codigoAnterior,
+        codigoNovo,
+        statusAnterior: antigo?.status ?? "",
+        statusNovo: novo?.status ?? "",
+      },
+    });
+  }
+  return eventos;
+}
+
 const linhaBanco = (e: EspacoCaixa, agora: string) => ({
   sheet_row: e.sheetRow,
   endereco: e.endereco,
@@ -606,6 +652,9 @@ export async function importarBancoCaixas(
   });
   if (erroFonte) throw new Error(`Dados importados, mas não foi possível registrar o modelo na nuvem: ${erroFonte.message}`);
 
+  // Só registra diferenças depois que a substituição da base foi concluída.
+  registrarAuditorias(eventosDeAlteracaoCaixas(atuais, previa.espacos, "Importação de planilha"));
+
   await Promise.all([
     guardarModeloOperacional({
       nomeArquivo: previa.nomeArquivo,
@@ -622,6 +671,7 @@ export async function importarBancoCaixas(
     ),
   ]);
 
+  registrarAuditorias(eventosDeAlteracaoCaixas(atuais, caixas, "Restauração de backup"));
   return registros.length;
 }
 
@@ -668,6 +718,7 @@ export async function restaurarBackupCaixas(texto: string): Promise<number> {
   };
   const caixas = dados.caixas ?? [];
   if (!caixas.length) throw new Error("Backup sem registros de caixas.");
+  const atuais = await lerBancoCaixas();
   const agora = new Date().toISOString();
   const registros = caixas.map((e) => ({
     sheet_row: e.sheetRow,
