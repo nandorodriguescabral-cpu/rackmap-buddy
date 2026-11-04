@@ -501,7 +501,7 @@ export async function lerBancoCaixas(): Promise<EspacoCaixa[]> {
  * Compara cada espaço físico individualmente. Um SKU repetido em outros slots
  * nunca é tratado como se fosse o endereço anterior desta ocorrência.
  */
-function eventosDeAlteracaoCaixas(antes: EspacoCaixa[], depois: EspacoCaixa[], acao: string): EventoAuditoria[] {
+function eventosDeAlteracaoCaixas(antes: EspacoCaixa[], depois: EspacoCaixa[], acao: string, considerarRemocoes = true): EventoAuditoria[] {
   const chave = (e: EspacoCaixa) => `${e.endereco}||${e.slot}`;
   const mapaAntes = new Map(antes.map((e) => [chave(e), e]));
   const mapaDepois = new Map(depois.map((e) => [chave(e), e]));
@@ -511,6 +511,9 @@ function eventosDeAlteracaoCaixas(antes: EspacoCaixa[], depois: EspacoCaixa[], a
   for (const id of chaves) {
     const antigo = mapaAntes.get(id);
     const novo = mapaDepois.get(id);
+    // A restauração atual faz upsert e não apaga espaços ausentes no backup.
+    // Portanto, não registrar remoção para uma linha que o banco mantém.
+    if (!novo && !considerarRemocoes) continue;
     const codigoAnterior = antigo?.sku?.trim() || "";
     const codigoNovo = novo?.sku?.trim() || "";
     if (codigoAnterior === codigoNovo) continue;
@@ -671,7 +674,7 @@ export async function importarBancoCaixas(
     ),
   ]);
 
-  registrarAuditorias(eventosDeAlteracaoCaixas(atuais, caixas, "Restauração de backup"));
+  registrarAuditorias(eventosDeAlteracaoCaixas(atuais, caixas, "Restauração de backup", false));
   return registros.length;
 }
 
