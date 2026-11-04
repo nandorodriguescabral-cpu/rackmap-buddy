@@ -429,10 +429,7 @@ function RackDinamicoView({ rack, destaque, descPorSku, onSalvarPosicao }: {
   descPorSku: Map<string, string>;
   onSalvarPosicao: (posicao: PosicaoDinamica) => Promise<boolean>;
 }) {
-  const alvo = destaque;
-
   const ordem = useMemo(() => sequenciaPosicoes(rack), [rack]);
-  // O avanço automático pula posições ocupadas e as marcadas como cheias.
   const primeiraLivre =
     ordem.find((id) => {
       const p = rack.posicoes.find((posicao) => posicao.id === id);
@@ -443,12 +440,13 @@ function RackDinamicoView({ rack, destaque, descPorSku, onSalvarPosicao }: {
   const [valor, setValor] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const posicaoAtual = rack.posicoes.find((p) => p.id === atual) ?? null;
 
   useEffect(() => {
     setAtual(destaque && rack.posicoes.some((posicao) => posicao.id === destaque) ? destaque : primeiraLivre);
     setAnterior(null);
     setValor("");
-  }, [rack.id, destaque]);
+  }, [rack.id, destaque, primeiraLivre]);
 
   useEffect(() => {
     if (!destaque) return;
@@ -460,12 +458,31 @@ function RackDinamicoView({ rack, destaque, descPorSku, onSalvarPosicao }: {
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
+  const focarCampo = () => {
+    requestAnimationFrame(() => {
+      input.current?.focus({ preventScroll: true });
+      input.current?.select();
+    });
+  };
+
+  useEffect(() => {
+    if (atual) focarCampo();
+  }, [atual]);
+
+  const selecionar = (id: string | null) => {
+    if (timer.current) clearTimeout(timer.current);
+    setValor("");
+    setAtual(id);
+    if (id) liberarAudio();
+  };
+
   const avancar = (id: string) => {
     const indice = ordem.indexOf(id);
-    const proxima = ordem[indice + 1] ?? ordem[0] ?? null;
+    const proxima = ordem[indice + 1] ?? null;
     setAnterior(id);
+    setValor("");
     setAtual(proxima);
-    requestAnimationFrame(() => input.current?.focus());
+    if (!proxima) toast.success("Você chegou à última posição do rack.");
   };
 
   const gravar = async (bruto: string) => {
@@ -475,6 +492,7 @@ function RackDinamicoView({ rack, destaque, descPorSku, onSalvarPosicao }: {
       somErro();
       setValor("");
       toast.error("Código não encontrado na Base Geral");
+      focarCampo();
       return;
     }
     if (!atual) return;
@@ -489,48 +507,57 @@ function RackDinamicoView({ rack, destaque, descPorSku, onSalvarPosicao }: {
     });
     if (!salvo) {
       somErro();
+      focarCampo();
       return;
     }
     somSucesso();
     toast.success(`SKU ${sku} salvo em ${atual}`, { duration: 1200 });
-    setValor("");
     avancar(atual);
-
   };
 
   const digitar = (entrada: string) => {
-    const limpo = entrada.replace(/\D/g, "").slice(0, 30);
+    const limpo = entrada.replace(/\\D/g, "").slice(0, 30);
     setValor(limpo);
     if (timer.current) clearTimeout(timer.current);
     if (limpo.length >= 5) timer.current = setTimeout(() => void gravar(limpo), 300);
+  };
+
+  const alterarStatus = async (id: string) => {
+    const base = rack.posicoes.find((p) => p.id === id);
+    if (!base) return;
+    const cheia = base.status === "cheia";
+    const ok = await onSalvarPosicao({
+      ...base,
+      status: cheia ? (base.sku ? "ocupada" : "livre") : "cheia",
+      atualizadoEm: new Date().toISOString(),
+    });
+    if (ok) toast.success(cheia ? `Posição ${id} liberada do bloqueio` : `Posição ${id} marcada como cheia`);
+  };
+
+  const limpar = async (id: string) => {
+    const base = rack.posicoes.find((p) => p.id === id);
+    if (!base) return;
+    const ok = await onSalvarPosicao({
+      ...base,
+      sku: null,
+      descricao: "",
+      status: base.status === "cheia" ? "cheia" : "livre",
+      atualizadoEm: new Date().toISOString(),
+    });
+    if (ok) toast.success(`Posição ${id} liberada`);
   };
 
   return (
     <div className="p-3">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md bg-muted px-3 py-2 sm:flex sm:justify-between">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold text-muted-foreground uppercase">Próxima posição</p>
-          <p className="truncate text-lg font-bold">{atual ? `Linha ${rack.posicoes.find((p) => p.id === atual)?.linha} — Coluna ${rotuloColuna(rack.posicoes.find((p) => p.id === atual)?.coluna ?? 0)}` : "Rack completo"}</p>
+          <p className="text-[11px] font-semibold text-muted-foreground uppercase">Endereçamento por posição</p>
+          <p className="truncate text-lg font-bold">{atual ? `Linha ${rack.posicoes.find((p) => p.id === atual)?.linha} — Coluna ${rotuloColuna(rack.posicoes.find((p) => p.id === atual)?.coluna ?? 0)}` : "Selecione uma posição"}</p>
         </div>
         <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-primary">
           {rack.direcao === "horizontal" ? <ArrowRight className="size-4" /> : <ArrowDown className="size-4" />}
           {rack.direcao === "horizontal" ? "Horizontal" : "Vertical"}
         </span>
-      </div>
-
-      <div className="mt-3 rounded-md border-2 border-primary bg-background p-2">
-        <Label htmlFor={`bipagem-${rack.id}`} className="text-xs font-semibold uppercase">Bipar ou digitar SKU</Label>
-        <Input
-          ref={input}
-          id={`bipagem-${rack.id}`}
-          value={valor}
-          onFocus={liberarAudio}
-          onChange={(e) => digitar(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void gravar(valor); } }}
-          inputMode="numeric"
-          placeholder="Selecione uma posição e bipe o produto"
-          className="mt-1 h-11 text-center text-lg font-bold"
-        />
       </div>
 
       <div className="mt-3 max-h-[62vh] overflow-auto overscroll-contain [scrollbar-gutter:stable]">
@@ -550,37 +577,79 @@ function RackDinamicoView({ rack, destaque, descPorSku, onSalvarPosicao }: {
                 rack={rack}
                 atual={atual}
                 anterior={anterior}
-                destaque={alvo}
-                onSelecionar={(id) => { setAtual(id); liberarAudio(); }}
-                onLimpar={async (id) => {
-                  const base = rack.posicoes.find((p) => p.id === id);
-                  if (!base) return;
-                  const ok = await onSalvarPosicao({
-                    ...base,
-                    sku: null,
-                    descricao: "",
-                    status: base.status === "cheia" ? "cheia" : "livre",
-                    atualizadoEm: new Date().toISOString(),
-                  });
-                  if (ok) toast.success(`Posição ${id} liberada`);
-                }}
-                onAlternarCheia={async (id) => {
-                  const base = rack.posicoes.find((p) => p.id === id);
-                  if (!base) return;
-                  const cheia = base.status === "cheia";
-                  const ok = await onSalvarPosicao({
-                    ...base,
-                    status: cheia ? (base.sku ? "ocupada" : "livre") : "cheia",
-                    atualizadoEm: new Date().toISOString(),
-                  });
-                  if (ok) toast.success(cheia ? `Posição ${id} liberada do bloqueio` : `Posição ${id} marcada como cheia`);
-                }}
-
+                destaque={destaque}
+                onSelecionar={selecionar}
+                onLimpar={limpar}
+                onAlternarCheia={alterarStatus}
               />
             );
           })}
         </div>
       </div>
+
+      <Dialog open={Boolean(posicaoAtual)} onOpenChange={(aberto) => !aberto && selecionar(null)}>
+        {posicaoAtual && (
+          <DialogContent
+            className="max-h-[min(92dvh,48rem)] w-[calc(100vw_-_2rem)] max-w-xl overflow-x-hidden overflow-y-auto rounded-2xl p-4 sm:p-6"
+            onOpenAutoFocus={(evento) => evento.preventDefault()}
+          >
+            <DialogHeader>
+              <DialogDescription>Rack {rack.nome} · Linha {posicaoAtual.linha} · Coluna {rotuloColuna(posicaoAtual.coluna)}</DialogDescription>
+              <DialogTitle className="text-2xl">Posição {posicaoAtual.id}</DialogTitle>
+            </DialogHeader>
+
+            <div className="space-y-3">
+              <div className="rounded-md border border-border p-3">
+                <p className="text-xs font-semibold uppercase text-muted-foreground">Situação atual</p>
+                {posicaoAtual.sku ? (
+                  <>
+                    <p className="mt-1 font-mono text-xl font-bold">{posicaoAtual.sku}</p>
+                    <p className="text-sm text-muted-foreground">{posicaoAtual.descricao || "Sem descrição"}</p>
+                  </>
+                ) : <p className="mt-1 text-sm text-muted-foreground">Nenhum produto nesta posição.</p>}
+              </div>
+
+              {posicaoAtual.status !== "cheia" && (
+                <div className="rounded-md border-2 border-primary bg-background p-3">
+                  <Label htmlFor={`bipagem-${rack.id}-${posicaoAtual.id}`} className="text-xs font-semibold uppercase">Bipar ou digitar SKU</Label>
+                  <Input
+                    ref={input}
+                    id={`bipagem-${rack.id}-${posicaoAtual.id}`}
+                    value={valor}
+                    onFocus={liberarAudio}
+                    onChange={(e) => digitar(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void gravar(valor); } }}
+                    inputMode="numeric"
+                    placeholder="Bipe o código do produto"
+                    className="mt-1 h-12 text-center text-lg font-bold"
+                  />
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" onClick={() => void alterarStatus(posicaoAtual.id)}>
+                  {posicaoAtual.status === "cheia" ? "Liberar posição" : "Marcar como cheia"}
+                </Button>
+                {posicaoAtual.sku && (
+                  <Button variant="outline" className="text-destructive" onClick={() => void limpar(posicaoAtual.id)}>
+                    <X className="size-4" /> Limpar posição
+                  </Button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 border-t border-border pt-3">
+                <Button variant="outline" disabled={ordem.indexOf(posicaoAtual.id) <= 0} onClick={() => selecionar(ordem[ordem.indexOf(posicaoAtual.id) - 1] ?? null)}>
+                  Posição anterior
+                </Button>
+                <Button variant="outline" disabled={ordem.indexOf(posicaoAtual.id) >= ordem.length - 1} onClick={() => selecionar(ordem[ordem.indexOf(posicaoAtual.id) + 1] ?? null)}>
+                  Próxima posição
+                </Button>
+              </div>
+              <Button variant="secondary" className="w-full" onClick={() => selecionar(null)}>Fechar</Button>
+            </div>
+          </DialogContent>
+        )}
+      </Dialog>
     </div>
   );
 }
