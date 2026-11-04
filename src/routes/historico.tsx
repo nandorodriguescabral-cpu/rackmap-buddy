@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Filter, History, MapPin, RotateCcw, Search } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
@@ -50,9 +50,12 @@ type Registro = {
   usuario: string;
   detalhes: Record<string, unknown>;
   criadoEm: string;
+  textoBusca: string;
 };
 
 type TipoFiltro = "todos" | "enderecamento" | "relocacao" | "edicao" | "reversao" | "porta_palete";
+
+const TAMANHO_PAGINA = 50;
 
 const fmtData = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
 const fmtHora = (iso: string) =>
@@ -81,6 +84,10 @@ function Historico() {
   const { pronto, carregar, posicoes, produtos, materiais, moverSku, versoes, alteracoes } = useApp();
   const [registros, setRegistros] = useState<Registro[]>([]);
   const [carregando, setCarregando] = useState(true);
+  const [carregandoMais, setCarregandoMais] = useState(false);
+  const [temMais, setTemMais] = useState(false);
+  const cursorHistorico = useRef<{ id: string; created_at: string } | null>(null);
+  const buscandoHistorico = useRef(false);
 
   // filtros combináveis
   const [termo, setTermo] = useState("");
@@ -101,47 +108,80 @@ function Historico() {
     if (!pronto) void carregar();
   }, [pronto, carregar]);
 
-  const buscarRegistros = async () => {
-    setCarregando(true);
-    const todos: Array<{
-      id: string;
-      tipo: string;
-      acao: string;
-      sku: string | null;
-      de_valor: string | null;
-      para_valor: string | null;
-      usuario_nome: string;
-      detalhes: unknown;
-      created_at: string;
-    }> = [];
-    // Busca em páginas para não limitar o histórico aos 1.000 eventos mais recentes.
-    for (let inicio = 0; ; inicio += 1000) {
-      const { data, error } = await supabase
+  /**
+   * Busca somente uma página. O cursor composto evita baixar o histórico inteiro
+   * e mantém a paginação estável mesmo quando novos eventos são inseridos.
+   */
+  const buscarRegistros = async (reiniciar = true) => {
+    if (buscandoHistorico.current) return;
+    buscandoHistorico.current = true;
+
+    if (reiniciar) {
+      setCarregando(true);
+      cursorHistorico.current = null;
+    } else {
+      setCarregandoMais(true);
+    }
+
+    try {
+      let consulta = supabase
         .from("historico")
         .select("id,tipo,acao,sku,de_valor,para_valor,usuario_nome,detalhes,created_at")
         .order("created_at", { ascending: false })
-        .range(inicio, inicio + 999);
+        .order("id", { ascending: false })
+        .limit(TAMANHO_PAGINA + 1);
+
+      const cursor = reiniciar ? null : cursorHistorico.current;
+      if (cursor) {
+        consulta = consulta.or(
+          `created_at.lt.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.lt.${cursor.id})`,
+        );
+      }
+
+      const { data, error } = await consulta;
       if (error) {
         toast.error("Não consegui carregar o histórico central");
-        break;
+        return;
       }
-      todos.push(...(data ?? []));
-      if (!data || data.length < 1000) break;
+
+      const pagina = (data ?? []).slice(0, TAMANHO_PAGINA);
+      const novos: Registro[] = pagina.map((r) => {
+        const detalhes = (r.detalhes ?? {}) as Record<string, unknown>;
+        return {
+          id: r.id,
+          tipo: r.tipo,
+          acao: r.acao,
+          sku: r.sku,
+          de: r.de_valor,
+          para: r.para_valor,
+          usuario: r.usuario_nome,
+          detalhes,
+          criadoEm: r.created_at,
+          // Indexa os campos uma vez; a busca não precisa serializar JSON a cada tecla.
+          textoBusca: [
+            r.sku ?? "",
+            String(detalhes.codigoAnterior ?? ""),
+            String(detalhes.codigoNovo ?? ""),
+            r.de_valor ?? "",
+            r.para_valor ?? "",
+            r.acao ?? "",
+            JSON.stringify(detalhes),
+          ].join(" ").toLowerCase(),
+        };
+      });
+
+      if (pagina.length) {
+        const ultimo = pagina[pagina.length - 1]!;
+        cursorHistorico.current = { id: ultimo.id, created_at: ultimo.created_at };
+      }
+      setTemMais((data?.length ?? 0) > TAMANHO_PAGINA);
+      if (reiniciar) setRegistros(novos);
+      else setRegistros((anteriores) => [...anteriores, ...novos]);
+    } finally {
+      buscandoHistorico.current = false;
+      setCarregando(false);
+      setCarregandoMais(false);
     }
-    setRegistros(
-      todos.map((r) => ({
-        id: r.id,
-        tipo: r.tipo,
-        acao: r.acao,
-        sku: r.sku,
-        de: r.de_valor,
-        para: r.para_valor,
-        usuario: r.usuario_nome,
-        detalhes: (r.detalhes ?? {}) as Record<string, unknown>,
-        criadoEm: r.created_at,
-      })),
-    );
-    setCarregando(false);
   };
 
   useEffect(() => {
@@ -185,7 +225,7 @@ function Historico() {
     return registros.filter((r) => {
       if (tipo !== "todos" && categoria(r) !== tipo) return false;
       if (usuario && responsavelRegistro(r) !== usuario) return false;
-      const texto = `${r.sku ?? ""} ${String(r.detalhes.codigoAnterior ?? "")} ${String(r.detalhes.codigoNovo ?? "")} ${descricoes.get(r.sku ?? "") ?? ""} ${r.de ?? ""} ${r.para ?? ""} ${r.acao} ${JSON.stringify(r.detalhes)}`.toLowerCase();
+      const texto = `${r.textoBusca} ${descricoes.get(r.sku ?? "") ?? ""}`;
       if (t && !texto.includes(t)) return false;
       if (rua) {
         const alvo = rotuloRua(rua).toLowerCase();
@@ -341,7 +381,9 @@ function Historico() {
       )}
 
       <p className="mt-3 text-[11px] text-muted-foreground uppercase">
-        {carregando ? "Carregando..." : `${filtrados.length} alteração(ões)`}
+        {carregando
+          ? "Carregando..."
+          : `${filtrados.length} alteração(ões) encontradas · ${registros.length} carregadas`}
       </p>
 
       <ul className="mt-2 space-y-2">
@@ -399,10 +441,25 @@ function Historico() {
         })}
         {!carregando && !filtrados.length && (
           <li className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-            Nenhuma alteração encontrada com esses filtros.
+            {temMais
+              ? "Nenhuma alteração encontrada entre os registros carregados. Carregue mais para pesquisar eventos antigos."
+              : "Nenhuma alteração encontrada com esses filtros."}
           </li>
         )}
       </ul>
+
+      {temMais && (
+        <div className="mt-3 flex justify-center">
+          <Button
+            variant="secondary"
+            className="w-full"
+            onClick={() => void buscarRegistros(false)}
+            disabled={carregando || carregandoMais}
+          >
+            {carregandoMais ? "Carregando registros..." : "Carregar mais registros antigos"}
+          </Button>
+        </div>
+      )}
 
       {/* ---------- Versões exportadas (mantido) ---------- */}
       <div className="mt-6">
