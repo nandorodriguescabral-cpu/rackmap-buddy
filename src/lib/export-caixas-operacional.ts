@@ -117,7 +117,12 @@ async function caminhoDaAba(zip: JSZip, nomeAba: string) {
  * Aplica uma apresentação profissional à cópia exportada, sem alterar valores,
  * fórmulas ou a estrutura das colunas/abas do modelo importado.
  */
-export async function estilizarPlanilhaExportada(zip: JSZip, caminho: string) {
+export async function estilizarPlanilhaExportada(
+  zip: JSZip,
+  caminho: string,
+  statusColuna: number,
+  statusPorLinha: Record<number, string>,
+) {
   const estilos = zip.file("xl/styles.xml");
   const aba = zip.file(caminho);
   if (!estilos || !aba) return;
@@ -177,6 +182,17 @@ export async function estilizarPlanilhaExportada(zip: JSZip, caminho: string) {
   const styleStart = xfBase;
   let xml = repararXml(await aba.async("string"));
 
+  // Regras condicionais antigas podem sobrepor a cor aplicada à célula.
+  // Removemos apenas as regras cujo intervalo atinge a coluna STATUS.
+  const colunaStatus = colLetter(statusColuna);
+  xml = xml.replace(/<conditionalFormatting\b([^>]*)>[\s\S]*?<\/conditionalFormatting>/g, (bloco, attrs: string) => {
+    const sqref = attrs.match(/\bsqref="([^"]+)"/)?.[1] ?? "";
+    const atingeStatus = sqref.split(/\s+/).some((faixa) =>
+      faixa.split(":").some((celula) => celula.replace(/\$/g, "").match(/^[A-Z]+/)?.[0] === colunaStatus),
+    );
+    return atingeStatus ? "" : bloco;
+  });
+
   // Cabeçalho da tabela: linha 2, colunas B:G.
   for (const col of ["B", "C", "D", "E", "F", "G"]) {
     xml = aplicarEstiloCelula(xml, `${col}2`, styleStart);
@@ -188,10 +204,14 @@ export async function estilizarPlanilhaExportada(zip: JSZip, caminho: string) {
     for (const col of ["B", "C", "D", "E", "F", "G"]) {
       const ref = `${col}${row}`;
       let style = band === 1 ? 2 : 3;
-      if (col === "F") {
-        const cell = xml.match(new RegExp(String.raw`<c\b[^>]*\br="${ref}"[^>]*>[\s\S]*?</c>`))?.[0] ?? "";
-        if (/DISPONIVEL/i.test(cell)) style = 4;
-        else if (/RETIRADO/i.test(cell)) style = 5;
+      if (colLetter(statusColuna) === col) {
+        const status = String(statusPorLinha[row] ?? "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .trim()
+          .toUpperCase();
+        if (status === "DISPONIVEL") style = 4;
+        else if (status === "RETIRADO") style = 5;
       }
       xml = aplicarEstiloCelula(xml, ref, styleStart + style - 1);
     }
@@ -355,6 +375,15 @@ export async function gerarPlanilhaOperacional(espacos: EspacoCaixa[]): Promise<
   // Atualiza somente os valores das células; a apresentação do arquivo-modelo
   // (fontes, cores, larguras, alturas, filtros, congelamento e abas) é preservada.
   zip.file(caminho, aplicarNoXml(xml, alteracoes));
+
+  // Aplica as cores com base no valor real de cada registro, sem depender
+  // da formatação herdada do modelo nem de uma coluna fixa.
+  if (status >= 0) {
+    const statusPorLinha = Object.fromEntries(
+      ordenados.map((e, indice) => [linhasDestino[indice]!, e.status || ""]),
+    );
+    await estilizarPlanilhaExportada(zip, caminho, status, statusPorLinha);
+  }
 
   const blob = await zip.generateAsync({
     type: "blob",
