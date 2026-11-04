@@ -104,7 +104,11 @@ const validarModeloOperacional = (m: ModeloOperacional) => {
   const ws = wb.Sheets[m.aba];
   if (!ws) throw new Error("A aba do modelo de Caixas Fechadas não foi encontrada.");
   const rows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, raw: true, defval: null, blankrows: false });
-  const { codigo, endereco } = m.cols;
+  // sheet_to_json numera as colunas a partir da primeira coluna da planilha
+  // (ex.: B1), mas m.cols guarda colunas absolutas (A = 0): aplica o deslocamento.
+  const deslocCol = XLSX.utils.decode_range(ws["!ref"] ?? "A1").s.c;
+  const codigo = m.cols.codigo - deslocCol;
+  const endereco = m.cols.endereco - deslocCol;
   const temCodigo = rows.some((row) => ["codigo", "codigos", "codigomaterial"].includes(norm(row?.[codigo])));
   const temEndereco = rows.some((row) => norm(row?.[endereco]) === "endereco");
   const registros = rows.filter((row) => String(row?.[endereco] ?? "").trim() && norm(row?.[endereco]) !== "endereco").length;
