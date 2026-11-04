@@ -305,9 +305,29 @@ export async function gerarPlanilhaOperacional(espacos: EspacoCaixa[]): Promise<
   }
 
   const alteracoes: Alteracao[] = [];
-  for (const e of espacos) {
-    const linha = e.sheetRow;
-    if (linha < 2) continue;
+
+  // A planilha exportada deve seguir a ordem física do porta-palete:
+  // Rack crescente → Linha decrescente (5 até 1) → Coluna crescente (A até E)
+  // → espaço/slot crescente. Os registros continuam vinculados às linhas de
+  // dados existentes no modelo, preservando cabeçalho, estilos e estrutura.
+  const linhasDestino = [...espacos]
+    .map((e) => e.sheetRow)
+    .filter((linha) => linha >= 2)
+    .sort((a, b) => a - b);
+  const compararNatural = (a: string, b: string) =>
+    a.localeCompare(b, "pt-BR", { numeric: true, sensitivity: "base" });
+  const ordenados = [...espacos].sort(
+    (a, b) =>
+      compararNatural(a.rack, b.rack) ||
+      compararNatural(b.linha, a.linha) ||
+      compararNatural(a.coluna, b.coluna) ||
+      a.slot - b.slot ||
+      a.sheetRow - b.sheetRow,
+  );
+
+  for (const [indice, e] of ordenados.entries()) {
+    const linha = linhasDestino[indice];
+    if (linha == null || linha < 2) continue;
     if (codigo >= 0) alteracoes.push({ ref: `${colLetter(codigo)}${linha}`, texto: e.sku || null });
     if (endereco >= 0) alteracoes.push({ ref: `${colLetter(endereco)}${linha}`, texto: e.endereco || null });
     if (descricao >= 0)
