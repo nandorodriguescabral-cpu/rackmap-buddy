@@ -193,15 +193,16 @@ export async function estilizarPlanilhaExportada(
     return atingeStatus ? "" : bloco;
   });
 
-  // Cabeçalho da tabela: linha 2, colunas B:G.
-  for (const col of ["B", "C", "D", "E", "F", "G"]) {
+  // Cabeçalho e linhas da tabela; inclui a coluna STATUS mesmo se o modelo mudar.
+  const colunasEstilizadas = [...new Set(["B", "C", "D", "E", "F", "G", colLetter(statusColuna)])];
+  for (const col of colunasEstilizadas) {
     xml = aplicarEstiloCelula(xml, `${col}2`, styleStart);
   }
   const rowMatches = [...xml.matchAll(/<row\b[^>]*\br="(\d+)"[^>]*>/g)];
   const lastRow = Math.max(2, ...rowMatches.map((m) => Number(m[1])));
   for (let row = 3; row <= lastRow; row++) {
     const band = row % 2 === 0 ? 1 : 2;
-    for (const col of ["B", "C", "D", "E", "F", "G"]) {
+    for (const col of colunasEstilizadas) {
       const ref = `${col}${row}`;
       let style = band === 1 ? 2 : 3;
       if (colLetter(statusColuna) === col) {
