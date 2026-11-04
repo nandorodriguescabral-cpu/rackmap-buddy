@@ -48,6 +48,7 @@ type Registro = {
   de: string | null;
   para: string | null;
   usuario: string;
+  detalhes: Record<string, unknown>;
   criadoEm: string;
 };
 
@@ -100,14 +101,33 @@ function Historico() {
 
   const buscarRegistros = async () => {
     setCarregando(true);
-    const { data, error } = await supabase
-      .from("historico")
-      .select("id,tipo,acao,sku,de_valor,para_valor,usuario_nome,created_at")
-      .order("created_at", { ascending: false })
-      .limit(1000);
-    if (error) toast.error("Não consegui carregar o histórico central");
+    const todos: Array<{
+      id: string;
+      tipo: string;
+      acao: string;
+      sku: string | null;
+      de_valor: string | null;
+      para_valor: string | null;
+      usuario_nome: string;
+      detalhes: Record<string, unknown> | null;
+      created_at: string;
+    }> = [];
+    // Busca em páginas para não limitar o histórico aos 1.000 eventos mais recentes.
+    for (let inicio = 0; ; inicio += 1000) {
+      const { data, error } = await supabase
+        .from("historico")
+        .select("id,tipo,acao,sku,de_valor,para_valor,usuario_nome,detalhes,created_at")
+        .order("created_at", { ascending: false })
+        .range(inicio, inicio + 999);
+      if (error) {
+        toast.error("Não consegui carregar o histórico central");
+        break;
+      }
+      todos.push(...(data ?? []));
+      if (!data || data.length < 1000) break;
+    }
     setRegistros(
-      (data ?? []).map((r) => ({
+      todos.map((r) => ({
         id: r.id,
         tipo: r.tipo,
         acao: r.acao,
@@ -115,6 +135,7 @@ function Historico() {
         de: r.de_valor,
         para: r.para_valor,
         usuario: r.usuario_nome,
+        detalhes: (r.detalhes ?? {}) as Record<string, unknown>,
         criadoEm: r.created_at,
       })),
     );
@@ -161,7 +182,7 @@ function Historico() {
     return registros.filter((r) => {
       if (tipo !== "todos" && categoria(r) !== tipo) return false;
       if (usuario && r.usuario !== usuario) return false;
-      const texto = `${r.sku ?? ""} ${descricoes.get(r.sku ?? "") ?? ""} ${r.de ?? ""} ${r.para ?? ""} ${r.acao}`.toLowerCase();
+      const texto = `${r.sku ?? ""} ${String(r.detalhes.codigoAnterior ?? "")} ${String(r.detalhes.codigoNovo ?? "")} ${descricoes.get(r.sku ?? "") ?? ""} ${r.de ?? ""} ${r.para ?? ""} ${r.acao} ${JSON.stringify(r.detalhes)}`.toLowerCase();
       if (t && !texto.includes(t)) return false;
       if (rua) {
         const alvo = rotuloRua(rua).toLowerCase();
@@ -346,13 +367,24 @@ function Historico() {
                 <p className="truncate text-xs text-muted-foreground">
                   {descricoes.get(r.sku ?? "") || r.acao}
                 </p>
-                <p className="mt-1 text-[11px] font-semibold">
-                  <span className="text-muted-foreground">{r.de ?? "sem endereço"}</span>
-                  {" → "}
-                  <span>{r.para ?? "sem endereço"}</span>
-                </p>
+                {r.tipo === "porta_palete" && r.detalhes.endereco ? (
+                  <p className="mt-1 text-[11px] font-semibold">
+                    {String(r.detalhes.endereco)} · espaço {String(r.detalhes.slot ?? "—")}
+                  </p>
+                ) : (
+                  <p className="mt-1 text-[11px] font-semibold">
+                    <span className="text-muted-foreground">{r.de ?? "sem endereço"}</span>
+                    {" → "}
+                    <span>{r.para ?? "sem endereço"}</span>
+                  </p>
+                )}
+                {r.tipo === "porta_palete" && (r.detalhes.codigoAnterior !== r.detalhes.codigoNovo) && (
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    Código: {String(r.detalhes.codigoAnterior || "espaço vazio")} → {String(r.detalhes.codigoNovo || "espaço vazio")}
+                  </p>
+                )}
                 <p className="mt-0.5 text-[11px] text-muted-foreground">
-                  {fmt(r.criadoEm)} · {r.usuario || "—"}
+                  {fmt(r.criadoEm)} · Por {String(r.detalhes.responsavelAlteracao || r.usuario || "—")}
                 </p>
               </button>
             </li>
@@ -426,10 +458,28 @@ function Historico() {
               </p>
 
               <div className="rounded-lg border border-border p-3">
-                <p className="text-[10px] font-bold text-muted-foreground uppercase">Antes</p>
-                <p className="font-semibold">{detalhe.de ?? "sem endereço"}</p>
-                <p className="mt-2 text-[10px] font-bold text-muted-foreground uppercase">Depois</p>
-                <p className="font-semibold">{detalhe.para ?? "sem endereço"}</p>
+                {detalhe.tipo === "porta_palete" && detalhe.detalhes.endereco ? (
+                  <>
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase">Posição / espaço</p>
+                    <p className="font-semibold">{String(detalhe.detalhes.endereco)} · espaço {String(detalhe.detalhes.slot ?? "—")}</p>
+                    <p className="mt-2 text-[10px] font-bold text-muted-foreground uppercase">Código antes</p>
+                    <p className="font-semibold">{String(detalhe.detalhes.codigoAnterior || "espaço vazio")}</p>
+                    <p className="mt-2 text-[10px] font-bold text-muted-foreground uppercase">Código depois</p>
+                    <p className="font-semibold">{String(detalhe.detalhes.codigoNovo || "espaço vazio")}</p>
+                    {detalhe.detalhes.statusAnterior !== detalhe.detalhes.statusNovo && (
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        Status: {String(detalhe.detalhes.statusAnterior || "—")} → {String(detalhe.detalhes.statusNovo || "—")}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase">Antes</p>
+                    <p className="font-semibold">{detalhe.de ?? "sem endereço"}</p>
+                    <p className="mt-2 text-[10px] font-bold text-muted-foreground uppercase">Depois</p>
+                    <p className="font-semibold">{detalhe.para ?? "sem endereço"}</p>
+                  </>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-xs">
@@ -444,9 +494,9 @@ function Historico() {
                   <span className="font-semibold">{fmtHora(detalhe.criadoEm)}</span>
                 </p>
                 <p>
-                  <span className="text-muted-foreground">Usuário</span>
+                  <span className="text-muted-foreground">Responsável pela ação</span>
                   <br />
-                  <span className="font-semibold">{detalhe.usuario || "—"}</span>
+                  <span className="font-semibold">{String(detalhe.detalhes.responsavelAlteracao || detalhe.usuario || "—")}</span>
                 </p>
                 <p>
                   <span className="text-muted-foreground">Operação</span>
