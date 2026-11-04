@@ -31,8 +31,11 @@ export type ColunasCaixas = {
   resp: number;
 };
 
+export type PrioridadeEnderecoCaixas = "sistema" | "planilha";
+
 export type PreviaCaixas = {
   nomeArquivo: string;
+  prioridade: PrioridadeEnderecoCaixas;
   aba: string;
   espacos: EspacoCaixa[];
   novos: number;
@@ -366,6 +369,7 @@ const validadeDaCelula = (v: unknown): string | null => {
 export async function analisarPlanilhaCaixas(
   buffer: ArrayBuffer,
   nomeArquivo: string,
+  prioridade: PrioridadeEnderecoCaixas = "planilha",
 ): Promise<PreviaCaixas> {
   const { aba, espacos: espacosPlanilha, cols } = lerPlanilhaCaixas(buffer, nomeArquivo);
 
@@ -373,10 +377,7 @@ export async function analisarPlanilhaCaixas(
   const codigosImportados = [...new Set(espacosPlanilha.map((e) => e.sku).filter(Boolean))];
   if (codigosImportados.length) {
     const { data: fonteBase, error: erroFonteBase } = await supabase
-      .from("fontes")
-      .select("ativa")
-      .eq("id", "base_geral")
-      .maybeSingle();
+      .from("fontes").select("ativa").eq("id", "base_geral").maybeSingle();
     if (erroFonteBase) throw new Error(erroFonteBase.message);
     if (!fonteBase?.ativa)
       throw new Error("A Base Geral precisa estar ativa para importar códigos no Porta-Palete.");
@@ -394,35 +395,58 @@ export async function analisarPlanilhaCaixas(
 
   const atuais = await lerBancoCaixas();
   const atuaisPorEndereco = new Map(atuais.map((e) => [chave(e.endereco, e.slot), e]));
-  // A planilha é autoridade quando traz um SKU. Quando a célula vem vazia,
-  // preservamos o cadastro operacional para que uma planilha em branco não
-  // apague códigos já registrados e a exportação consiga preenchê-los.
-  const espacos = codigosImportados.length
-    ? espacosPlanilha
-    : espacosPlanilha.map((recebido) => {
-        const atual = atuaisPorEndereco.get(chave(recebido.endereco, recebido.slot));
-        if (!atual?.sku) return recebido;
+  const atuaisPorSku = new Map<string, EspacoCaixa[]>();
+  for (const atual of atuais) {
+    if (!atual.sku) continue;
+    const fila = atuaisPorSku.get(atual.sku) ?? [];
+    fila.push(atual);
+    atuaisPorSku.set(atual.sku, fila);
+  }
+  // SKU repetido é conciliado por ocorrência, na ordem original da planilha.
+  const ocorrencias = new Map<string, number>();
+  const espacos = espacosPlanilha.map((recebido) => {
+    if (recebido.sku && prioridade === "sistema") {
+      const indice = ocorrencias.get(recebido.sku) ?? 0;
+      ocorrencias.set(recebido.sku, indice + 1);
+      const atual = atuaisPorSku.get(recebido.sku)?.[indice];
+      if (atual) {
         return {
           ...recebido,
-          sku: atual.sku,
-          descricao: atual.descricao || recebido.descricao,
-          validade: atual.validade,
-          status: atual.status,
-          responsavel: atual.responsavel,
+          endereco: atual.endereco,
+          rack: atual.rack,
+          linha: atual.linha,
+          coluna: atual.coluna,
+          slot: atual.slot,
         };
-      });
+      }
+    }
+    // Célula sem SKU não apaga um produto já cadastrado naquela posição.
+    if (!recebido.sku) {
+      const atual = atuaisPorEndereco.get(chave(recebido.endereco, recebido.slot));
+      if (atual?.sku) return { ...recebido, sku: atual.sku,
+        descricao: atual.descricao || recebido.descricao, validade: atual.validade,
+        status: atual.status, responsavel: atual.responsavel };
+    }
+    return recebido;
+  });
+
+  // Impede que a prioridade do sistema coloque dois produtos na mesma posição.
+  const ocupacoes = new Map<string, EspacoCaixa>();
+  for (const espaco of espacos) {
+    const id = chave(espaco.endereco, espaco.slot);
+    const anterior = ocupacoes.get(id);
+    if (anterior && anterior.sku !== espaco.sku)
+      throw new Error(`Conflito de endereçamento: ${espaco.endereco} (posição ${espaco.slot}) ficaria com os SKUs ${anterior.sku || "vazio"} e ${espaco.sku || "vazio"}. Nenhuma alteração foi aplicada.`);
+    ocupacoes.set(id, espaco);
+  }
+
   const existentes = new Set(atuais.map((e) => chave(e.endereco, e.slot)));
   const recebidos = new Set(espacos.map((e) => chave(e.endereco, e.slot)));
   let atualizados = 0;
   for (const e of espacos) if (existentes.has(chave(e.endereco, e.slot))) atualizados++;
   return {
-    nomeArquivo,
-    aba,
-    espacos,
-    cols,
-    buffer,
-    atualizados,
-    novos: espacos.length - atualizados,
+    nomeArquivo, aba, prioridade, espacos, cols, buffer,
+    atualizados, novos: espacos.length - atualizados,
     removidos: atuais.filter((e) => !recebidos.has(chave(e.endereco, e.slot))).length,
   };
 }
@@ -489,7 +513,7 @@ export async function importarBancoCaixas(
 ): Promise<number> {
   // Publica primeiro o modelo original na nuvem. Se o upload falhar,
   // interrompe antes de substituir os registros operacionais.
-  const caminhoModelo = `original/porta-palete/modelo-${Date.now()}.xlsx`;
+  const caminhoModelo = `original/caixas-fechadas/modelo-${Date.now()}.xlsx`;
   const { error: erroUploadModelo } = await supabase.storage
     .from(BUCKET_MODELOS)
     .upload(caminhoModelo, previa.buffer, {
