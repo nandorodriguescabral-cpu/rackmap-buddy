@@ -213,15 +213,32 @@ export async function excluirRackCaixas(rack: string): Promise<ResultadoExclusao
   await idbSet(K_FILA, fila);
   definirSync(Object.keys(fila).length ? "pendente" : "sincronizado");
 
-  const enderecos = new Set(registros.map((e) => String(e.endereco ?? "")));
-  registrarAuditoria({
-    tipo: "porta_palete",
-    acao: "Limpar SKUs e validades do rack",
-    sku: null,
-    de: `Rack ${rackExato}`,
-    para: null,
-    detalhes: { rack: rackExato, posicoes: enderecos.size, skus, validades, sheetRows },
-  });
+  // Uma entrada por SKU/slot: a limpeza em massa também precisa ser auditável
+  // individualmente, inclusive quando o mesmo código aparece em várias posições.
+  for (const registro of registros) {
+    const sku = String(registro.sku ?? "").trim();
+    if (!sku) continue;
+    const local = `${String(registro.endereco ?? "")} • espaço ${String(registro.slot ?? "")}`;
+    registrarAuditoria({
+      tipo: "porta_palete",
+      acao: "Retirada por limpeza do rack",
+      sku,
+      de: local,
+      para: `Espaço vazio — ${local}`,
+      detalhes: {
+        rack: rackExato,
+        endereco: String(registro.endereco ?? ""),
+        linha: String(registro.linha ?? ""),
+        coluna: String(registro.coluna ?? ""),
+        slot: Number(registro.slot ?? 0),
+        codigoAnterior: sku,
+        codigoNovo: "",
+        statusAnterior: String(registro.status ?? ""),
+        statusNovo: STATUS_DISPONIVEL,
+        motivo: "Limpeza em massa do rack",
+      },
+    });
+  }
 
   return { rack: rackExato, espacos: registros.length, posicoes: enderecos.size, skus, validades, sheetRows };
 }
@@ -315,23 +332,34 @@ export async function salvarEspacoCaixa(
   await idbSet(K_FILA, fila);
   definirSync("pendente");
 
+  const local = `${novo.endereco} • espaço ${novo.slot}`;
+  const codigoAnterior = espaco.sku?.trim() || "";
+  const codigoNovo = novo.sku?.trim() || "";
+  const responsavelAcao = contexto.responsavel || novo.responsavel || null;
+
   registrarAuditoria({
     tipo: "porta_palete",
     acao: contexto.acao,
-    sku: novo.sku || espaco.sku || null,
-    de: contexto.de ?? null,
-    para: `${novo.endereco} • espaço ${novo.slot}`,
+    sku: codigoNovo || codigoAnterior || null,
+    // A comparação é sempre do espaço físico específico. Um SKU pode existir
+    // em outros slots; isso não significa que este slot já tinha endereço.
+    de: codigoAnterior ? local : `Espaço vazio — ${local}`,
+    para: codigoNovo ? local : `Espaço vazio — ${local}`,
     detalhes: {
-      codigo: espaco.sku,
-      descricao: espaco.descricao,
-      rack: espaco.rack,
-      linha: espaco.linha,
-      coluna: espaco.coluna,
-      espaco: espaco.slot,
+      endereco: novo.endereco,
+      rack: novo.rack,
+      linha: novo.linha,
+      coluna: novo.coluna,
+      slot: novo.slot,
+      codigoAnterior,
+      codigoNovo,
+      descricaoAnterior: espaco.descricao,
+      descricaoNova: novo.descricao,
       statusAnterior: espaco.status,
       statusNovo: novo.status,
-      validade: novo.validade,
-      responsavelAlteracao: contexto.responsavel ?? novo.responsavel ?? null,
+      validadeAnterior: espaco.validade,
+      validadeNova: novo.validade,
+      responsavelAlteracao: responsavelAcao,
     },
   });
 
