@@ -213,6 +213,8 @@ export async function excluirRackCaixas(rack: string): Promise<ResultadoExclusao
   await idbSet(K_FILA, fila);
   definirSync(Object.keys(fila).length ? "pendente" : "sincronizado");
 
+  const enderecos = new Set(registros.map((e) => String(e.endereco ?? "")));
+
   // Uma entrada por SKU/slot: a limpeza em massa também precisa ser auditável
   // individualmente, inclusive quando o mesmo código aparece em várias posições.
   for (const registro of registros) {
