@@ -446,7 +446,7 @@ function RackDinamicoView({ rack, destaque, descPorSku, onSalvarPosicao }: {
     setAtual(destaque && rack.posicoes.some((posicao) => posicao.id === destaque) ? destaque : primeiraLivre);
     setAnterior(null);
     setValor("");
-  }, [rack.id, destaque, primeiraLivre]);
+  }, [rack.id, destaque]);
 
   useEffect(() => {
     if (!destaque) return;
