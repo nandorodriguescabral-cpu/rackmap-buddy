@@ -287,7 +287,7 @@ export async function gerarPlanilhaOperacional(espacos: EspacoCaixa[]): Promise<
       "Importe a planilha de Caixas Fechadas na aba Importação de Dados antes de exportar.",
     );
 
-  const { codigo, descricao, validade, status, resp } = modelo.cols;
+  const { codigo, descricao, validade, endereco, status, resp } = modelo.cols;
 
   // descobre se a coluna de validade é data/número no arquivo original
   let validadeNumerica = false;
@@ -309,6 +309,7 @@ export async function gerarPlanilhaOperacional(espacos: EspacoCaixa[]): Promise<
     const linha = e.sheetRow;
     if (linha < 2) continue;
     if (codigo >= 0) alteracoes.push({ ref: `${colLetter(codigo)}${linha}`, texto: e.sku || null });
+    if (endereco >= 0) alteracoes.push({ ref: `${colLetter(endereco)}${linha}`, texto: e.endereco || null });
     if (descricao >= 0)
       alteracoes.push({
         ref: `${colLetter(descricao)}${linha}`,
@@ -331,8 +332,9 @@ export async function gerarPlanilhaOperacional(espacos: EspacoCaixa[]): Promise<
   const arquivoAba = zip.file(caminho);
   if (!arquivoAba) throw new Error(`A aba "${modelo.aba}" não existe mais no arquivo importado.`);
   const xml = await arquivoAba.async("string");
-  zip.file(caminho, aplicarNoXml(repararXml(xml), alteracoes));
-  await estilizarPlanilhaExportada(zip, caminho);
+  // Atualiza somente os valores das células; a apresentação do arquivo-modelo
+  // (fontes, cores, larguras, alturas, filtros, congelamento e abas) é preservada.
+  zip.file(caminho, aplicarNoXml(xml, alteracoes));
 
   const blob = await zip.generateAsync({
     type: "blob",
