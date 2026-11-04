@@ -26,24 +26,33 @@ export type EventoAuditoria = {
   reverteId?: string | null;
 };
 
-export function registrarAuditoria(e: EventoAuditoria) {
-  if (typeof window === "undefined") return;
+/** Registra vários eventos em lote, evitando milhares de requisições numa importação. */
+export function registrarAuditorias(eventos: EventoAuditoria[]) {
+  if (typeof window === "undefined" || !eventos.length) return;
   const { usuario, perfil } = useAuth.getState();
-  if (!usuario) return; // sem sessão o banco recusa o registro
-  void supabase
-    .from("historico")
-    .insert({
-      user_id: usuario.id,
-      usuario_nome: perfil?.nome || perfil?.email || usuario.email || "",
-      tipo: e.tipo,
-      acao: e.acao,
-      sku: e.sku ?? null,
-      de_valor: e.de ?? null,
-      para_valor: e.para ?? null,
-      detalhes: (e.detalhes ?? {}) as never,
-      reverte_id: e.reverteId ?? null,
-    })
-    .then(({ error }) => {
-      if (error) console.warn("[auditoria]", error.message);
-    });
+  if (!usuario) return;
+  const usuarioNome = perfil?.nome || perfil?.email || usuario.email || "";
+  const registros = eventos.map((e) => ({
+    user_id: usuario.id,
+    usuario_nome: usuarioNome,
+    tipo: e.tipo,
+    acao: e.acao,
+    sku: e.sku ?? null,
+    de_valor: e.de ?? null,
+    para_valor: e.para ?? null,
+    detalhes: (e.detalhes ?? {}) as never,
+    reverte_id: e.reverteId ?? null,
+  }));
+  for (let inicio = 0; inicio < registros.length; inicio += 500) {
+    void supabase
+      .from("historico")
+      .insert(registros.slice(inicio, inicio + 500) as never)
+      .then(({ error }) => {
+        if (error) console.warn("[auditoria em lote]", error.message);
+      });
+  }
+}
+
+export function registrarAuditoria(e: EventoAuditoria) {
+  registrarAuditorias([e]);
 }
