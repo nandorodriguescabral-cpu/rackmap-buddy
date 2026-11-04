@@ -109,7 +109,7 @@ function Historico() {
       de_valor: string | null;
       para_valor: string | null;
       usuario_nome: string;
-      detalhes: Record<string, unknown> | null;
+      detalhes: unknown;
       created_at: string;
     }> = [];
     // Busca em páginas para não limitar o histórico aos 1.000 eventos mais recentes.
