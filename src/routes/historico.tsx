@@ -374,7 +374,7 @@ function Historico() {
                     {descricoes.get(r.sku ?? "")}
                   </p>
                 )}
-                {r.tipo === "porta_palete" && r.detalhes.endereco ? (
+                {r.detalhes.endereco ? (
                   <p className="mt-1 text-[11px] font-semibold">
                     {String(r.detalhes.endereco)} · espaço {String(r.detalhes.slot ?? "—")}
                   </p>
@@ -385,7 +385,7 @@ function Historico() {
                     <span>{r.para ?? "sem endereço"}</span>
                   </p>
                 )}
-                {r.tipo === "porta_palete" && (r.detalhes.codigoAnterior !== r.detalhes.codigoNovo) && (
+                {r.detalhes.codigoAnterior !== undefined && r.detalhes.codigoAnterior !== r.detalhes.codigoNovo && (
                   <p className="mt-0.5 text-[11px] text-muted-foreground">
                     Código: {String(r.detalhes.codigoAnterior || "espaço vazio")} → {String(r.detalhes.codigoNovo || "espaço vazio")}
                   </p>
@@ -466,7 +466,7 @@ function Historico() {
               <p className="text-xs font-semibold">{detalhe.acao}</p>
 
               <div className="rounded-lg border border-border p-3">
-                {detalhe.tipo === "porta_palete" && detalhe.detalhes.endereco ? (
+                {detalhe.detalhes.endereco ? (
                   <>
                     <p className="text-[10px] font-bold text-muted-foreground uppercase">Posição / espaço</p>
                     <p className="font-semibold">{String(detalhe.detalhes.endereco)} · espaço {String(detalhe.detalhes.slot ?? "—")}</p>
@@ -513,7 +513,7 @@ function Historico() {
                 </p>
               </div>
 
-              {detalhe.tipo !== "porta_palete" && (
+              {detalhe.tipo !== "porta_palete" && detalhe.acao !== "CORREÇÃO DE CÓDIGO" && (
                 <div className="rounded-lg border border-primary/40 bg-primary/5 p-3">
                   <p className="text-[10px] font-bold text-primary uppercase">Endereço atual do SKU</p>
                   {atuaisDoSku(detalhe.sku).length ? (
