@@ -35,6 +35,7 @@ import {
   restaurarBackupCaixas,
   resumoBancoCaixas,
   type PreviaCaixas,
+  type PrioridadeEnderecoCaixas,
   type ResumoBancoCaixas,
 } from "@/lib/caixas-import";
 import { cn } from "@/lib/utils";
@@ -85,6 +86,7 @@ function Importacoes() {
   const [historico, setHistorico] = useState<RegistroImportacao[]>([]);
 
   const [previaCaixas, setPreviaCaixas] = useState<PreviaCaixas | null>(null);
+  const [prioridadeCaixas, setPrioridadeCaixas] = useState<PrioridadeEnderecoCaixas | null>(null);
   const [bancoCaixas, setBancoCaixas] = useState<ResumoBancoCaixas | null>(null);
   const [caixasOcupado, setCaixasOcupado] = useState("");
 
@@ -104,7 +106,9 @@ function Importacoes() {
   const lerCaixas = async (file: File) => {
     setCaixasOcupado("Lendo a planilha…");
     try {
-      setPreviaCaixas(await analisarPlanilhaCaixas(await file.arrayBuffer(), file.name));
+      const buffer = await file.arrayBuffer();
+      setPreviaCaixas(await analisarPlanilhaCaixas(buffer, file.name));
+      setPrioridadeCaixas(null);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Não consegui ler a planilha de caixas");
     } finally {
@@ -112,14 +116,34 @@ function Importacoes() {
     }
   };
 
+  const escolherPrioridadeCaixas = async (prioridade: PrioridadeEnderecoCaixas) => {
+    if (!previaCaixas || caixasOcupado) return;
+    setCaixasOcupado("Conferindo endereçamento…");
+    try {
+      const recalculada = await analisarPlanilhaCaixas(
+        previaCaixas.buffer,
+        previaCaixas.nomeArquivo,
+        prioridade,
+      );
+      setPreviaCaixas(recalculada);
+      setPrioridadeCaixas(prioridade);
+    } catch (e) {
+      setPrioridadeCaixas(null);
+      toast.error(e instanceof Error ? e.message : "Não foi possível conciliar os endereços");
+    } finally {
+      setCaixasOcupado("");
+    }
+  };
+
   const confirmarCaixas = async () => {
-    if (!previaCaixas) return;
+    if (!previaCaixas || !prioridadeCaixas || previaCaixas.prioridade !== prioridadeCaixas) return;
     setCaixasOcupado("Gravando…");
     try {
       const total = await importarBancoCaixas(previaCaixas, (f, t) =>
         setCaixasOcupado(`Gravando… ${Math.round((f / t) * 100)}%`),
       );
       setPreviaCaixas(null);
+      setPrioridadeCaixas(null);
       setBancoCaixas(await resumoBancoCaixas());
       await recarregarFontes();
       toast.success(`${total.toLocaleString("pt-BR")} registros importados e modelo salvo na nuvem`);
@@ -529,18 +553,40 @@ function Importacoes() {
             <dl className="mt-2 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
               <Item rotulo="Registros" valor={previaCaixas.espacos.length} />
               <Item rotulo="Novos" valor={previaCaixas.novos} />
-              <Item rotulo="Substituídos" valor={previaCaixas.atualizados} />
-              <Item rotulo="Removidos" valor={previaCaixas.removidos} />
+              <Item rotulo="Endereços mantidos/atualizados" valor={previaCaixas.atualizados} />
+              <Item rotulo="Posições que saem da base" valor={previaCaixas.removidos} />
             </dl>
-            <p className="mt-2 text-[11px] font-medium text-warning-foreground">
-              Ao confirmar, esta planilha substituirá a base anterior. Validade, status e responsável
-              serão carregados exatamente deste arquivo.
+            <div className="mt-4 rounded-lg border border-border p-3">
+              <p className="text-sm font-semibold">Qual informação de endereço deve prevalecer?</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                A comparação é feita pelo SKU. Quando um SKU aparece mais de uma vez, as ocorrências
+                são conciliadas na ordem em que aparecem.
+              </p>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                <label className={cn("flex cursor-pointer gap-2 rounded-lg border p-3 text-sm", prioridadeCaixas === "sistema" ? "border-primary bg-primary/5" : "border-border")}>
+                  <input type="radio" name="prioridade-caixas" checked={prioridadeCaixas === "sistema"} disabled={!!caixasOcupado} onChange={() => void escolherPrioridadeCaixas("sistema")} />
+                  <span><b>Sistema prevalece</b><span className="mt-1 block text-xs text-muted-foreground">Mantém o endereço atual do VD AMS para os SKUs já cadastrados. Produtos novos usam o endereço da planilha.</span></span>
+                </label>
+                <label className={cn("flex cursor-pointer gap-2 rounded-lg border p-3 text-sm", prioridadeCaixas === "planilha" ? "border-primary bg-primary/5" : "border-border")}>
+                  <input type="radio" name="prioridade-caixas" checked={prioridadeCaixas === "planilha"} disabled={!!caixasOcupado} onChange={() => void escolherPrioridadeCaixas("planilha")} />
+                  <span><b>Planilha prevalece</b><span className="mt-1 block text-xs text-muted-foreground">Atualiza o endereço dos SKUs conforme a nova planilha.</span></span>
+                </label>
+              </div>
+            </div>
+            {previaCaixas.removidos > 0 && (
+              <p className="mt-2 text-[11px] text-warning-foreground">
+                Atenção: {previaCaixas.removidos} posição(ões) atuais não aparecem no novo arquivo. Confira antes de confirmar; elas não serão mantidas nesta importação.
+              </p>
+            )}
+            <p className="mt-2 text-[11px] text-muted-foreground">
+              A interface e a formatação da planilha selecionada serão preservadas na exportação.
+              A validade, o status e o responsável continuam sendo lidos do arquivo importado.
             </p>
             <div className="mt-3 flex gap-2">
-              <Button variant="secondary" disabled={!!caixasOcupado} onClick={() => setPreviaCaixas(null)}>
+              <Button variant="secondary" disabled={!!caixasOcupado} onClick={() => { setPreviaCaixas(null); setPrioridadeCaixas(null); }}>
                 Cancelar
               </Button>
-              <Button disabled={!!caixasOcupado} onClick={() => void confirmarCaixas()}>
+              <Button disabled={!!caixasOcupado || !prioridadeCaixas || previaCaixas.prioridade !== prioridadeCaixas} onClick={() => void confirmarCaixas()}>
                 Confirmar importação
               </Button>
             </div>
