@@ -194,7 +194,9 @@ export async function estilizarPlanilhaExportada(
   });
 
   // Cabeçalho e linhas da tabela; inclui a coluna STATUS mesmo se o modelo mudar.
-  const colunasEstilizadas = [...new Set(["B", "C", "D", "E", "F", "G", colLetter(statusColuna)])];
+  // A tabela operacional possui seis campos, de A a F. Não criar uma coluna G
+  // artificial: isso desloca o filtro e deixa o código espremido na exportação.
+  const colunasEstilizadas = [...new Set(["A", "B", "C", "D", "E", "F", colLetter(statusColuna)])];
   for (const col of colunasEstilizadas) {
     xml = aplicarEstiloCelula(xml, `${col}2`, styleStart);
   }
@@ -219,15 +221,17 @@ export async function estilizarPlanilhaExportada(
   }
 
   // Colunas com dimensões confortáveis, mantendo os mesmos campos e a ordem original.
-  const cols = '<cols><col min="1" max="1" width="3" customWidth="1"/><col min="2" max="2" width="17" customWidth="1"/><col min="3" max="3" width="43" customWidth="1"/><col min="4" max="4" width="14" customWidth="1"/><col min="5" max="5" width="18" customWidth="1"/><col min="6" max="6" width="18" customWidth="1"/><col min="7" max="7" width="20" customWidth="1"/></cols>';
+  // Recupera as larguras do layout profissional: código legível, descrição ampla
+  // e colunas compactas para validade, endereço, situação e responsável.
+  const cols = '<cols><col min="1" max="1" width="17" customWidth="1"/><col min="2" max="2" width="110.28515625" customWidth="1"/><col min="3" max="3" width="14" customWidth="1"/><col min="4" max="4" width="18" customWidth="1"/><col min="5" max="5" width="18" customWidth="1"/><col min="6" max="6" width="20" customWidth="1"/></cols>';
   if (/<cols\b/.test(xml)) xml = xml.replace(/<cols\b[\s\S]*?<\/cols>/, cols);
   else xml = xml.replace(/(<sheetFormatPr\b[^>]*\/?\s*>)/, `$1${cols}`);
 
   // Congela o cabeçalho e ativa filtros no intervalo da tabela.
-  const views = '<sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="B3" sqref="B3"/></sheetView></sheetViews>';
+  const views = '<sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A3" sqref="A3"/></sheetView></sheetViews>';
   if (/<sheetViews\b/.test(xml)) xml = xml.replace(/<sheetViews\b[\s\S]*?<\/sheetViews>/, views);
   else xml = xml.replace(/(<worksheet[^>]*>)/, `$1${views}`);
-  const filter = `<autoFilter ref="B2:G${lastRow}"/>`;
+  const filter = `<autoFilter ref="A2:F${lastRow}"/>`;
   if (/<autoFilter\b/.test(xml)) xml = xml.replace(/<autoFilter\b[^>]*\/>/, filter);
   else xml = xml.replace(/(<\/sheetData>)/, `$1${filter}`);
 
