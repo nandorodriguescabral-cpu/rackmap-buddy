@@ -585,8 +585,13 @@ export const useApp = create<State>((set, get) => ({
       tipo: "enderecamento",
       acao: "CORREÇÃO DE CÓDIGO",
       sku,
-      de: antigo,
+      de: enderecoCompleto(pos),
       para: enderecoCompleto(pos),
+      detalhes: {
+        endereco: enderecoCompleto(pos),
+        codigoAnterior: antigo,
+        codigoNovo: sku,
+      },
     });
     return { ok: true, sku };
   },
