@@ -41,6 +41,7 @@ export type PreviaCaixas = {
   novos: number;
   atualizados: number;
   removidos: number;
+  produtosDescartados: number;
   cols: ColunasCaixas;
   buffer: ArrayBuffer;
 };
@@ -404,6 +405,7 @@ export async function analisarPlanilhaCaixas(
   }
   // SKU repetido é conciliado por ocorrência, na ordem original da planilha.
   const ocorrencias = new Map<string, number>();
+  let produtosDescartados = 0;
   const espacos = espacosPlanilha.map((recebido) => {
     if (recebido.sku && prioridade === "sistema") {
       const indice = ocorrencias.get(recebido.sku) ?? 0;
@@ -419,8 +421,20 @@ export async function analisarPlanilhaCaixas(
           slot: atual.slot,
         };
       }
+      // Em "Sistema prevalece", um SKU sem ocorrência correspondente no
+      // cadastro atual não faz parte da base operacional: limpa o produto,
+      // mas mantém a posição física da planilha como espaço disponível.
+      produtosDescartados++;
+      return {
+        ...recebido,
+        sku: "",
+        descricao: "",
+        validade: null,
+        status: "Disponivel",
+        responsavel: "",
+      };
     }
-    // Célula sem SKU não apaga um produto já cadastrado naquela posição.
+    // Célula que já veio vazia não apaga um produto cadastrado no mesmo endereço.
     if (!recebido.sku) {
       const atual = atuaisPorEndereco.get(chave(recebido.endereco, recebido.slot));
       if (atual?.sku) return { ...recebido, sku: atual.sku,
@@ -448,6 +462,7 @@ export async function analisarPlanilhaCaixas(
     nomeArquivo, aba, prioridade, espacos, cols, buffer,
     atualizados, novos: espacos.length - atualizados,
     removidos: atuais.filter((e) => !recebidos.has(chave(e.endereco, e.slot))).length,
+    produtosDescartados,
   };
 }
 
