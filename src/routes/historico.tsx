@@ -52,7 +52,7 @@ type Registro = {
   criadoEm: string;
 };
 
-type TipoFiltro = "todos" | "enderecamento" | "relocacao" | "edicao" | "reversao";
+type TipoFiltro = "todos" | "enderecamento" | "relocacao" | "edicao" | "reversao" | "porta_palete";
 
 const fmtData = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
 const fmtHora = (iso: string) =>
@@ -61,6 +61,7 @@ const fmt = (iso: string) => `${fmtData(iso)} — ${fmtHora(iso)}`;
 
 /** Classifica o registro nas 4 categorias visíveis ao operador. */
 function categoria(r: Registro): Exclude<TipoFiltro, "todos"> {
+  if (r.tipo === "porta_palete") return "porta_palete";
   const a = (r.acao || "").toUpperCase();
   if (r.tipo === "reversao" || a.includes("REVERS")) return "reversao";
   if (a.includes("CORREÇÃO") || a.includes("CORRECAO") || a.includes("EDIÇÃO")) return "edicao";
@@ -73,6 +74,7 @@ const rotuloCategoria: Record<Exclude<TipoFiltro, "todos">, string> = {
   relocacao: "Relocação",
   edicao: "Edição",
   reversao: "Reversão",
+  porta_palete: "Porta-Palete",
 };
 
 function Historico() {
@@ -166,8 +168,9 @@ function Historico() {
   const atuaisDoSku = (sku: string | null) =>
     sku ? posicoes.filter((p) => skusDaPosicao(p.codigo).includes(sku)) : [];
 
+  const responsavelRegistro = (r: Registro) => String(r.detalhes.responsavelAlteracao || r.usuario || "");
   const usuarios = useMemo(
-    () => [...new Set(registros.map((r) => r.usuario).filter(Boolean))].sort(),
+    () => [...new Set(registros.map(responsavelRegistro).filter(Boolean))].sort(),
     [registros],
   );
   const ruas = useMemo(
@@ -181,16 +184,16 @@ function Historico() {
     const dAte = ate ? new Date(`${ate}T23:59:59`).getTime() : null;
     return registros.filter((r) => {
       if (tipo !== "todos" && categoria(r) !== tipo) return false;
-      if (usuario && r.usuario !== usuario) return false;
+      if (usuario && responsavelRegistro(r) !== usuario) return false;
       const texto = `${r.sku ?? ""} ${String(r.detalhes.codigoAnterior ?? "")} ${String(r.detalhes.codigoNovo ?? "")} ${descricoes.get(r.sku ?? "") ?? ""} ${r.de ?? ""} ${r.para ?? ""} ${r.acao} ${JSON.stringify(r.detalhes)}`.toLowerCase();
       if (t && !texto.includes(t)) return false;
       if (rua) {
         const alvo = rotuloRua(rua).toLowerCase();
-        if (!`${r.de ?? ""} ${r.para ?? ""}`.toLowerCase().includes(alvo)) return false;
+        if (!`${r.de ?? ""} ${r.para ?? ""} ${String(r.detalhes.endereco ?? "")}`.toLowerCase().includes(alvo)) return false;
       }
       if (rack) {
         const re = new RegExp(`rack\\s*0*${rack}\\b`, "i");
-        if (!re.test(`${r.de ?? ""} ${r.para ?? ""}`)) return false;
+        if (!re.test(`${r.de ?? ""} ${r.para ?? ""} ${JSON.stringify(r.detalhes)}`)) return false;
       }
       const ts = new Date(r.criadoEm).getTime();
       if (dDe && ts < dDe) return false;
@@ -255,6 +258,7 @@ function Historico() {
             ["relocacao", "Relocação"],
             ["edicao", "Edição"],
             ["reversao", "Reversão"],
+            ["porta_palete", "Porta-Palete"],
           ] as const
         ).map(([v, label]) => (
           <button
@@ -384,7 +388,7 @@ function Historico() {
                   </p>
                 )}
                 <p className="mt-0.5 text-[11px] text-muted-foreground">
-                  {fmt(r.criadoEm)} · Por {String(r.detalhes.responsavelAlteracao || r.usuario || "—")}
+                  {fmt(r.criadoEm)} · Por {responsavelRegistro(r) || "—"}
                 </p>
               </button>
             </li>
@@ -496,7 +500,7 @@ function Historico() {
                 <p>
                   <span className="text-muted-foreground">Responsável pela ação</span>
                   <br />
-                  <span className="font-semibold">{String(detalhe.detalhes.responsavelAlteracao || detalhe.usuario || "—")}</span>
+                  <span className="font-semibold">{responsavelRegistro(detalhe) || "—"}</span>
                 </p>
                 <p>
                   <span className="text-muted-foreground">Operação</span>
@@ -505,37 +509,41 @@ function Historico() {
                 </p>
               </div>
 
-              <div className="rounded-lg border border-primary/40 bg-primary/5 p-3">
-                <p className="text-[10px] font-bold text-primary uppercase">Endereço atual do SKU</p>
-                {atuaisDoSku(detalhe.sku).length ? (
-                  <ul className="mt-1 space-y-1">
-                    {atuaisDoSku(detalhe.sku).map((p) => (
-                      <li key={p.id} className="flex items-start gap-1 text-xs">
-                        <MapPin className="mt-0.5 size-3 shrink-0" />
-                        <span>
-                          <span className="font-mono font-bold">{enderecoCurto(p)}</span>
-                          <br />
-                          <span className="text-muted-foreground">{enderecoLongo(p)}</span>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-xs text-muted-foreground">SKU sem endereço na Linha de Separação.</p>
-                )}
-              </div>
+              {detalhe.tipo !== "porta_palete" && (
+                <div className="rounded-lg border border-primary/40 bg-primary/5 p-3">
+                  <p className="text-[10px] font-bold text-primary uppercase">Endereço atual do SKU</p>
+                  {atuaisDoSku(detalhe.sku).length ? (
+                    <ul className="mt-1 space-y-1">
+                      {atuaisDoSku(detalhe.sku).map((p) => (
+                        <li key={p.id} className="flex items-start gap-1 text-xs">
+                          <MapPin className="mt-0.5 size-3 shrink-0" />
+                          <span>
+                            <span className="font-mono font-bold">{enderecoCurto(p)}</span>
+                            <br />
+                            <span className="text-muted-foreground">{enderecoLongo(p)}</span>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">SKU sem endereço na Linha de Separação.</p>
+                  )}
+                </div>
+              )}
 
-              <Button
-                variant="secondary"
-                className="w-full"
-                onClick={() => {
-                  const r = detalhe;
-                  setDetalhe(null);
-                  setReverter(r);
-                }}
-              >
-                <RotateCcw className="size-4" /> REVERTER ENDEREÇAMENTO
-              </Button>
+              {detalhe.tipo !== "porta_palete" && (
+                <Button
+                  variant="secondary"
+                  className="w-full"
+                  onClick={() => {
+                    const r = detalhe;
+                    setDetalhe(null);
+                    setReverter(r);
+                  }}
+                >
+                  <RotateCcw className="size-4" /> REVERTER ENDEREÇAMENTO
+                </Button>
+              )}
             </div>
           )}
         </DialogContent>
