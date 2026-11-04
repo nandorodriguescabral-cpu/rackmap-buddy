@@ -68,6 +68,32 @@ const daLinha = (r: Record<string, unknown>): EspacoCaixa => ({
   responsavel: String(r["responsavel"] ?? ""),
 });
 
+/** Recebe atualizações feitas por outros dispositivos e mantém o cache local alinhado. */
+export function ouvirMudancasCaixas(onAtualizar: (espaco: EspacoCaixa) => void) {
+  const canal = supabase
+    .channel("caixas-fechadas-dados")
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "caixas_fechadas" },
+      async (evento) => {
+        if (evento.eventType === "DELETE") return;
+        const registro = evento.new as Record<string, unknown>;
+        if (registro.sheet_row == null) return;
+        const atualizado = daLinha(registro);
+        const cache = ((await idbGet(K_CACHE)) as EspacoCaixa[] | undefined) ?? [];
+        const existe = cache.some((item) => item.sheetRow === atualizado.sheetRow);
+        const novoCache = existe
+          ? cache.map((item) => item.sheetRow === atualizado.sheetRow ? atualizado : item)
+          : [...cache, atualizado];
+        await idbSet(K_CACHE, novoCache);
+        onAtualizar(atualizado);
+      },
+    )
+    .subscribe();
+
+  return () => void supabase.removeChannel(canal);
+}
+
 /** Cache local primeiro; depois o espelho do banco central. */
 export async function carregarCaixas(): Promise<EspacoCaixa[]> {
   const local = ((await idbGet(K_CACHE)) as EspacoCaixa[] | undefined) ?? [];
