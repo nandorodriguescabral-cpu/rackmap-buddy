@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { COLABORADORES } from "@/lib/colaboradores";
 import { extrairSku, skusDaPosicao } from "@/lib/sku";
+import { enderecoLongo } from "@/lib/endereco";
+import { useApp } from "@/lib/store";
 import { liberarAudio, somSucesso } from "@/lib/sons";
 import {
   carregarCaixas,
@@ -30,7 +32,129 @@ export const Route = createFileRoute("/reposicao")({
   component: Reposicao,
 });
 
+
+function FrenteLoja() {
+  const { pronto, carregar, posicoes, materiais } = useApp();
+  const [codigo, setCodigo] = useState("");
+  const [skuAtivo, setSkuAtivo] = useState("");
+  const [itens, setItens] = useState<Array<{ chave: string; sku: string; descricao: string; endereco: string; quantidade: string }>>([]);
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (!pronto) void carregar(); }, [pronto, carregar]);
+
+  const descricaoPorSku = useMemo(() => new Map(materiais.map((m) => [m.sku, m.descricao])), [materiais]);
+  const origens = useMemo(() => {
+    if (!skuAtivo) return [];
+    return posicoes.filter((p) => {
+      const rua = (p.estacao || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/^rua\s*/i, "").trim().toUpperCase();
+      return rua !== "PDV" && skusDaPosicao(p.codigo).includes(skuAtivo);
+    }).sort((a, b) => enderecoLongo(a).localeCompare(enderecoLongo(b), "pt-BR", { numeric: true }));
+  }, [posicoes, skuAtivo]);
+
+  const bipar = (valor = codigo) => {
+    const sku = extrairSku(valor);
+    setCodigo("");
+    if (!sku) { inputRef.current?.focus(); return; }
+    const encontrados = posicoes.filter((p) => skusDaPosicao(p.codigo).includes(sku));
+    const disponiveis = encontrados.filter((p) => {
+      const rua = (p.estacao || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/^rua\s*/i, "").trim().toUpperCase();
+      return rua !== "PDV";
+    });
+    if (!disponiveis.length) {
+      setSkuAtivo("");
+      toast.error(encontrados.length
+        ? "O SKU " + sku + " só está endereçado no PDV. Não há endereço de origem no estoque."
+        : "SKU " + sku + " não encontrado nos endereços do estoque.");
+      inputRef.current?.focus();
+      return;
+    }
+    setSkuAtivo(sku);
+    somSucesso();
+    inputRef.current?.focus();
+  };
+
+  const adicionar = (posicao: (typeof origens)[number]) => {
+    const chave = skuAtivo + "||" + posicao.id;
+    setItens((atuais) => atuais.some((item) => item.chave === chave) ? atuais : [...atuais, {
+      chave, sku: skuAtivo, descricao: descricaoPorSku.get(skuAtivo) || "",
+      endereco: enderecoLongo(posicao), quantidade: "",
+    }]);
+    setSkuAtivo("");
+    inputRef.current?.focus();
+    toast.success("Endereço de origem adicionado à lista.");
+  };
+
+  const baixarFolha = () => {
+    if (!itens.length) return;
+    const escapar = (valor: string) => valor.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch] || ch));
+    const temQuantidade = itens.some((item) => item.quantidade.trim());
+    const cabecalho = "<tr><th>SKU</th><th>Produto</th><th>Endereço de origem</th>" + (temQuantidade ? "<th>Quantidade</th>" : "") + "</tr>";
+    const linhas = itens.map((item) => "<tr><td>" + escapar(item.sku) + "</td><td>" + escapar(item.descricao || "—") + "</td><td>" + escapar(item.endereco) + "</td>" + (temQuantidade ? "<td>" + escapar(item.quantidade.trim()) + "</td>" : "") + "</tr>").join("");
+    const html = "<!doctype html><html lang='pt-BR'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Reposição — Frente de Loja</title><style>body{font:14px Arial,sans-serif;color:#172033;padding:24px}main{max-width:900px;margin:auto}h1{color:#1e4f91}table{width:100%;border-collapse:collapse;margin-top:20px}th{background:#1e4f91;color:white;text-align:left}th,td{padding:11px;border-bottom:1px solid #dbe3ed}button{padding:10px 16px;background:#1e4f91;color:white;border:0;border-radius:6px}@media print{button{display:none}body{padding:0}}</style><main><button onclick='window.print()'>Imprimir / Salvar em PDF</button><h1>VD ROCCO — Reposição da Frente de Loja</h1><p>Data: " + new Date().toLocaleDateString("pt-BR") + "</p><table><thead>" + cabecalho + "</thead><tbody>" + linhas + "</tbody></table></main></html>";
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "VD-Rocco-Reposicao-Frente-Loja-" + new Date().toISOString().slice(0, 10) + ".html";
+    document.body.appendChild(link); link.click(); link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast.success("Folha da frente de loja baixada.");
+  };
+
+  return (
+    <>
+      <section className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
+        <div className="flex items-start gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><ScanLine className="size-5" /></span>
+          <div className="min-w-0 flex-1">
+            <h2 className="font-semibold tracking-tight">Reposição da frente de loja</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Bipe o produto para localizar os endereços de origem no estoque. O endereço PDV é ignorado automaticamente.</p>
+          </div>
+        </div>
+        <form className="mt-4 flex gap-2" onSubmit={(ev) => { ev.preventDefault(); bipar(inputRef.current?.value ?? codigo); }}>
+          <div className="relative min-w-0 flex-1">
+            <Barcode className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input ref={inputRef} autoFocus value={codigo} onPointerDown={liberarAudio} onFocus={liberarAudio} onChange={(ev) => setCodigo(ev.target.value)} onKeyDown={(ev) => { if (ev.key === "Enter") { ev.preventDefault(); bipar(ev.currentTarget.value); } }} placeholder="Bipe ou digite o código do produto" inputMode="numeric" autoComplete="off" className="h-11 pl-9 font-mono" aria-label="Código do produto para frente de loja" />
+          </div>
+          <Button type="submit" className="h-11 shrink-0"><ScanLine className="size-4 sm:mr-1" /><span className="hidden sm:inline">Consultar</span></Button>
+        </form>
+        <p className="mt-2 text-[11px] text-muted-foreground">Se houver mais de um endereço no estoque, escolha de qual posição será retirado. Esta modalidade não altera o status do estoque.</p>
+      </section>
+
+      {skuAtivo && <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        <div className="border-b border-border px-4 py-3">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-primary">Produto bipado</p>
+          <p className="mt-0.5 font-mono text-lg font-bold">{skuAtivo}</p>
+          <p className="text-xs text-muted-foreground">{descricaoPorSku.get(skuAtivo) || "Descrição não cadastrada"} · {origens.length} {origens.length === 1 ? "origem encontrada" : "origens encontradas"}</p>
+        </div>
+        <div className="divide-y divide-border">
+          {origens.map((p) => {
+            const chave = skuAtivo + "||" + p.id;
+            const adicionado = itens.some((item) => item.chave === chave);
+            return <div key={p.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+              <div className="min-w-0 flex-1"><p className="font-semibold">{enderecoLongo(p)}</p><p className="text-xs text-muted-foreground">{p.label}</p></div>
+              <Button size="sm" variant={adicionado ? "outline" : "default"} disabled={adicionado} onClick={() => adicionar(p)}>{adicionado ? "Adicionado" : "Adicionar origem"}</Button>
+            </div>;
+          })}
+        </div>
+      </section>}
+
+      <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+          <div><h3 className="font-semibold">Lista de reposição — Frente de Loja</h3><p className="text-xs text-muted-foreground">{itens.length} {itens.length === 1 ? "origem selecionada" : "origens selecionadas"}</p></div>
+          {itens.length > 0 && <Button size="sm" variant="outline" onClick={baixarFolha}><Download className="size-4" /> Baixar folha</Button>}
+        </div>
+        {itens.length ? <div className="divide-y divide-border">{itens.map((item) => <div key={item.chave} className="flex flex-wrap items-center gap-3 px-4 py-3">
+          <div className="min-w-0 flex-1"><p className="font-mono font-semibold">{item.sku} <span className="font-sans font-normal text-muted-foreground">{item.descricao}</span></p><p className="text-xs text-muted-foreground">{item.endereco}</p>{item.quantidade.trim() && <p className="mt-1 text-xs font-medium">Quantidade: {item.quantidade}</p>}</div>
+          <label className="flex w-28 flex-col gap-1 text-[10px] text-muted-foreground">Quantidade opcional<Input type="number" min="1" step="1" value={item.quantidade} onChange={(ev) => setItens((lista) => lista.map((x) => x.chave === item.chave ? { ...x, quantidade: ev.target.value } : x))} placeholder="Opcional" className="h-9" /></label>
+          <Button size="icon" variant="ghost" aria-label="Remover da lista" onClick={() => setItens((lista) => lista.filter((x) => x.chave !== item.chave))}><X className="size-4" /></Button>
+        </div>)}</div> : <div className="px-4 py-7 text-center text-sm text-muted-foreground">Bipe um produto e adicione um endereço de origem para montar a lista.</div>}
+      </section>
+    </>
+  );
+}
+
+
 function Reposicao() {
+  const [modo, setModo] = useState<"estoque" | "frente-loja">("estoque");
   const [espacos, setEspacos] = useState<EspacoCaixa[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [sincronizando, setSincronizando] = useState(false);
@@ -207,6 +331,8 @@ function Reposicao() {
   return (
     <AppShell title="Reposição">
       <div className="mx-auto max-w-4xl space-y-4">
+        <section className="rounded-2xl border border-border bg-card p-3 shadow-sm"><p className="mb-2 text-xs font-semibold text-muted-foreground">TIPO DE REPOSIÇÃO</p><div className="grid grid-cols-2 gap-2"><Button type="button" variant={modo === "estoque" ? "default" : "outline"} onClick={() => setModo("estoque")}>Repor o estoque</Button><Button type="button" variant={modo === "frente-loja" ? "default" : "outline"} onClick={() => setModo("frente-loja")}>Repor a frente de loja</Button></div></section>
+        {modo === "frente-loja" ? <FrenteLoja /> : <>
         <section className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
           <div className="flex items-start gap-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><ScanLine className="size-5" /></span>
@@ -381,6 +507,7 @@ function Reposicao() {
             {sincronizando ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />} Atualizar
           </Button>
         </div>
+        </>}
       </div>
     </AppShell>
   );
