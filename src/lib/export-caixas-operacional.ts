@@ -314,11 +314,12 @@ export async function gerarPlanilhaOperacional(espacos: EspacoCaixa[]): Promise<
 
   const { codigo, descricao, validade, endereco, status, resp } = modelo.cols;
 
-  // descobre se a coluna de validade é data/número no arquivo original
+  // Lê o modelo uma única vez: identifica o formato da validade e o título
+  // que fica imediatamente acima do cabeçalho da tabela.
+  const wb = XLSX.read(modelo.buffer, { type: "array", cellDates: false, bookSheets: false });
+  const ws = wb.Sheets[modelo.aba];
   let validadeNumerica = false;
   if (validade >= 0) {
-    const wb = XLSX.read(modelo.buffer, { type: "array", cellDates: false, bookSheets: false });
-    const ws = wb.Sheets[modelo.aba];
     for (let r = 2; r <= 30 && ws; r++) {
       const cel = ws[`${colLetter(validade)}${r}`] as XLSX.CellObject | undefined;
       if (cel?.t === "n") {
@@ -330,6 +331,31 @@ export async function gerarPlanilhaOperacional(espacos: EspacoCaixa[]): Promise<
   }
 
   const alteracoes: Alteracao[] = [];
+
+  // A data/hora é registrada no mesmo cabeçalho visual do modelo, antes
+  // da tabela (linha 1), sem mexer nas mesclagens ou nas colunas da planilha.
+  const agora = new Date();
+  const p = (n: number) => String(n).padStart(2, "0");
+  const dataHora = `${p(agora.getDate())}/${p(agora.getMonth() + 1)}/${agora.getFullYear()} às ${p(agora.getHours())}:${p(agora.getMinutes())}`;
+  if (ws) {
+    const rangeTitulo = XLSX.utils.decode_range(ws["!ref"] ?? "A1");
+    let celulaTitulo: string | null = null;
+    let titulo = "";
+    for (let c = rangeTitulo.s.c; c <= rangeTitulo.e.c; c++) {
+      const ref = XLSX.utils.encode_cell({ r: 0, c });
+      const cel = ws[ref] as XLSX.CellObject | undefined;
+      if (cel?.v != null && String(cel.v).trim()) {
+        celulaTitulo = ref;
+        titulo = String(cel.v).trim();
+        break;
+      }
+    }
+    const ref = celulaTitulo ?? XLSX.utils.encode_cell({ r: 0, c: rangeTitulo.s.c });
+    alteracoes.push({
+      ref,
+      texto: `${titulo ? `${titulo}  |  ` : ""}ÚLTIMA ATUALIZAÇÃO: ${dataHora}`,
+    });
+  }
 
   // A planilha exportada deve seguir a ordem física do porta-palete:
   // Rack crescente → Linha decrescente (5 até 1) → Coluna crescente (A até E)
@@ -397,10 +423,8 @@ export async function gerarPlanilhaOperacional(espacos: EspacoCaixa[]): Promise<
   });
 
   const base = modelo.nomeArquivo.replace(/\.xlsx?$/i, "");
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, "0");
   return {
-    nome: `${base} - atualizado ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.xlsx`,
+    nome: `${base} - atualizado ${agora.getFullYear()}-${p(agora.getMonth() + 1)}-${p(agora.getDate())}.xlsx`,
     blob,
   };
 }
