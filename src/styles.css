@@ -400,3 +400,85 @@ button:not(:disabled):active,
     color: #64748b; font-size: 8pt; text-align: center;
   }
 }
+
+
+/* Porta-palete 2.0 — mapa físico integrado ao fundo da página */
+.rack-visual-shell {
+  isolation: isolate;
+}
+.rack-visual-stage {
+  background:
+    linear-gradient(180deg, transparent 0%, transparent 88%, rgba(148, 163, 184, .12) 88%, rgba(148, 163, 184, .12) 100%),
+    linear-gradient(180deg, rgba(226, 232, 240, .18), rgba(241, 245, 249, .52));
+  border-radius: 1rem;
+}
+.dark .rack-visual-stage {
+  background: linear-gradient(180deg, rgba(30, 41, 59, .12), rgba(15, 23, 42, .32));
+}
+.rack-visual-grid::before,
+.rack-visual-grid::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 2.1rem;
+  bottom: .15rem;
+  width: 9px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #174b78, #3980b5 48%, #123c65);
+  box-shadow: 2px 2px 4px rgba(15, 35, 65, .22);
+  pointer-events: none;
+}
+.rack-visual-grid::before { left: 3.15rem; }
+.rack-visual-grid::after { right: -.15rem; }
+.rack-box {
+  isolation: isolate;
+  background-color: transparent;
+}
+.rack-box-occupied {
+  background:
+    linear-gradient(90deg, transparent 49%, rgba(125, 75, 34, .13) 50%, transparent 51%),
+    linear-gradient(145deg, #f0c994 0%, #dca66d 54%, #c78d52 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(120, 75, 38, .22),
+    inset 0 -7px 0 rgba(120, 75, 38, .12),
+    0 5px 9px rgba(15, 35, 65, .12);
+}
+.rack-box-occupied::before {
+  content: "";
+  position: absolute;
+  inset: 7px 9px 13px;
+  border-left: 1px solid rgba(120, 75, 38, .18);
+  border-right: 1px solid rgba(120, 75, 38, .12);
+  pointer-events: none;
+}
+.rack-box-occupied::after,
+.rack-box-blocked::after,
+.rack-box-empty::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: -1px;
+  right: -1px;
+  bottom: -3px;
+  height: 7px;
+  background: linear-gradient(180deg, #e99a43, #b96724);
+  box-shadow: 0 2px 3px rgba(15, 35, 65, .2);
+  pointer-events: none;
+}
+.rack-box-blocked {
+  background: linear-gradient(145deg, #f6dfad, #e8bd71);
+  box-shadow: inset 0 0 0 1px rgba(161, 98, 24, .28), 0 4px 8px rgba(15, 35, 65, .1);
+}
+.rack-box-empty {
+  background: transparent;
+  box-shadow: none;
+}
+.rack-box-empty::after { opacity: .7; }
+.rack-box:focus-visible {
+  outline: 3px solid #2583d8;
+  outline-offset: 2px;
+}
+@media (max-width: 640px) {
+  .rack-visual-grid::before { left: 3.05rem; }
+  .rack-box { min-height: 6.5rem; }
+}
