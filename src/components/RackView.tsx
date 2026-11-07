@@ -364,7 +364,7 @@ function CelulaMapa({
   return (
     <Button
       type="button"
-      variant="outline"
+      variant="ghost"
       onClick={() => {
         if (abriuLongo.current) {
           abriuLongo.current = false;
