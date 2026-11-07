@@ -187,9 +187,12 @@ export function RackView({
           {rack.colunas.map((coluna) => (
             <span
               key={coluna}
-              className="sticky top-0 z-10 grid h-9 place-content-center bg-transparent text-xs font-bold uppercase tracking-wide text-muted-foreground sm:text-sm"
+              className="rack-map-column-heading sticky top-0 z-10 flex h-9 items-center justify-center bg-transparent"
+              aria-label={`Coluna ${coluna}`}
             >
-              {coluna}
+              <span className="rack3-column-sign" aria-hidden="true">
+                <span>{coluna}</span>
+              </span>
             </span>
           ))}
           {rack.linhas.map((linha) => (
