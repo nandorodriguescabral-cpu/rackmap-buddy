@@ -170,8 +170,8 @@ function Historico() {
           // Indexa os campos uma vez; a busca não precisa serializar JSON a cada tecla.
           textoBusca: [
             r.sku ?? "",
-            String(detalhes.codigoAnterior ?? ""),
-            String(detalhes.codigoNovo ?? ""),
+            String(detalhes["codigoAnterior"] ?? ""),
+            String(detalhes["codigoNovo"] ?? ""),
             r.de_valor ?? "",
             r.para_valor ?? "",
             r.acao ?? "",
@@ -218,7 +218,7 @@ function Historico() {
   const atuaisDoSku = (sku: string | null) =>
     sku ? posicoes.filter((p) => skusDaPosicao(p.codigo).includes(sku)) : [];
 
-  const responsavelRegistro = (r: Registro) => String(r.detalhes.responsavelAlteracao || r.usuario || "");
+  const responsavelRegistro = (r: Registro) => String(r.detalhes["responsavelAlteracao"] || r.usuario || "");
   const usuarios = useMemo(
     () => [...new Set(registros.map(responsavelRegistro).filter(Boolean))].sort(),
     [registros],
@@ -239,7 +239,7 @@ function Historico() {
       if (t && !texto.includes(t)) return false;
       if (rua) {
         const alvo = rotuloRua(rua).toLowerCase();
-        if (!`${r.de ?? ""} ${r.para ?? ""} ${String(r.detalhes.endereco ?? "")}`.toLowerCase().includes(alvo)) return false;
+        if (!`${r.de ?? ""} ${r.para ?? ""} ${String(r.detalhes["endereco"] ?? "")}`.toLowerCase().includes(alvo)) return false;
       }
       if (rack) {
         const re = new RegExp(`rack\\s*0*${rack}\\b`, "i");
@@ -426,9 +426,9 @@ function Historico() {
                     {descricoes.get(r.sku ?? "")}
                   </p>
                 )}
-                {r.detalhes.endereco ? (
+                {r.detalhes["endereco"] ? (
                   <p className="mt-1 text-[11px] font-semibold">
-                    {String(r.detalhes.endereco)} · espaço {String(r.detalhes.slot ?? "—")}
+                    {String(r.detalhes["endereco"])} · espaço {String(r.detalhes["slot"] ?? "—")}
                   </p>
                 ) : (
                   <p className="mt-1 text-[11px] font-semibold">
@@ -437,9 +437,9 @@ function Historico() {
                     <span>{r.para ?? "sem endereço"}</span>
                   </p>
                 )}
-                {r.detalhes.codigoAnterior !== undefined && r.detalhes.codigoAnterior !== r.detalhes.codigoNovo && (
+                {r.detalhes["codigoAnterior"] !== undefined && r.detalhes["codigoAnterior"] !== r.detalhes["codigoNovo"] && (
                   <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    Código: {String(r.detalhes.codigoAnterior || "espaço vazio")} → {String(r.detalhes.codigoNovo || "espaço vazio")}
+                    Código: {String(r.detalhes["codigoAnterior"] || "espaço vazio")} → {String(r.detalhes["codigoNovo"] || "espaço vazio")}
                   </p>
                 )}
                 <p className="mt-0.5 text-[11px] text-muted-foreground">
@@ -533,17 +533,17 @@ function Historico() {
               <p className="text-xs font-semibold">{detalhe.acao}</p>
 
               <div className="rounded-lg border border-border p-3">
-                {detalhe.detalhes.endereco ? (
+                {detalhe.detalhes["endereco"] ? (
                   <>
                     <p className="text-[10px] font-bold text-muted-foreground uppercase">Posição / espaço</p>
-                    <p className="font-semibold">{String(detalhe.detalhes.endereco)} · espaço {String(detalhe.detalhes.slot ?? "—")}</p>
+                    <p className="font-semibold">{String(detalhe.detalhes["endereco"])} · espaço {String(detalhe.detalhes["slot"] ?? "—")}</p>
                     <p className="mt-2 text-[10px] font-bold text-muted-foreground uppercase">Código antes</p>
-                    <p className="font-semibold">{String(detalhe.detalhes.codigoAnterior || "espaço vazio")}</p>
+                    <p className="font-semibold">{String(detalhe.detalhes["codigoAnterior"] || "espaço vazio")}</p>
                     <p className="mt-2 text-[10px] font-bold text-muted-foreground uppercase">Código depois</p>
-                    <p className="font-semibold">{String(detalhe.detalhes.codigoNovo || "espaço vazio")}</p>
-                    {detalhe.detalhes.statusAnterior !== detalhe.detalhes.statusNovo && (
+                    <p className="font-semibold">{String(detalhe.detalhes["codigoNovo"] || "espaço vazio")}</p>
+                    {detalhe.detalhes["statusAnterior"] !== detalhe.detalhes["statusNovo"] && (
                       <p className="mt-2 text-xs text-muted-foreground">
-                        Status: {String(detalhe.detalhes.statusAnterior || "—")} → {String(detalhe.detalhes.statusNovo || "—")}
+                        Status: {String(detalhe.detalhes["statusAnterior"] || "—")} → {String(detalhe.detalhes["statusNovo"] || "—")}
                       </p>
                     )}
                   </>

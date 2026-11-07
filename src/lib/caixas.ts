@@ -78,7 +78,7 @@ export function ouvirMudancasCaixas(onAtualizar: (espaco: EspacoCaixa) => void) 
       async (evento) => {
         if (evento.eventType === "DELETE") return;
         const registro = evento.new as Record<string, unknown>;
-        if (registro.sheet_row == null) return;
+        if (registro["sheet_row"] == null) return;
         const atualizado = daLinha(registro);
         const cache = ((await idbGet(K_CACHE)) as EspacoCaixa[] | undefined) ?? [];
         const existe = cache.some((item) => item.sheetRow === atualizado.sheetRow);

@@ -674,7 +674,7 @@ export async function importarBancoCaixas(
     ),
   ]);
 
-  registrarAuditorias(eventosDeAlteracaoCaixas(atuais, caixas, "Restauração de backup", false));
+  registrarAuditorias(eventosDeAlteracaoCaixas(atuais, previa.espacos, "Restauração de backup", false));
   return registros.length;
 }
 
