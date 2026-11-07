@@ -776,39 +776,51 @@ function RackCaixas({
 }) {
   const ocupadas = bloco.posicoes.filter((p) => p.espacos.some((e) => e.sku)).length;
   return (
-    <section className="rounded-xl border border-border bg-card">
-      <header className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
+    <section className="rack2-shell">
+      <header className="rack2-header">
         <div className="min-w-0">
-          <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase">Porta-Palete</p>
-          <h2 className="text-2xl leading-none font-black tracking-tight uppercase">RACK {String(bloco.rack).padStart(2, "0")}</h2>
-          <p className="mt-1 font-mono text-[11px] font-semibold text-muted-foreground">
-            {ocupadas}/{bloco.posicoes.length} posições com produto
+          <p className="text-[10px] font-bold tracking-[.22em] text-muted-foreground uppercase">Estrutura de armazenagem</p>
+          <h2 className="mt-1 text-2xl leading-none font-black tracking-tight uppercase">RACK {String(bloco.rack).padStart(2, "0")}</h2>
+          <p className="mt-1.5 font-mono text-[11px] font-semibold text-muted-foreground">
+            {ocupadas} de {bloco.posicoes.length} posições com produto
           </p>
         </div>
-        {edicao && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
-            aria-label={`Limpar SKUs e validades do Rack ${bloco.rack}`}
-            title="Limpar SKUs e validades deste rack"
-            onClick={onLimparRack}
-          >
-            <Trash2 className="size-5" />
-          </Button>
-        )}
+        <div className="flex items-center gap-3">
+          <div className="hidden text-right sm:block">
+            <span className="block text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">Capacidade ocupada</span>
+            <span className="font-mono text-lg font-bold">{bloco.posicoes.length ? Math.round((ocupadas / bloco.posicoes.length) * 100) : 0}%</span>
+          </div>
+          {edicao && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+              aria-label={`Limpar SKUs e validades do Rack ${bloco.rack}`}
+              title="Limpar SKUs e validades deste rack"
+              onClick={onLimparRack}
+            >
+              <Trash2 className="size-5" />
+            </Button>
+          )}
+        </div>
       </header>
-      <div className="max-h-[68vh] overflow-auto overscroll-contain p-2 [scrollbar-gutter:stable] sm:max-h-[72vh] lg:max-h-[78vh]">
+
+      <div className="rack2-legend" aria-label="Legenda do porta-palete">
+        <span><i className="rack2-dot rack2-dot-occupied" />Com produto</span>
+        <span><i className="rack2-dot rack2-dot-empty" />Posição livre</span>
+        <span><i className="rack2-dot rack2-dot-alert" />Validade em atenção</span>
+        <span className="ml-auto text-muted-foreground">Toque uma vez para selecionar · duas para abrir</span>
+      </div>
+
+      <div className="rack2-viewport">
         <div
-          className="grid w-max gap-1.5"
-          style={{ gridTemplateColumns: `3.5rem repeat(${bloco.colunas.length}, 9rem)` }}
+          className="rack2-grid"
+          style={{ gridTemplateColumns: `3.35rem repeat(${bloco.colunas.length}, minmax(8.2rem, 9rem))` }}
         >
-          <span className="sticky top-0 left-0 z-20 h-10 rounded-md bg-card" />
+          <span className="rack2-corner" />
           {bloco.colunas.map((c) => (
-            <span key={c} className="sticky top-0 z-10 grid h-10 place-content-center rounded-md bg-secondary text-base leading-none font-bold text-foreground uppercase shadow-sm">
-              {c}
-            </span>
+            <span key={c} className="rack2-column-label">{c}</span>
           ))}
           {bloco.linhas.map((l) => (
             <LinhaCaixas
@@ -823,6 +835,7 @@ function RackCaixas({
           ))}
         </div>
       </div>
+      <p className="rack2-footnote">A caixa representa a posição completa. Os seis compartimentos internos são detalhados ao abrir a posição.</p>
     </section>
   );
 }
@@ -844,13 +857,13 @@ function LinhaCaixas({
 }) {
   return (
     <>
-      <span className="sticky left-0 z-10 grid h-28 place-content-center rounded-md bg-secondary px-1 text-center leading-none shadow-sm">
-        <span className="block text-[10px] font-semibold text-muted-foreground uppercase">Linha</span>
-        <span className="block text-xl font-bold">{String(linha).padStart(2, "0")}</span>
+      <span className="rack2-level-label">
+        <span>NÍVEL</span>
+        <strong>{String(linha).padStart(2, "0")}</strong>
       </span>
       {colunas.map((c) => {
         const pos = posicoes.find((p) => p.coluna === c);
-        if (!pos) return <div key={c} className="h-28 rounded-md border border-dashed border-border/50" />;
+        if (!pos) return <div key={c} className="rack2-empty-bay" aria-hidden="true" />;
         return (
           <CelulaCaixa
             key={c}
@@ -865,17 +878,12 @@ function LinhaCaixas({
   );
 }
 
-const CORES_ESPACO: Record<StatusFisicoCaixa, string> = {
-  livre: "border-border bg-card text-muted-foreground",
-  ocupada: "border-warning bg-warning/15 text-foreground",
-  cheia: "border-destructive bg-destructive/15 text-foreground",
-};
-
-/** Uma única célula representa a posição inteira; os SKUs ficam no painel ao abrir. */
+/** Uma caixa representa a posição; os seis marcadores representam os espaços internos. */
 function CelulaCaixa({
   pos,
   selecionada,
   onSelecionar,
+  statusEspacos,
 }: {
   pos: PosicaoCaixa;
   selecionada: boolean;
@@ -890,31 +898,54 @@ function CelulaCaixa({
     return !acc || (peso[estado] ?? 0) > (peso[acc] ?? 0) ? estado : acc;
   }, null);
   const principal = ocupados[0];
+  const fisicosOcupados = pos.espacos.filter((e) => (statusEspacos[e.sheetRow] ?? "livre") !== "livre").length;
 
   return (
     <button
       id={`cx-${pos.endereco}`}
       type="button"
       onClick={() => onSelecionar(pos.endereco)}
+      aria-label={`Posição ${pos.endereco}, ${ocupados.length} de 6 espaços com SKU`}
+      aria-pressed={selecionada}
       className={cn(
-        "flex h-28 w-full flex-col rounded-md border p-2 text-left",
-        ocupados.length ? CORES[pior ?? "ok"] : "border-dashed border-border bg-card",
-        selecionada && "border-primary ring-2 ring-primary",
+        "rack2-bay",
+        ocupados.length ? "rack2-bay-filled" : "rack2-bay-free",
+        pior && pior !== "ok" && `rack2-bay-${pior}`,
+        selecionada && "rack2-bay-selected",
       )}
     >
-      <span className="flex w-full items-center justify-between gap-1">
-        <span className="text-[10px] font-semibold text-muted-foreground">
-          L{pos.linha} • {pos.coluna}
+      <span className="rack2-bay-top">
+        <span>{pos.endereco}</span>
+        <span>{ocupados.length}/6</span>
+      </span>
+      <span className="rack2-carton">
+        <span className="rack2-carton-seam" />
+        <span className="rack2-carton-code">{principal?.sku || "LIVRE"}</span>
+        <span className="rack2-carton-caption">
+          {ocupados.length ? `${ocupados.length} SKU${ocupados.length === 1 ? "" : "s"}` : "Sem produto"}
         </span>
-        <span className="font-mono text-[10px] font-semibold text-muted-foreground">
-          {ocupados.length}/6
+        <span className="rack2-slot-indicators" aria-hidden="true">
+          {Array.from({ length: 6 }, (_, index) => {
+            const espaco = pos.espacos.find((item) => item.slot === index + 1);
+            const temSku = Boolean(espaco?.sku);
+            const fisico = espaco ? statusEspacos[espaco.sheetRow] ?? "livre" : "livre";
+            return (
+              <i
+                key={index}
+                className={cn(
+                  "rack2-slot",
+                  temSku ? "rack2-slot-used" : "rack2-slot-free",
+                  fisico === "cheia" && "rack2-slot-full",
+                  fisico === "ocupada" && "rack2-slot-physical",
+                )}
+              />
+            );
+          })}
         </span>
       </span>
-      <span className="mt-2 min-w-0 truncate font-mono text-xs font-bold">
-        {principal?.sku || "Endereçar"}
-      </span>
-      <span className="mt-1 text-[10px] text-muted-foreground">
-        {ocupados.length === 0 ? "Posição livre" : `${ocupados.length} de 6 códigos`}
+      <span className="rack2-bay-base">
+        <span>{fisicosOcupados} espaços físicos ocupados</span>
+        <span className="rack2-open-mark">ABRIR ↗</span>
       </span>
     </button>
   );
