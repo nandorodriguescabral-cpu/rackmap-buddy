@@ -2034,3 +2034,44 @@ button:not(:disabled):active,
   margin: 0 auto !important;
   pointer-events: none !important;
 }
+
+
+/* Plaquetas A–J do Mapa: ficam abaixo de cada posição, como no Porta-Palete. */
+.rack-map-position-cell {
+  display: flex !important;
+  min-width: 0 !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: .3rem !important;
+}
+.rack-map-position-cell > .rack-box {
+  width: 100% !important;
+  flex: 0 0 auto !important;
+}
+.rack-map-position-cell > .rack3-column-sign {
+  position: relative !important;
+  z-index: 8 !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  display: flex !important;
+  flex: 0 0 auto !important;
+  width: 2.05rem !important;
+  height: 1.65rem !important;
+  margin: 0 auto !important;
+  border-radius: 3px !important;
+  pointer-events: none !important;
+}
+.rack-map-position-cell > .rack3-column-sign > span {
+  font-size: .88rem !important;
+  font-weight: 700 !important;
+}
+@media (min-width: 641px) {
+  .rack-map-position-cell > .rack3-column-sign {
+    width: 2.2rem !important;
+    height: 1.7rem !important;
+  }
+}
