@@ -1477,26 +1477,76 @@ button:not(:disabled):active,
 }
 
 
-/* Plaqueta fica pendurada na face frontal da prateleira, centralizada sob a carga. */
+/* Cada vão mantém sua plaqueta na face frontal da viga laranja. */
+.rack3-bay-slot {
+  position:relative;
+  z-index:auto;
+  flex:0 0 15rem;
+  width:15rem;
+  height:8.6rem;
+  align-self:flex-end;
+}
+.rack3-bay-slot > .rack3-position {
+  width:100%;
+  height:100%;
+}
 .rack3-column-sign {
-  position:relative !important;
-  top:auto !important;
-  left:auto !important;
-  transform:none !important;
-  align-self:center;
-  flex:0 0 auto;
-  margin-top:-2px;
-  margin-bottom:2px;
-  width:2.55rem;
-  height:2.75rem;
+  position:absolute !important;
   z-index:8;
+  top:auto !important;
+  left:50% !important;
+  bottom:-1.15rem;
+  transform:translateX(-50%) !important;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:2.45rem;
+  height:1.55rem;
+  padding:2px;
+  overflow:hidden;
+  border:1px solid rgba(226,239,245,.95);
+  border-radius:3px;
+  background:rgba(226,235,239,.96);
+  box-shadow:0 1px 3px rgba(14,31,43,.38), inset 0 0 0 1px rgba(255,255,255,.55);
+  pointer-events:none;
+}
+.rack3-column-sign::before,
+.rack3-column-sign::after {
+  content:"";
+  position:absolute;
+  z-index:2;
+  left:2px;
+  right:2px;
+  height:3px;
+  background:linear-gradient(90deg,#69c8c3 0 25%,#d83b9c 25% 50%,#803c55 50% 75%,#79618f 75% 100%);
+}
+.rack3-column-sign::before { top:2px; }
+.rack3-column-sign::after { bottom:2px; }
+.rack3-column-sign > span {
+  display:flex;
+  width:100%;
+  height:100%;
+  align-items:center;
+  justify-content:center;
+  padding-top:1px;
+  color:#f8fafc;
+  background:linear-gradient(145deg,#52616b,#35434d 58%,#293640);
+  font-family:Arial,Helvetica,sans-serif;
+  font-size:1.1rem;
+  font-weight:800;
+  line-height:1;
+  text-shadow:0 1px 2px rgba(0,0,0,.3);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);
 }
 @media(max-width:640px) {
-  .rack3-column-sign {
-    top:auto !important;
-    left:auto !important;
-    width:2.25rem;
-    height:2.45rem;
-    margin-top:-2px;
+  .rack3-bay-slot {
+    flex-basis:12rem;
+    width:12rem;
   }
+  .rack3-column-sign {
+    width:2.15rem;
+    height:1.4rem;
+    bottom:-1.1rem;
+  }
+  .rack3-column-sign > span { font-size:1rem; }
 }
