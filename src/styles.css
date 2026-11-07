@@ -1815,8 +1815,18 @@ button:not(:disabled):active,
 }
 @media (max-width: 640px) {
   .rack-visual-grid {
-    background-size: 100% 7.75rem !important;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 6.25rem,
+      #8b989f 6.25rem,
+      #dce2e5 6.37rem,
+      #9aa6ac 6.45rem,
+      transparent 6.55rem,
+      transparent 7.2rem
+    ) !important;
+    background-size: 100% 7.2rem !important;
     background-position: 0 2.25rem !important;
   }
-  .rack-box { min-height: 7rem !important; }
+  .rack-box { height: 6.5rem !important; min-height: 6.5rem !important; }
 }
