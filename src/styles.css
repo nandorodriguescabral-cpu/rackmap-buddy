@@ -1475,3 +1475,28 @@ button:not(:disabled):active,
   }
   .rack3-column-sign > span { font-size:1.75rem; }
 }
+
+
+/* Plaqueta fica pendurada na face frontal da prateleira, centralizada sob a carga. */
+.rack3-column-sign {
+  position:relative !important;
+  top:auto !important;
+  left:auto !important;
+  transform:none !important;
+  align-self:center;
+  flex:0 0 auto;
+  margin-top:-2px;
+  margin-bottom:2px;
+  width:2.55rem;
+  height:2.75rem;
+  z-index:8;
+}
+@media(max-width:640px) {
+  .rack3-column-sign {
+    top:auto !important;
+    left:auto !important;
+    width:2.25rem;
+    height:2.45rem;
+    margin-top:-2px;
+  }
+}
