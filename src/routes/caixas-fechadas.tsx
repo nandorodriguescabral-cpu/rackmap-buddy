@@ -853,6 +853,9 @@ function CelulaCaixa({
       aria-pressed={selecionada}
       className={cn("rack3-position", ocupados.length ? "rack3-position-used" : "rack3-position-free", pior && pior !== "ok" && `rack3-position-${pior}`, selecionada && "rack3-position-selected")}
     >
+      <span className="rack3-column-sign" aria-label={`Coluna ${pos.coluna}`}>
+        <span>{pos.coluna}</span>
+      </span>
       <span className="rack3-address">{pos.endereco}</span>
       {principal ? (
         <span className="rack3-load">
