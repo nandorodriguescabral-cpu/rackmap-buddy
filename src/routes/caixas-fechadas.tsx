@@ -879,6 +879,7 @@ function LinhaCaixas({
 }
 
 /** A posição fica integrada à estrutura; os indicadores mostram os seis espaços internos. */
+/** Posição de armazenagem: carga apoiada em palete, dentro do vão metálico. */
 function CelulaCaixa({
   pos,
   selecionada,
@@ -908,44 +909,37 @@ function CelulaCaixa({
       aria-label={`Posição ${pos.endereco}, ${ocupados.length} de 6 espaços com SKU`}
       aria-pressed={selecionada}
       className={cn(
-        "rack2-bay",
+        "rack2-bay rack2-bay-real",
         ocupados.length ? "rack2-bay-filled" : "rack2-bay-free",
         pior && pior !== "ok" && `rack2-bay-${pior}`,
         selecionada && "rack2-bay-selected",
       )}
     >
-      <span className="rack2-bay-top">
+      <span className="rack2-location-tag">
         <strong>{pos.endereco}</strong>
-        <span className="rack2-count">{ocupados.length}/6</span>
+        <span>{ocupados.length}/6</span>
       </span>
-      <span className="rack2-carton">
-        <span className="rack2-carton-code">{principal?.sku || "POSIÇÃO LIVRE"}</span>
-        <span className="rack2-carton-caption">
-          {principal ? (principal.descricao || "Produto cadastrado") : "Disponível para armazenagem"}
-        </span>
-        <span className="rack2-slot-indicators" aria-label={`${ocupados.length} de 6 espaços preenchidos`}>
-          {Array.from({ length: 6 }, (_, index) => {
-            const espaco = pos.espacos.find((item) => item.slot === index + 1);
-            const temSku = Boolean(espaco?.sku);
-            const fisico = espaco ? statusEspacos[espaco.sheetRow] ?? "livre" : "livre";
-            return (
-              <i
-                key={index}
-                className={cn(
-                  "rack2-slot",
-                  temSku ? "rack2-slot-used" : "rack2-slot-free",
-                  fisico === "cheia" && "rack2-slot-full",
-                  fisico === "ocupada" && "rack2-slot-physical",
-                )}
-              />
-            );
-          })}
-        </span>
+      <span className="rack2-load-area">
+        {principal ? (
+          <span className="rack2-carton-real">
+            <span className="rack2-carton-flap" />
+            <span className="rack2-carton-code">{principal.sku}</span>
+            <span className="rack2-carton-caption">{principal.descricao || "Produto cadastrado"}</span>
+            <span className="rack2-slot-indicators" aria-label={`${ocupados.length} de 6 espaços preenchidos`}>
+              {Array.from({ length: 6 }, (_, index) => {
+                const espaco = pos.espacos.find((item) => item.slot === index + 1);
+                const temSku = Boolean(espaco?.sku);
+                const fisico = espaco ? statusEspacos[espaco.sheetRow] ?? "livre" : "livre";
+                return <i key={index} className={cn("rack2-slot", temSku ? "rack2-slot-used" : "rack2-slot-free", fisico === "cheia" && "rack2-slot-full", fisico === "ocupada" && "rack2-slot-physical")} />;
+              })}
+            </span>
+          </span>
+        ) : (
+          <span className="rack2-empty-load"><strong>VÃO LIVRE</strong><small>Sem carga armazenada</small></span>
+        )}
       </span>
-      <span className="rack2-bay-base">
-        <span>{fisicosOcupados} espaços físicos ocupados</span>
-        <span className="rack2-open-mark">VER DETALHES</span>
-      </span>
+      <span className="rack2-pallet-base" aria-hidden="true"><i /><i /><i /></span>
+      <span className="rack2-bay-meta">{fisicosOcupados} espaços físicos ocupados · tocar para detalhes</span>
     </button>
   );
 }
