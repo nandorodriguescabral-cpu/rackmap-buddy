@@ -1583,3 +1583,18 @@ button:not(:disabled):active,
     font-weight:700;
   }
 }
+
+
+/* Montantes azuis nas extremidades: ficam à frente das cargas, sem cobrir as plaquetas. */
+.rack3-uprights {
+  z-index: 4 !important;
+}
+.rack3-uprights span {
+  z-index: 4;
+}
+.rack3-position-selected {
+  z-index: 5;
+}
+.rack3-signs {
+  z-index: 6;
+}
