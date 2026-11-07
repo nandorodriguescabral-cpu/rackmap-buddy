@@ -2075,3 +2075,41 @@ button:not(:disabled):active,
     height: 1.7rem !important;
   }
 }
+
+
+/* Plaqueta de coluna sobreposta à face frontal da travessa horizontal. */
+.rack-map-position-cell {
+  position: relative !important;
+  display: block !important;
+  min-width: 0 !important;
+  z-index: 12 !important;
+}
+.rack-map-position-cell > .rack-box {
+  display: flex;
+  width: 100% !important;
+}
+.rack-map-position-cell > .rack3-column-sign {
+  position: absolute !important;
+  top: calc(100% - .38rem) !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: translateX(-50%) !important;
+  z-index: 40 !important;
+  margin: 0 !important;
+  width: 2.05rem !important;
+  height: 1.65rem !important;
+  border-radius: 2px !important;
+  pointer-events: none !important;
+}
+.rack-shelf-beam {
+  position: relative !important;
+  z-index: 6 !important;
+}
+@media (min-width: 641px) {
+  .rack-map-position-cell > .rack3-column-sign {
+    width: 2.2rem !important;
+    height: 1.7rem !important;
+    top: calc(100% - .4rem) !important;
+  }
+}
