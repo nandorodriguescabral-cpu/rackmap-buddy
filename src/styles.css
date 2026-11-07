@@ -1585,16 +1585,18 @@ button:not(:disabled):active,
 }
 
 
-/* Montantes azuis nas extremidades: ficam à frente das cargas, sem cobrir as plaquetas. */
+/* Montante direito alinhado à borda real da estrutura no desktop.
+   No celular, preserva o posicionamento que já está correto. */
 .rack3-uprights {
-  z-index: 4 !important;
+  z-index: 0 !important;
 }
 .rack3-uprights span {
-  z-index: 4;
+  z-index: 0;
 }
-.rack3-position-selected {
-  z-index: 5;
-}
-.rack3-signs {
-  z-index: 6;
+@media (min-width: 641px) {
+  .rack3-uprights span:last-child {
+    left: auto !important;
+    right: 0;
+    transform: translateX(50%);
+  }
 }
