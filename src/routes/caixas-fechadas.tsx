@@ -878,7 +878,7 @@ function LinhaCaixas({
   );
 }
 
-/** Uma caixa representa a posição; os seis marcadores representam os espaços internos. */
+/** A posição fica integrada à estrutura; os indicadores mostram os seis espaços internos. */
 function CelulaCaixa({
   pos,
   selecionada,
@@ -915,16 +915,15 @@ function CelulaCaixa({
       )}
     >
       <span className="rack2-bay-top">
-        <span>{pos.endereco}</span>
-        <span>{ocupados.length}/6</span>
+        <strong>{pos.endereco}</strong>
+        <span className="rack2-count">{ocupados.length}/6</span>
       </span>
       <span className="rack2-carton">
-        <span className="rack2-carton-seam" />
-        <span className="rack2-carton-code">{principal?.sku || "LIVRE"}</span>
+        <span className="rack2-carton-code">{principal?.sku || "POSIÇÃO LIVRE"}</span>
         <span className="rack2-carton-caption">
-          {ocupados.length ? `${ocupados.length} SKU${ocupados.length === 1 ? "" : "s"}` : "Sem produto"}
+          {principal ? (principal.descricao || "Produto cadastrado") : "Disponível para armazenagem"}
         </span>
-        <span className="rack2-slot-indicators" aria-hidden="true">
+        <span className="rack2-slot-indicators" aria-label={`${ocupados.length} de 6 espaços preenchidos`}>
           {Array.from({ length: 6 }, (_, index) => {
             const espaco = pos.espacos.find((item) => item.slot === index + 1);
             const temSku = Boolean(espaco?.sku);
@@ -945,7 +944,7 @@ function CelulaCaixa({
       </span>
       <span className="rack2-bay-base">
         <span>{fisicosOcupados} espaços físicos ocupados</span>
-        <span className="rack2-open-mark">ABRIR ↗</span>
+        <span className="rack2-open-mark">VER DETALHES</span>
       </span>
     </button>
   );
