@@ -1740,93 +1740,77 @@ button:not(:disabled):active,
   .rack-box { height: 6.5rem !important; min-height: 6.5rem !important; }
 }
 
-/* Mapa de Endereçamento — estante 2D livre, com posições brancas preservadas. */
-.rack-visual-stage {
-  background: transparent !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-}
+/* Ajuste da estante: travessas nos vãos entre andares e montantes nas duas pontas. */
 .rack-visual-grid {
+  position: relative !important;
+  isolation: isolate;
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0,
-    transparent 6.82rem,
-    #8b989f 6.82rem,
-    #dce2e5 6.94rem,
-    #9aa6ac 7.02rem,
-    transparent 7.12rem,
-    transparent 7.75rem
+    transparent 10.98rem,
+    #eef2f3 10.98rem,
+    #b8c2c7 11.04rem,
+    #78868d 11.13rem,
+    #aab5ba 11.22rem,
+    transparent 11.3rem,
+    transparent 18.78rem
   ) !important;
-  background-position: 0 2.25rem !important;
-  background-size: 100% 7.75rem !important;
+  background-position: 0 0 !important;
+  background-size: 100% 18.78rem !important;
   background-repeat: repeat-y !important;
 }
 .rack-visual-grid::before,
 .rack-visual-grid::after {
-  z-index: 0 !important;
-  top: 2.15rem !important;
-  bottom: .15rem !important;
-  width: 10px !important;
-  border: 0 !important;
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  z-index: 3 !important;
+  top: 2.1rem !important;
+  bottom: .2rem !important;
+  width: 11px !important;
+  border: 1px solid #87949a !important;
   border-radius: 2px !important;
   background:
-    radial-gradient(circle, #68767e 0 1.4px, transparent 1.7px) center 8px / 7px 22px repeat-y,
-    linear-gradient(90deg, #89969d 0%, #f0f3f4 28%, #bcc6cb 65%, #7f8c93 100%) !important;
-  box-shadow: 1px 2px 4px rgba(25, 40, 50, .2), inset 1px 0 rgba(255,255,255,.8) !important;
-  pointer-events: none;
+    radial-gradient(circle, #58666e 0 1.35px, transparent 1.7px) center 8px / 7px 22px repeat-y,
+    linear-gradient(90deg, #78868d 0%, #f4f6f6 27%, #bdc7cb 62%, #78868d 100%) !important;
+  box-shadow: 1px 2px 4px rgba(25,40,50,.25), inset 1px 0 rgba(255,255,255,.85) !important;
+  pointer-events: none !important;
 }
-.rack-visual-grid::before { left: 3.1rem !important; }
+.rack-visual-grid::before { left: 3.05rem !important; }
 .rack-visual-grid::after { right: -.1rem !important; }
-.rack-visual-grid > span,
-.rack-visual-grid > button {
-  position: relative;
-}
-.rack-box {
-  z-index: 1 !important;
-  min-height: 7rem;
+
+/* As etiquetas de linha ficam simples, sem plaqueta ou cartão. */
+.rack-visual-grid > span.sticky.left-0 {
+  z-index: 4 !important;
   border: 0 !important;
-  border-radius: 2px !important;
-  background: #fff !important;
-  color: #344054 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #59656c !important;
+  text-shadow: none !important;
+}
+.rack-visual-grid > span.sticky.left-0 > span {
+  background: transparent !important;
+  border: 0 !important;
   box-shadow: none !important;
 }
-.rack-box-occupied,
-.rack-box-empty,
-.rack-box-blocked {
-  background: #fff !important;
-  box-shadow: none !important;
-}
-.rack-box-occupied::before,
-.rack-box-empty::before,
-.rack-box-blocked::before,
-.rack-box-occupied::after,
-.rack-box-empty::after,
-.rack-box-blocked::after {
-  content: none !important;
-  display: none !important;
-}
-.rack-box-occupied > span,
-.rack-box-occupied > span * {
-  color: #344054 !important;
-}
-.rack-box-occupied > span > span:first-child {
-  color: #475569 !important;
-}
+
+/* A travessa é desenhada no espaço entre as fileiras, nunca sobre as posições. */
 @media (max-width: 640px) {
   .rack-visual-grid {
     background-image: repeating-linear-gradient(
       to bottom,
       transparent 0,
-      transparent 6.25rem,
-      #8b989f 6.25rem,
-      #dce2e5 6.37rem,
-      #9aa6ac 6.45rem,
-      transparent 6.55rem,
-      transparent 7.2rem
+      transparent 10.23rem,
+      #eef2f3 10.23rem,
+      #b8c2c7 10.29rem,
+      #78868d 10.38rem,
+      #aab5ba 10.47rem,
+      transparent 10.55rem,
+      transparent 17.43rem
     ) !important;
-    background-size: 100% 7.2rem !important;
-    background-position: 0 2.25rem !important;
+    background-size: 100% 17.43rem !important;
   }
-  .rack-box { height: 6.5rem !important; min-height: 6.5rem !important; }
+  .rack-visual-grid::before { left: 3.05rem !important; }
+  .rack-visual-grid::after { right: -.1rem !important; }
 }
