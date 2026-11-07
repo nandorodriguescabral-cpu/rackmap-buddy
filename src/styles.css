@@ -1970,3 +1970,46 @@ button:not(:disabled):active,
     background-position: 0 10.05rem !important;
   }
 }
+
+
+/* Travessas reais do mapa: retângulos metálicos contínuos sob cada fileira.
+   O elemento é inserido após as posições de cada linha no próprio grid. */
+.rack-visual-grid {
+  background-image: none !important;
+}
+.rack-shelf-beam {
+  position: relative !important;
+  z-index: 6 !important;
+  align-self: start !important;
+  height: 16px !important;
+  min-height: 16px !important;
+  margin-top: -.85rem !important;
+  margin-bottom: -.85rem !important;
+  border: 1px solid #89969c !important;
+  border-left: 0 !important;
+  border-right: 0 !important;
+  border-radius: 0 !important;
+  background: linear-gradient(
+    to bottom,
+    #f4f6f7 0%,
+    #d5dcdf 18%,
+    #aeb9be 48%,
+    #87949a 52%,
+    #cbd2d5 82%,
+    #eef1f2 100%
+  ) !important;
+  box-shadow: 0 3px 5px rgba(30, 45, 55, .22), inset 0 1px rgba(255,255,255,.9) !important;
+  pointer-events: none !important;
+}
+.rack-visual-grid::before,
+.rack-visual-grid::after {
+  z-index: 30 !important;
+}
+@media (max-width: 640px) {
+  .rack-shelf-beam {
+    margin-top: -.7rem !important;
+    margin-bottom: -.7rem !important;
+    height: 15px !important;
+    min-height: 15px !important;
+  }
+}
