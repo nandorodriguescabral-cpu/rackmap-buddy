@@ -1261,3 +1261,55 @@ button:not(:disabled):active,
 @media(max-width:640px) {
   .rack3-load { min-height:5.35rem; }
 }
+
+
+/* Montantes somente nas duas extremidades; cargas centralizadas e apoiadas. */
+.rack3-uprights { z-index:0 !important; }
+.rack3-uprights span { z-index:0; }
+.rack3-bays { z-index:2; align-items:flex-end; }
+.rack3-position {
+  align-self:flex-end;
+  justify-content:flex-end;
+  padding-bottom:0 !important;
+  margin:0;
+}
+.rack3-load {
+  flex:0 0 auto;
+  margin:0;
+}
+.rack3-pallet {
+  flex:0 0 9px;
+  width:100%;
+  margin:0;
+  position:relative;
+  z-index:3;
+}
+.rack3-physical-count {
+  position:absolute;
+  top:-.25rem;
+  right:.35rem;
+  margin:0 !important;
+  padding:1px 4px;
+  border-radius:2px;
+  background:rgba(244,247,249,.9);
+  color:#526574;
+  font-size:8px;
+}
+.rack3-beam {
+  z-index:4;
+  bottom:.45rem;
+}
+@media(max-width:640px) {
+  .rack3-bays {
+    gap:3rem !important;
+    padding-bottom:.45rem !important;
+  }
+  .rack3-position {
+    flex-basis:12rem;
+    width:12rem;
+  }
+  .rack3-empty {
+    flex-basis:12rem;
+    width:12rem;
+  }
+}

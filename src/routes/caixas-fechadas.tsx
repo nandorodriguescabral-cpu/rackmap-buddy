@@ -798,7 +798,7 @@ function RackCaixas({
       <div className="rack3-viewport">
         <div className="rack3-scene" style={{ width: `${3.8 + bloco.colunas.length * larguraVao}rem` }}>
           <div className="rack3-uprights" aria-hidden="true">
-            {Array.from({ length: bloco.colunas.length + 1 }, (_, i) => (
+            {[0, bloco.colunas.length].map((i) => (
               <span key={i} style={{ left: `${3.35 + i * larguraVao}rem` }} />
             ))}
           </div>
