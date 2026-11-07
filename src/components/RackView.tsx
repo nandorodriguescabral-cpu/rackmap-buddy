@@ -172,10 +172,10 @@ export function RackView({
       </header>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-2 pb-3 text-[10px] font-semibold text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-emerald-500" /> Endereçada</span>
-        <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full border border-dashed border-muted-foreground/60 bg-muted" /> Livre</span>
-        <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-amber-500" /> Bloqueada / cheia</span>
-        <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-primary" /> Selecionada</span>
+        <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded-sm bg-[#DCA66D]" /> Ocupada · caixa</span>
+        <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded-sm border border-dashed border-slate-400 bg-transparent" /> Livre · estrutura vazia</span>
+        <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded-sm bg-amber-400" /> Bloqueada / cheia</span>
+        <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded-sm bg-sky-500" /> Selecionada</span>
       </div>
 
       <div className="rack-visual-stage max-h-[68vh] overflow-auto overscroll-contain px-2 pb-5 pt-3 [scrollbar-gutter:stable] sm:max-h-[74vh] sm:px-4 lg:max-h-[80vh]">
