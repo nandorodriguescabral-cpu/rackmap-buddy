@@ -826,3 +826,222 @@ button:not(:disabled):active,
   .rack2-bay-base { font-size: 6.5px; }
   .rack2-open-mark { font-size: 6.5px; }
 }
+
+
+/* Porta-palete físico: montantes, longarinas, palete e carga dentro de cada vão. */
+.rack2-viewport {
+  padding: 1.25rem .65rem 1.5rem;
+  background:
+    linear-gradient(90deg, rgba(35,78,112,.07), transparent 12%, transparent 88%, rgba(35,78,112,.07)),
+    linear-gradient(180deg, #e8edf1, #dce4e9);
+}
+.dark .rack2-viewport {
+  background: linear-gradient(180deg, #172b3d, #102131);
+}
+.rack2-grid {
+  position: relative;
+  gap: 0;
+  padding: .65rem .65rem .9rem;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(90deg,
+      #17466d 0, #397aa8 5px, #17466d 10px,
+      transparent 10px calc(100% - 10px),
+      #17466d calc(100% - 10px), #397aa8 calc(100% - 5px), #17466d 100%);
+  box-shadow: 0 8px 14px rgba(10,35,55,.16);
+}
+.rack2-grid::before,
+.rack2-grid::after {
+  content: "";
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  border: 1px solid #123b5d;
+  background: repeating-linear-gradient(180deg, #397ca9 0 13px, #1a527c 13px 26px);
+  box-shadow: inset 2px 0 2px rgba(255,255,255,.22), 2px 0 4px rgba(0,0,0,.2);
+  pointer-events: none;
+}
+.rack2-grid::before { left: 0; }
+.rack2-grid::after { right: 0; }
+.rack2-column-label {
+  position: relative;
+  z-index: 1;
+  margin: 0 5px 5px;
+  border-radius: 2px;
+  background: #d9e0e5;
+  color: #334b5e;
+  box-shadow: none;
+  border-bottom: 2px solid #aebbc5;
+}
+.rack2-level-label {
+  z-index: 6;
+  margin: 0 5px 0 7px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #17466d, #286b99 50%, #17466d);
+  box-shadow: 3px 0 0 #102f4a;
+}
+.rack2-bay {
+  min-width: 8.2rem;
+  min-height: 9.2rem;
+  margin: 0 5px;
+  padding: .35rem .35rem .15rem;
+  gap: 0;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 11px solid #d47a2c;
+  background: linear-gradient(180deg, rgba(255,255,255,.15), rgba(35,65,85,.08));
+  box-shadow: none;
+}
+.rack2-bay::before {
+  left: -5px;
+  right: -5px;
+  bottom: -11px;
+  height: 11px;
+  border: 1px solid #a9571e;
+  border-radius: 1px;
+  background: linear-gradient(180deg, #f4a34c 0%, #d97829 48%, #a95620 100%);
+  box-shadow: 0 3px 4px rgba(20,35,45,.25);
+}
+.rack2-location-tag {
+  position: absolute;
+  z-index: 3;
+  top: .25rem;
+  left: .35rem;
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .12rem .32rem;
+  border: 1px solid #aeb9c1;
+  border-radius: 2px;
+  background: #f4f6f7;
+  color: #29465c;
+  box-shadow: 0 1px 2px rgba(0,0,0,.12);
+  font: 800 8px/1.3 ui-monospace, monospace;
+}
+.rack2-location-tag span {
+  padding-left: .3rem;
+  border-left: 1px solid #c5cdd2;
+  color: #526a7a;
+}
+.rack2-load-area {
+  display: flex;
+  min-height: 6.35rem;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 1rem .12rem .05rem;
+}
+.rack2-carton-real {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 5.2rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: .55rem .22rem .3rem;
+  border: 1px solid #9b754c;
+  border-bottom: 3px solid #956a3d;
+  border-radius: 2px 2px 0 0;
+  background:
+    linear-gradient(90deg, transparent 49%, rgba(104,70,37,.13) 50%, transparent 51%),
+    repeating-linear-gradient(0deg, transparent 0 21px, rgba(120,81,43,.07) 22px 23px),
+    linear-gradient(180deg, #d9b17e, #c89a64);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.25);
+  color: #49351f;
+}
+.rack2-carton-flap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 8px;
+  border-bottom: 1px solid rgba(94,62,32,.35);
+  background: linear-gradient(180deg, #ebcca0, #d6ad7b);
+}
+.rack2-carton-code {
+  z-index: 1;
+  max-width: 100%;
+  font-size: 10px;
+  font-weight: 900;
+}
+.rack2-carton-caption {
+  z-index: 1;
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin-top: 2px;
+  color: #59442d;
+  font-size: 7px;
+  line-height: 1.15;
+  text-align: center;
+}
+.rack2-slot-indicators {
+  z-index: 1;
+  display: flex;
+  gap: 3px;
+  margin-top: 5px;
+}
+.rack2-slot { width: 8px; height: 5px; border-radius: 0; }
+.rack2-pallet-base {
+  display: flex;
+  height: 9px;
+  gap: 3px;
+  padding: 0 3px;
+  background: linear-gradient(180deg, #a87542, #684323);
+  box-shadow: 0 2px 2px rgba(0,0,0,.2);
+}
+.rack2-pallet-base i {
+  flex: 1;
+  border-right: 1px solid rgba(255,255,255,.18);
+  border-left: 1px solid rgba(0,0,0,.12);
+  background: linear-gradient(90deg, #c0915c, #8a6038);
+}
+.rack2-empty-load {
+  display: flex;
+  width: 100%;
+  min-height: 4.8rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed rgba(54,112,83,.48);
+  color: #347451;
+  background: rgba(223,239,229,.36);
+}
+.rack2-empty-load strong { font-size: 9px; letter-spacing: .08em; }
+.rack2-empty-load small { margin-top: 2px; font-size: 7px; }
+.rack2-bay-meta {
+  display: block;
+  padding: .16rem 0 0;
+  color: var(--muted-foreground);
+  font-size: 7px;
+  text-align: center;
+}
+.rack2-bay-free { border-bottom-color: #b9c6cc; }
+.rack2-bay-free::before {
+  border-color: #8798a2;
+  background: linear-gradient(180deg, #c4d0d5, #8fa1aa);
+}
+.rack2-bay-vencido .rack2-carton-real,
+.rack2-bay-critico .rack2-carton-real { outline: 2px solid #c84b42; outline-offset: -2px; }
+.rack2-bay-atencao .rack2-carton-real { outline: 2px solid #d18a25; outline-offset: -2px; }
+.rack2-bay-selected { outline: 3px solid #1685d8; outline-offset: -3px; z-index: 4; }
+.rack2-empty-bay {
+  min-height: 9.2rem;
+  margin: 0 5px;
+  border-bottom: 11px solid #d47a2c;
+  background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(35,65,85,.05));
+}
+@media (max-width: 640px) {
+  .rack2-viewport { padding: .8rem .2rem 1rem; }
+  .rack2-grid { padding-inline: .45rem; }
+  .rack2-bay { min-height: 8.6rem; margin-inline: 4px; }
+  .rack2-load-area { min-height: 5.9rem; }
+  .rack2-carton-real { min-height: 4.9rem; }
+  .rack2-level-label, .rack2-empty-bay { min-height: 8.6rem; }
+}
