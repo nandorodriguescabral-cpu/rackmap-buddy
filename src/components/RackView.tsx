@@ -303,7 +303,7 @@ function FragmentRow({
       </span>
       {rack.colunas.map((coluna) => {
         const posicao = rack.posicoes.find((item) => item.linha === linha && item.coluna === coluna);
-        if (!posicao) return <div key={coluna} className="h-28 border-b-[7px] border-[#D18A42]/70 bg-transparent" />;
+        if (!posicao) return <div key={coluna} className="h-28 bg-transparent" />;
         const skus = skusDaPosicao(posicao.codigo);
         return (
           <CelulaMapa
@@ -320,6 +320,7 @@ function FragmentRow({
           />
         );
       })}
+      <div className="rack-shelf-beam" aria-hidden="true" style={{ gridColumn: "2 / -1" }} />
     </>
   );
 }
