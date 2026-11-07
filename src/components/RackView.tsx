@@ -183,18 +183,6 @@ export function RackView({
           className="rack-visual-grid relative grid w-max min-w-full items-end gap-x-2 gap-y-3 sm:gap-x-3 sm:gap-y-4"
           style={{ gridTemplateColumns: `3rem repeat(${rack.colunas.length}, minmax(6.5rem, 8.5rem))` }}
         >
-          <span className="sticky top-0 left-0 z-20 h-9 bg-transparent" />
-          {rack.colunas.map((coluna) => (
-            <span
-              key={coluna}
-              className="rack-map-column-heading sticky top-0 z-10 flex h-9 items-center justify-center bg-transparent"
-              aria-label={`Coluna ${coluna}`}
-            >
-              <span className="rack3-column-sign" aria-hidden="true">
-                <span>{coluna}</span>
-              </span>
-            </span>
-          ))}
           {rack.linhas.map((linha) => (
             <FragmentRow
               key={linha}
@@ -309,18 +297,22 @@ function FragmentRow({
         if (!posicao) return <div key={coluna} className="h-28 bg-transparent" />;
         const skus = skusDaPosicao(posicao.codigo);
         return (
-          <CelulaMapa
-            key={coluna}
-            posicao={posicao}
-            skus={skus}
-            descricao={skus[0] ? descPorSku.get(skus[0]) ?? "" : ""}
-            selecionada={posSelecionada === posicao.id}
-            destacada={destaque === posicao.id}
-            alterada={alteradas.has(posicao.id)}
-            temLayout={comLayout?.has(posicao.id) ?? false}
-            onSelecionar={onSelecionar}
-            {...(onLayoutInterno ? { onLayoutInterno } : {})}
-          />
+          <div className="rack-map-position-cell" key={coluna}>
+            <CelulaMapa
+              posicao={posicao}
+              skus={skus}
+              descricao={skus[0] ? descPorSku.get(skus[0]) ?? "" : ""}
+              selecionada={posSelecionada === posicao.id}
+              destacada={destaque === posicao.id}
+              alterada={alteradas.has(posicao.id)}
+              temLayout={comLayout?.has(posicao.id) ?? false}
+              onSelecionar={onSelecionar}
+              {...(onLayoutInterno ? { onLayoutInterno } : {})}
+            />
+            <span className="rack3-column-sign" aria-hidden="true">
+              <span>{coluna}</span>
+            </span>
+          </div>
         );
       })}
       <div className="rack-shelf-beam" aria-hidden="true" style={{ gridColumn: "2 / -1" }} />
