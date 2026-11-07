@@ -106,7 +106,7 @@ function Mapa() {
 
   return (
     <AppShell title="Mapa">
-      <div className="sticky top-14 z-20 -mx-3 mb-4 rounded-b-2xl border border-t-0 border-border/70 bg-card/95 px-3 py-3 shadow-[0_4px_16px_rgba(15,35,65,0.045)] backdrop-blur-xl sm:-mx-5 sm:px-5 lg:-mx-7 lg:px-7">
+      <div className="relative z-10 -mx-3 mb-4 rounded-b-2xl border border-t-0 border-border/70 bg-card px-3 py-3 shadow-[0_4px_16px_rgba(15,35,65,0.045)] sm:-mx-5 sm:px-5 lg:-mx-7 lg:px-7">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex rounded-xl border border-border/80 bg-muted/70 p-1">
             <button
