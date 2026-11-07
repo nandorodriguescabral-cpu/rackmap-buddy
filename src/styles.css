@@ -1747,16 +1747,16 @@ button:not(:disabled):active,
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0,
-    transparent 10.98rem,
-    #eef2f3 10.98rem,
-    #b8c2c7 11.04rem,
-    #78868d 11.13rem,
-    #aab5ba 11.22rem,
-    transparent 11.3rem,
-    transparent 18.78rem
+    transparent 6.95rem,
+    #eef2f3 6.95rem,
+    #b8c2c7 7.01rem,
+    #78868d 7.10rem,
+    #aab5ba 7.19rem,
+    transparent 7.27rem,
+    transparent 7.8rem
   ) !important;
-  background-position: 0 0 !important;
-  background-size: 100% 18.78rem !important;
+  background-position: 0 4.15rem !important;
+  background-size: 100% 7.8rem !important;
   background-repeat: repeat-y !important;
 }
 .rack-visual-grid::before,
@@ -1801,15 +1801,16 @@ button:not(:disabled):active,
     background-image: repeating-linear-gradient(
       to bottom,
       transparent 0,
-      transparent 10.23rem,
-      #eef2f3 10.23rem,
-      #b8c2c7 10.29rem,
-      #78868d 10.38rem,
-      #aab5ba 10.47rem,
-      transparent 10.55rem,
-      transparent 17.43rem
+      transparent 6.45rem,
+      #eef2f3 6.45rem,
+      #b8c2c7 6.51rem,
+      #78868d 6.60rem,
+      #aab5ba 6.69rem,
+      transparent 6.77rem,
+      transparent 7.2rem
     ) !important;
-    background-size: 100% 17.43rem !important;
+    background-position: 0 3.75rem !important;
+    background-size: 100% 7.2rem !important;
   }
   .rack-visual-grid::before { left: 3.05rem !important; }
   .rack-visual-grid::after { right: -.1rem !important; }
