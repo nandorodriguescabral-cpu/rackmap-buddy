@@ -1171,7 +1171,7 @@ button:not(:disabled):active,
 .rack3-position-selected .rack3-load { outline:3px solid #1685d8; outline-offset:3px; }
 .rack3-position-selected .rack3-address { color:#0875c2; }
 .rack3-empty { flex:0 0 14rem; width:14rem; height:8.6rem; }
-.rack3-foot { position:relative; z-index:5; display:flex; justify-content:space-around; height:14px; margin:0 1rem 0 3.3rem; background:linear-gradient(#9b6d42,#593b25); box-shadow:0 4px 6px rgba(0,0,0,.2); }
+.rack3-foot { position:relative; z-index:1; display:flex; justify-content:space-around; height:14px; margin:0 1rem 0 3.3rem; background:linear-gradient(#9b6d42,#593b25); box-shadow:0 4px 6px rgba(0,0,0,.2); }
 .rack3-foot i { width:14%; background:linear-gradient(90deg,#b48755,#75502e); }
 .rack3-hint { padding:.6rem .25rem; color:var(--muted-foreground); font-size:9px; }
 @media(max-width:640px) {
