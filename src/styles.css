@@ -1931,3 +1931,42 @@ button:not(:disabled):active,
     right: -.1rem !important;
   }
 }
+
+
+/* Ajuste estrutural do mapa: cada travessa apoia a fileira por baixo.
+   As travessas começam após o montante esquerdo e terminam antes do direito. */
+.rack-visual-grid {
+  background-color: transparent !important;
+  background-image: linear-gradient(
+    to right,
+    transparent 0,
+    transparent calc(3.05rem + 13px),
+    #eef2f3 calc(3.05rem + 13px),
+    #c5cdd1 calc(3.05rem + 17px),
+    #89969c calc(3.05rem + 25px),
+    #c3cbd0 calc(3.05rem + 31px),
+    transparent calc(3.05rem + 31px),
+    transparent calc(100% - 13px)
+  ) !important;
+  background-repeat: repeat-y !important;
+  background-size: 100% 7.85rem !important;
+  /* Cabeçalho (36px) + primeira fileira (112px) + respiro superior. */
+  background-position: 0 10.35rem !important;
+}
+.rack-visual-grid::before,
+.rack-visual-grid::after {
+  z-index: 30 !important;
+}
+.rack-visual-grid::before {
+  left: 3.05rem !important;
+}
+.rack-visual-grid::after {
+  right: -.1rem !important;
+}
+@media (max-width: 640px) {
+  .rack-visual-grid {
+    background-size: 100% 7.7rem !important;
+    /* Mesmo alinhamento: nenhuma travessa acima da primeira fileira. */
+    background-position: 0 10.05rem !important;
+  }
+}
