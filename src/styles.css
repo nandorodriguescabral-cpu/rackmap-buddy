@@ -1815,3 +1815,119 @@ button:not(:disabled):active,
   .rack-visual-grid::before { left: 3.05rem !important; }
   .rack-visual-grid::after { right: -.1rem !important; }
 }
+
+
+/* Mapa de Endereçamento — correção de contraste e estrutura (2026-11-07).
+   Mantém a geometria atual e altera somente a apresentação das posições e vigas. */
+.rack-visual-stage,
+.dark .rack-visual-stage {
+  background: #f1f4f6 !important;
+  box-shadow: inset 0 1px 5px rgba(30, 48, 60, .06) !important;
+}
+.rack-visual-grid {
+  background-color: transparent !important;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 6.95rem,
+    #f4f6f7 6.95rem,
+    #c5cdd1 7.02rem,
+    #89969c 7.13rem,
+    #c3cbd0 7.30rem,
+    transparent 7.40rem,
+    transparent 7.85rem
+  ) !important;
+}
+.rack-box,
+.rack-box-occupied,
+.rack-box-blocked,
+.rack-box-empty {
+  background: #ffffff !important;
+  color: #263746 !important;
+  box-shadow: 0 2px 8px rgba(22, 42, 60, .10), 0 1px 2px rgba(22, 42, 60, .06) !important;
+}
+.rack-box-occupied::before,
+.rack-box-occupied::after,
+.rack-box-blocked::before,
+.rack-box-blocked::after,
+.rack-box-empty::before,
+.rack-box-empty::after {
+  content: none !important;
+  display: none !important;
+}
+.rack-box > span,
+.rack-box > span > span,
+.rack-box .text-amber-950,
+.rack-box .text-amber-950\/75,
+.rack-box .text-amber-950\/75 * {
+  color: #334155 !important;
+}
+.rack-box-occupied > span > span:first-child,
+.rack-box-blocked > span > span:first-child,
+.rack-box-empty > span > span:first-child {
+  color: #64748b !important;
+}
+.rack-box-blocked {
+  box-shadow: inset 0 0 0 2px rgba(217, 151, 45, .62), 0 2px 8px rgba(22, 42, 60, .08) !important;
+}
+.rack-box.ring-2,
+.rack-box.ring-\\[3px\\] {
+  background: #ffffff !important;
+  outline: 3px solid #2684d8 !important;
+  outline-offset: 2px;
+  box-shadow: 0 5px 14px rgba(38, 132, 216, .18) !important;
+}
+/* Montantes verticais sempre à frente das travessas horizontais. */
+.rack-visual-grid::before,
+.rack-visual-grid::after {
+  z-index: 30 !important;
+  width: 13px !important;
+  pointer-events: none !important;
+}
+.rack-visual-grid::before {
+  left: 3.05rem !important;
+}
+.rack-visual-grid::after {
+  right: -.1rem !important;
+}
+/* Travessas mais espessas, posicionadas somente no vão entre fileiras. */
+@media (min-width: 641px) {
+  .rack-visual-grid {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 6.95rem,
+      #f4f6f7 6.95rem,
+      #c5cdd1 7.03rem,
+      #89969c 7.17rem,
+      #c3cbd0 7.33rem,
+      transparent 7.42rem,
+      transparent 7.85rem
+    ) !important;
+  }
+}
+@media (max-width: 640px) {
+  .rack-visual-stage,
+  .dark .rack-visual-stage {
+    background: #f1f4f6 !important;
+  }
+  .rack-visual-grid {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 6.45rem,
+      #f4f6f7 6.45rem,
+      #c5cdd1 6.53rem,
+      #89969c 6.67rem,
+      #c3cbd0 6.83rem,
+      transparent 6.91rem,
+      transparent 7.2rem
+    ) !important;
+  }
+  .rack-visual-grid::before {
+    left: 3.05rem !important;
+  }
+  .rack-visual-grid::after {
+    right: -.1rem !important;
+  }
+}
