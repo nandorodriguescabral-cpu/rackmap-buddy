@@ -128,8 +128,8 @@ export function RackView({
   };
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[0_2px_10px_rgba(15,35,65,0.045)]">
-      <header className="flex items-center justify-between gap-3 border-b border-border/80 bg-gradient-to-r from-card to-muted/35 px-3 py-3 sm:px-4">
+    <section className="rack-visual-shell relative overflow-hidden bg-transparent">
+      <header className="flex items-center justify-between gap-3 px-1 pb-3 pt-1 sm:px-2">
         <div className="min-w-0">
           <p className="text-[10px] font-bold tracking-[0.16em] text-primary uppercase">{rotuloRua(rack.estacao)}</p>
           <h2 className="mt-0.5 text-xl leading-none font-extrabold tracking-tight text-foreground uppercase sm:text-2xl">
@@ -171,23 +171,23 @@ export function RackView({
         )}
       </header>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border/60 bg-muted/20 px-3 py-2 text-[10px] font-semibold text-muted-foreground sm:px-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-2 pb-3 text-[10px] font-semibold text-muted-foreground">
         <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-emerald-500" /> Endereçada</span>
         <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full border border-dashed border-muted-foreground/60 bg-muted" /> Livre</span>
         <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-amber-500" /> Bloqueada / cheia</span>
         <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-primary" /> Selecionada</span>
       </div>
 
-      <div className="max-h-[64vh] overflow-auto overscroll-contain p-2.5 [scrollbar-gutter:stable] sm:max-h-[72vh] sm:p-3 lg:max-h-[78vh]">
+      <div className="rack-visual-stage max-h-[68vh] overflow-auto overscroll-contain px-2 pb-5 pt-3 [scrollbar-gutter:stable] sm:max-h-[74vh] sm:px-4 lg:max-h-[80vh]">
         <div
-          className="grid w-max min-w-full gap-1.5 sm:gap-2"
+          className="rack-visual-grid relative grid w-max min-w-full items-end gap-x-2 gap-y-3 sm:gap-x-3 sm:gap-y-4"
           style={{ gridTemplateColumns: `3rem repeat(${rack.colunas.length}, minmax(6.5rem, 8.5rem))` }}
         >
-          <span className="sticky top-0 left-0 z-20 h-9 rounded-lg bg-card" />
+          <span className="sticky top-0 left-0 z-20 h-9 bg-transparent" />
           {rack.colunas.map((coluna) => (
             <span
               key={coluna}
-              className="sticky top-0 z-10 grid h-9 place-content-center rounded-lg border border-border/70 bg-muted text-xs font-bold uppercase tracking-wide text-muted-foreground shadow-sm sm:text-sm"
+              className="sticky top-0 z-10 grid h-9 place-content-center bg-transparent text-xs font-bold uppercase tracking-wide text-muted-foreground sm:text-sm"
             >
               {coluna}
             </span>
@@ -297,13 +297,13 @@ function FragmentRow({
 }) {
   return (
     <>
-      <span className="sticky left-0 z-10 grid h-24 place-content-center rounded-lg border border-border/70 bg-muted px-1 text-center leading-none shadow-sm">
+      <span className="sticky left-0 z-10 grid h-28 place-content-center bg-transparent px-1 text-center leading-none">
         <span className="block text-[9px] font-semibold tracking-wide text-muted-foreground uppercase">Linha</span>
         <span className="mt-1 block text-lg font-extrabold tabular-nums text-foreground">{String(linha).padStart(2, "0")}</span>
       </span>
       {rack.colunas.map((coluna) => {
         const posicao = rack.posicoes.find((item) => item.linha === linha && item.coluna === coluna);
-        if (!posicao) return <div key={coluna} className="h-24 rounded-lg border border-dashed border-border/50 bg-muted/20" />;
+        if (!posicao) return <div key={coluna} className="h-28 border-b-[7px] border-[#D18A42]/70 bg-transparent" />;
         const skus = skusDaPosicao(posicao.codigo);
         return (
           <CelulaMapa
@@ -381,33 +381,33 @@ function CelulaMapa({
         onLayoutInterno(posicao.id);
       }}
       className={cn(
-        "group relative h-24 w-full min-w-0 items-stretch justify-start overflow-hidden rounded-xl border p-2 text-left whitespace-normal shadow-[0_1px_2px_rgba(15,35,65,0.035)] transition-[background,border-color,box-shadow,transform] duration-150",
+        "rack-box group relative h-28 w-full min-w-0 items-stretch justify-start overflow-hidden rounded-sm border-0 p-2.5 text-left whitespace-normal shadow-none transition-[background,box-shadow,transform,filter] duration-200",
         posicao.codigo
-          ? "border-emerald-600/25 bg-emerald-500/[0.055] hover:border-emerald-600/40 hover:bg-emerald-500/[0.09]"
+          ? "rack-box-occupied hover:brightness-[1.04]"
           : bloqueada
-            ? "border-amber-500/40 bg-amber-500/[0.07] hover:bg-amber-500/[0.11]"
-            : "border-dashed border-border bg-muted/25 hover:border-primary/40 hover:bg-primary/[0.035]",
-        alterada && "border-primary/70 ring-1 ring-primary/40",
-        (destacada || selecionada) && "z-[1] border-primary bg-primary/[0.08] ring-2 ring-primary/35 shadow-md",
-        temLayout && "ring-1 ring-warning/60",
+            ? "rack-box-blocked hover:brightness-105"
+            : "rack-box-empty hover:bg-slate-200/60",
+        alterada && "ring-2 ring-sky-500/80",
+        (destacada || selecionada) && "z-[1] ring-[3px] ring-sky-500 shadow-[0_8px_22px_rgba(14,116,210,0.28)] -translate-y-1",
+        temLayout && "after:absolute after:right-1 after:top-1 after:size-2 after:rounded-full after:bg-amber-500",
       )}
     >
-      <span className="flex h-full min-w-0 flex-col">
-        <span className="flex items-center justify-between gap-1 text-[10px] font-semibold text-muted-foreground">
+      <span className="relative z-[1] flex h-full min-w-0 flex-col">
+        <span className="flex items-center justify-between gap-1 text-[10px] font-bold text-amber-950/75">
           <span>Posição {posicao.label}</span>
           {alterada && <Check className="size-3 text-primary" />}
         </span>
         {skus.length > 0 ? (
           <>
-            <span className="mt-1 flex items-center gap-1 text-base leading-tight font-extrabold tracking-tight text-foreground sm:text-lg">
+            <span className="mt-1 flex items-center gap-1 text-base leading-tight font-extrabold tracking-tight text-amber-950 sm:text-lg">
               <span className="truncate">{skus[0]}</span>
               {skus.length > 1 && (
-                <span className="shrink-0 rounded-md border border-border/70 bg-card px-1.5 py-0.5 text-[9px] font-bold text-muted-foreground">
+                <span className="shrink-0 rounded bg-amber-950/10 px-1.5 py-0.5 text-[9px] font-bold text-amber-950">
                   +{skus.length - 1}
                 </span>
               )}
             </span>
-            <span className="mt-1 line-clamp-2 text-[10px] leading-snug text-muted-foreground sm:text-[11px]">
+            <span className="mt-1 line-clamp-2 text-[10px] leading-snug text-amber-950/75 sm:text-[11px]">
               {descricao || "Produto"}
             </span>
           </>
