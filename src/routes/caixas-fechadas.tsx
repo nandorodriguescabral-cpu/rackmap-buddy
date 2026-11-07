@@ -809,7 +809,12 @@ function RackCaixas({
                 {bloco.colunas.map((coluna) => {
                   const pos = linha.posicoes.find((p) => p.coluna === coluna);
                   return pos ? (
-                    <CelulaCaixa key={pos.endereco} pos={pos} selecionada={selecionada === pos.endereco} onSelecionar={onSelecionar} statusEspacos={statusEspacos} />
+                    <div className="rack3-bay-slot" key={pos.endereco}>
+                      <CelulaCaixa pos={pos} selecionada={selecionada === pos.endereco} onSelecionar={onSelecionar} statusEspacos={statusEspacos} />
+                      <span className="rack3-column-sign" aria-label={`Coluna ${pos.coluna}`}>
+                        <span>{pos.coluna}</span>
+                      </span>
+                    </div>
                   ) : <div key={coluna} className="rack3-empty" aria-hidden="true" />;
                 })}
               </div>
@@ -869,9 +874,6 @@ function CelulaCaixa({
         </span>
       ) : <span className="rack3-open-space"><small>VÃO DISPONÍVEL</small></span>}
       <span className="rack3-pallet" aria-hidden="true"><i /><i /><i /></span>
-      <span className="rack3-column-sign" aria-label={`Coluna ${pos.coluna}`}>
-        <span>{pos.coluna}</span>
-      </span>
       <span className="rack3-physical-count">{fisicosOcupados}/6 espaços físicos</span>
     </button>
   );
