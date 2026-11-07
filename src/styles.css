@@ -1740,110 +1740,83 @@ button:not(:disabled):active,
   .rack-box { height: 6.5rem !important; min-height: 6.5rem !important; }
 }
 
-
-/* Mapa de Endereçamento — estante clara inspirada nas prateleiras reais do estoque.
-   Mantém a grade e todos os dados/interações; altera somente a apresentação. */
-.rack-visual-stage,
-.dark .rack-visual-stage {
-  background: linear-gradient(180deg, #e8ecee 0%, #d9dfe2 100%) !important;
-  border: 1px solid #aeb8bd !important;
-  box-shadow: inset 0 2px 12px rgba(35, 48, 55, .08) !important;
+/* Mapa de Endereçamento — estante 2D livre, com posições brancas preservadas. */
+.rack-visual-stage {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }
 .rack-visual-grid {
-  column-gap: .35rem !important;
-  row-gap: .8rem !important;
-  padding: 1.1rem 1rem 1.4rem !important;
-  background:
-    linear-gradient(180deg, rgba(255,255,255,.22), transparent 35%) !important;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 6.82rem,
+    #8b989f 6.82rem,
+    #dce2e5 6.94rem,
+    #9aa6ac 7.02rem,
+    transparent 7.12rem,
+    transparent 7.75rem
+  ) !important;
+  background-position: 0 2.25rem !important;
+  background-size: 100% 7.75rem !important;
+  background-repeat: repeat-y !important;
 }
 .rack-visual-grid::before,
 .rack-visual-grid::after {
-  z-index: 5 !important;
-  width: 13px !important;
-  border: 1px solid #8d999f !important;
-  background:
-    radial-gradient(circle, #53616a 0 1.5px, transparent 1.8px) center 9px / 7px 22px repeat-y,
-    linear-gradient(90deg, #77848a 0%, #f0f2f3 25%, #c1c9cd 58%, #879399 100%) !important;
-  box-shadow: 2px 2px 5px rgba(0,0,0,.2), inset 1px 0 rgba(255,255,255,.75) !important;
-}
-.rack-visual-grid > span:not(:first-child) {
-  color: #34434b !important;
-  background: linear-gradient(180deg, #f6f7f7, #c7cfd2) !important;
-  border: 1px solid #9ba6ab !important;
-  box-shadow: 0 2px 0 #879399, inset 0 1px rgba(255,255,255,.9) !important;
-}
-.rack-visual-grid > span.sticky:first-child {
-  color: #53616a !important;
-  text-shadow: none !important;
-}
-.rack-box {
-  z-index: 2 !important;
-  height: 7.4rem !important;
-  min-height: 7.4rem !important;
-  padding: .55rem .55rem 1rem !important;
+  z-index: 0 !important;
+  top: 2.15rem !important;
+  bottom: .15rem !important;
+  width: 10px !important;
   border: 0 !important;
   border-radius: 2px !important;
-  background: rgba(255,255,255,.28) !important;
-  color: #3f3529 !important;
+  background:
+    radial-gradient(circle, #68767e 0 1.4px, transparent 1.7px) center 8px / 7px 22px repeat-y,
+    linear-gradient(90deg, #89969d 0%, #f0f3f4 28%, #bcc6cb 65%, #7f8c93 100%) !important;
+  box-shadow: 1px 2px 4px rgba(25, 40, 50, .2), inset 1px 0 rgba(255,255,255,.8) !important;
+  pointer-events: none;
+}
+.rack-visual-grid::before { left: 3.1rem !important; }
+.rack-visual-grid::after { right: -.1rem !important; }
+.rack-visual-grid > span,
+.rack-visual-grid > button {
+  position: relative;
+}
+.rack-box {
+  z-index: 1 !important;
+  min-height: 7rem;
+  border: 0 !important;
+  border-radius: 2px !important;
+  background: #fff !important;
+  color: #344054 !important;
   box-shadow: none !important;
 }
-.rack-box-occupied {
-  background: transparent !important;
+.rack-box-occupied,
+.rack-box-empty,
+.rack-box-blocked {
+  background: #fff !important;
+  box-shadow: none !important;
 }
-.rack-box-occupied::before {
-  content: "" !important;
-  position: absolute !important;
-  z-index: 0 !important;
-  inset: 6px 7px 13px !important;
-  border: 1px solid #b49a78 !important;
-  border-radius: 3px !important;
-  background:
-    linear-gradient(90deg, rgba(255,255,255,.25), transparent 18% 82%, rgba(80,58,34,.08)),
-    linear-gradient(180deg, #e4c69d 0%, #d3b184 100%) !important;
-  box-shadow: inset 0 1px rgba(255,255,255,.55), 0 2px 3px rgba(45,55,60,.12) !important;
+.rack-box-occupied::before,
+.rack-box-empty::before,
+.rack-box-blocked::before,
+.rack-box-occupied::after,
+.rack-box-empty::after,
+.rack-box-blocked::after {
+  content: none !important;
+  display: none !important;
 }
 .rack-box-occupied > span,
 .rack-box-occupied > span * {
-  color: #493a2b !important;
+  color: #344054 !important;
 }
 .rack-box-occupied > span > span:first-child {
-  color: #6a5947 !important;
-}
-.rack-box::after {
-  content: "" !important;
-  position: absolute !important;
-  z-index: 4 !important;
-  left: -.35rem !important;
-  right: -.35rem !important;
-  bottom: 0 !important;
-  height: 9px !important;
-  border-top: 1px solid #f5f7f7 !important;
-  background: linear-gradient(180deg, #e7ebec 0%, #b9c2c6 48%, #8b979d 100%) !important;
-  box-shadow: 0 3px 4px rgba(30,45,55,.22) !important;
-}
-.rack-box-empty {
-  background: rgba(255,255,255,.18) !important;
-}
-.rack-box-empty::before {
-  content: "" !important;
-  position: absolute !important;
-  inset: 7px 7px 13px !important;
-  border: 1px dashed rgba(112,126,134,.5) !important;
-  background: rgba(255,255,255,.12) !important;
-}
-.rack-box-blocked {
-  background: rgba(255,255,255,.18) !important;
-}
-.rack-box-blocked::before {
-  background: rgba(221,166,75,.18) !important;
-  border: 1px dashed #bd8a37 !important;
+  color: #475569 !important;
 }
 @media (max-width: 640px) {
-  .rack-visual-stage { background: linear-gradient(180deg, #e8ecee, #d9dfe2) !important; }
   .rack-visual-grid {
-    column-gap: .25rem !important;
-    row-gap: .65rem !important;
-    padding: .8rem .55rem 1.1rem !important;
+    background-size: 100% 7.75rem !important;
+    background-position: 0 2.25rem !important;
   }
-  .rack-box { height: 6.5rem !important; min-height: 6.5rem !important; }
+  .rack-box { min-height: 7rem !important; }
 }
