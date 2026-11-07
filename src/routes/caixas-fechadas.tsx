@@ -811,14 +811,18 @@ function RackCaixas({
                   return pos ? (
                     <div className="rack3-bay-slot" key={pos.endereco}>
                       <CelulaCaixa pos={pos} selecionada={selecionada === pos.endereco} onSelecionar={onSelecionar} statusEspacos={statusEspacos} />
-                      <span className="rack3-column-sign" aria-label={`Coluna ${pos.coluna}`}>
-                        <span>{pos.coluna}</span>
-                      </span>
                     </div>
                   ) : <div key={coluna} className="rack3-empty" aria-hidden="true" />;
                 })}
               </div>
               <div className="rack3-beam" aria-hidden="true" />
+              <div className="rack3-signs" aria-hidden="true">
+                {bloco.colunas.map((coluna) => (
+                  <div className="rack3-sign-slot" key={coluna}>
+                    <span className="rack3-column-sign"><span>{coluna}</span></span>
+                  </div>
+                ))}
+              </div>
             </div>
           ))}
           <div className="rack3-foot" aria-hidden="true"><i /><i /><i /><i /></div>
