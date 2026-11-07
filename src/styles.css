@@ -1187,3 +1187,77 @@ button:not(:disabled):active,
  .rack3-foot { margin-left:2.6rem; }
  .rack3-legend small { display:none; }
 }
+
+
+/* Correções de profundidade, apoio e desenho simples das caixas. */
+.rack3-uprights { z-index: 0 !important; }
+.rack3-uprights span {
+  z-index: 0;
+  opacity: .96;
+}
+.rack3-bays { z-index: 2; }
+.rack3-beam { z-index: 4; }
+.rack3-position { z-index: 2; overflow: visible; }
+.rack3-position-selected { z-index: 5; }
+.rack3-load {
+  min-height: 5.8rem;
+  padding: .85rem .55rem .4rem;
+  border: 1px solid #b18a5d;
+  border-radius: 2px;
+  background: #d9b27f;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.24);
+}
+.rack3-load::before {
+  top: 0; left: 0; width: 50%; height: 12px;
+  transform: none;
+  border: 0;
+  border-right: 1px solid rgba(120,83,47,.32);
+  border-bottom: 1px solid rgba(120,83,47,.32);
+  background: #e5c394;
+}
+.rack3-load::after {
+  top: 0; right: 0; width: 50%; height: 12px;
+  transform: none;
+  border: 0;
+  border-left: 1px solid rgba(120,83,47,.32);
+  border-bottom: 1px solid rgba(120,83,47,.32);
+  background: #d1a775;
+}
+.rack3-load strong,
+.rack3-load small,
+.rack3-slots { position: relative; z-index: 2; }
+.rack3-load strong { margin-top: 4px; color:#4b3824; font-size:10px; }
+.rack3-load small { color:#604a32; font-size:8px; }
+.rack3-pallet {
+  position: relative;
+  z-index: 3;
+  height: 8px;
+  margin-top: -1px;
+  border-top: 2px solid #d1a16a;
+  background: #8c633d;
+  box-shadow: 0 2px 2px rgba(0,0,0,.16);
+}
+.rack3-pallet i {
+  border: 0;
+  background: linear-gradient(180deg,#bd9160,#8a6038);
+}
+.rack3-position { justify-content:flex-end; padding-bottom:.55rem; }
+.rack3-position .rack3-load { margin-bottom:0; }
+.rack3-position .rack3-physical-count { margin-top:4px; }
+.rack3-position-vencido .rack3-load,
+.rack3-position-critico .rack3-load {
+  outline: 2px solid #c94c43;
+  outline-offset:-2px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.2);
+}
+.rack3-position-atencao .rack3-load {
+  outline: 2px solid #d18a25;
+  outline-offset:-2px;
+}
+.rack3-position-selected .rack3-load {
+  outline: 2px solid #1685d8;
+  outline-offset: 2px;
+}
+@media(max-width:640px) {
+  .rack3-load { min-height:5.35rem; }
+}
