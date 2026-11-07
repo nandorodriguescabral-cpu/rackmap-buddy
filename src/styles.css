@@ -1600,3 +1600,142 @@ button:not(:disabled):active,
     transform: translateX(50%);
   }
 }
+
+
+/* Mapa de Endereçamento — estante metálica real da operação (ruas/racks). */
+.rack-visual-shell {
+  overflow: visible !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.rack-visual-stage {
+  position: relative;
+  overflow: auto;
+  border: 1px solid rgba(91, 108, 120, .28);
+  border-radius: 3px;
+  background:
+    linear-gradient(180deg, rgba(20, 29, 36, .96), rgba(39, 48, 55, .96)),
+    #29343c !important;
+  box-shadow: inset 0 0 24px rgba(0,0,0,.22);
+}
+.dark .rack-visual-stage {
+  background: linear-gradient(180deg, #17232d, #26343e) !important;
+}
+.rack-visual-grid {
+  position: relative;
+  isolation: isolate;
+  column-gap: .35rem !important;
+  row-gap: .85rem !important;
+  padding: 1.1rem 1rem 1.5rem !important;
+  background:
+    linear-gradient(90deg, transparent 0 3.05rem, rgba(255,255,255,.045) 3.05rem 3.1rem, transparent 3.1rem),
+    linear-gradient(180deg, rgba(255,255,255,.035), transparent 24%) !important;
+}
+/* Montantes laterais de aço claro, como os da foto do estoque. */
+.rack-visual-grid::before,
+.rack-visual-grid::after {
+  content: "";
+  position: absolute;
+  z-index: 8;
+  top: 2.1rem;
+  bottom: .35rem;
+  width: 12px;
+  border: 1px solid #9aa5aa;
+  border-radius: 2px;
+  background:
+    radial-gradient(circle, #4c5960 0 1.5px, transparent 1.8px) center 9px / 7px 22px repeat-y,
+    linear-gradient(90deg, #68757b 0%, #e2e6e7 24%, #b9c1c4 55%, #78858b 100%);
+  box-shadow: 2px 2px 5px rgba(0,0,0,.38), inset 1px 0 rgba(255,255,255,.65);
+  pointer-events: none;
+}
+.rack-visual-grid::before { left: 3.05rem; }
+.rack-visual-grid::after { right: -.1rem; }
+/* Identificação de coluna em plaqueta metálica discreta. */
+.rack-visual-grid > span:not(:first-child) {
+  color: #34434b !important;
+  background: linear-gradient(180deg, #f0f2f2, #b9c1c4) !important;
+  border: 1px solid #8d999e;
+  border-radius: 2px !important;
+  box-shadow: 0 2px 0 #66747a, inset 0 1px rgba(255,255,255,.8);
+  letter-spacing: .08em;
+}
+.rack-box {
+  position: relative;
+  z-index: 2;
+  height: 7rem !important;
+  min-height: 7rem !important;
+  border: 0 !important;
+  border-radius: 2px !important;
+  padding: .55rem .55rem .85rem !important;
+  overflow: hidden;
+  background: rgba(31, 43, 50, .5) !important;
+  box-shadow: none !important;
+  color: #f3f5f5 !important;
+}
+/* Prateleira horizontal em aço: a faixa substitui o antigo apoio laranja. */
+.rack-box::after {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  left: -.35rem;
+  right: -.35rem;
+  bottom: 0;
+  height: 9px;
+  border-top: 1px solid #eef1f1;
+  background: linear-gradient(180deg, #dce1e2 0%, #aab4b8 45%, #707c82 100%);
+  box-shadow: 0 3px 4px rgba(0,0,0,.4);
+  pointer-events: none;
+}
+.rack-box-occupied {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.rack-box-occupied::before {
+  inset: 7px 8px 12px;
+  border: 1px solid rgba(239, 224, 196, .28);
+  border-radius: 3px;
+  background:
+    linear-gradient(90deg, rgba(255,255,255,.13), transparent 18% 82%, rgba(0,0,0,.12)),
+    linear-gradient(180deg, #d9bd91, #b99468);
+  box-shadow: inset 0 0 10px rgba(255,255,255,.12);
+  z-index: 0;
+}
+.rack-box-occupied > span,
+.rack-box-blocked > span,
+.rack-box-empty > span {
+  position: relative;
+  z-index: 2;
+}
+.rack-box-occupied > span { color: #493a2b !important; }
+.rack-box-blocked {
+  background: rgba(45, 48, 48, .35) !important;
+  box-shadow: none !important;
+}
+.rack-box-blocked::before {
+  content: "";
+  position: absolute;
+  inset: 7px 8px 12px;
+  border: 1px dashed #d7a74e;
+  background: rgba(215,167,78,.12);
+}
+.rack-box-empty {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.rack-box-empty::after { opacity: 1; }
+.rack-visual-grid > span.sticky:first-child {
+  color: #f1f4f5 !important;
+  text-shadow: 0 1px 2px #000;
+}
+@media (max-width: 640px) {
+  .rack-visual-stage { border-radius: 0; padding-inline: 0 !important; }
+  .rack-visual-grid {
+    column-gap: .25rem !important;
+    row-gap: .7rem !important;
+    padding: .8rem .55rem 1.1rem !important;
+  }
+  .rack-visual-grid::before { left: 3.05rem; }
+  .rack-box { height: 6.5rem !important; min-height: 6.5rem !important; }
+}
