@@ -623,7 +623,7 @@ function Pesquisa() {
                             <div className="min-w-0">
                               <p className="text-[9px] font-extrabold uppercase tracking-[0.13em] text-success">Sugestão de retirada · FEFO</p>
                               <p className="mt-1 text-sm font-extrabold tracking-tight text-foreground">
-                                RACK {String(sugestaoFefo.rack).replace(/^RACK\\s*/i, "").padStart(1, "0")} - LINHA {sugestaoFefo.linha} - COLUNA {String(sugestaoFefo.coluna).toUpperCase()}
+                                RACK {String(sugestaoFefo.rack).replace(/^RACK\s*/i, "").padStart(1, "0")} - LINHA {sugestaoFefo.linha} - COLUNA {String(sugestaoFefo.coluna).toUpperCase()}
                               </p>
                               <p className="mt-0.5 text-xs text-muted-foreground">Validade mais próxima: {rotuloValidade(sugestaoFefo.validade)}</p>
                             </div>
