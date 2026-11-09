@@ -473,7 +473,7 @@ function Painel() {
             <Button
               variant="secondary"
               className="h-12 justify-start"
-              onClick={() => navigate({ to: "/mapa", search: { modo: "edicao" } })}
+              onClick={() => navigate({ to: "/mapa", search: {} })}
             >
               <Pencil className="size-5" /> Edição / Bipagem
             </Button>

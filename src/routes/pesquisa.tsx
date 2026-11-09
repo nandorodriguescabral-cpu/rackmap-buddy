@@ -524,7 +524,7 @@ function Pesquisa() {
                     <li key={p.id}>
                       <button
                         onClick={() =>
-                          navigate({ to: "/mapa", search: { modo: "visualizacao", pos: p.id } })
+                          navigate({ to: "/mapa", search: { pos: p.id } })
                         }
                         className="flex w-full items-center gap-2 rounded-xl bg-muted/60 px-3 py-2.5 text-left text-xs font-semibold hover:bg-muted"
                       >
@@ -610,9 +610,9 @@ function Pesquisa() {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-56">
                               {enderecosDoSku[0] && (
-                                <DropdownMenuItem onSelect={() => navigate({ to: "/mapa", search: { modo: "visualizacao", pos: enderecosDoSku[0]!.id } })}>Abrir no mapa</DropdownMenuItem>
+                                <DropdownMenuItem onSelect={() => navigate({ to: "/mapa", search: { pos: enderecosDoSku[0]!.id } })}>Abrir no mapa</DropdownMenuItem>
                               )}
-                              <DropdownMenuItem onSelect={() => navigate({ to: "/mapa", search: { modo: "edicao" } })}>Editar endereço / bipar</DropdownMenuItem>
+                              <DropdownMenuItem onSelect={() => navigate({ to: "/mapa", search: {} })}>Editar endereço / bipar</DropdownMenuItem>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem onSelect={() => void trocarImagem(r.codigo)}>{img?.urlImagem ? "Trocar/remover imagem" : "Definir imagem"}</DropdownMenuItem>
                               <DropdownMenuItem onSelect={(e: Event) => { e.preventDefault(); document.getElementById(`galeria-${r.codigo}`)?.click(); }}>Enviar da galeria</DropdownMenuItem>
@@ -709,7 +709,6 @@ function Pesquisa() {
                               navigate({
                                 to: "/mapa",
                                 search: {
-                                  modo: "visualizacao",
                                   pos: enderecosDoSku[0]!.id,
                                 },
                               })
@@ -721,7 +720,7 @@ function Pesquisa() {
                         ) : (
                           <button
                             onClick={() =>
-                              navigate({ to: "/mapa", search: { modo: "edicao" } })
+                              navigate({ to: "/mapa", search: {} })
                             }
                             className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-primary/40 px-2 py-1 text-[11px] font-bold text-primary hover:bg-primary/5"
                           >

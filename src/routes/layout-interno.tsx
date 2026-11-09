@@ -201,7 +201,7 @@ function Pagina() {
               setAtivo(null);
             }}
             onVerNoMapa={() =>
-              void navigate({ to: "/mapa", search: { modo: "visualizacao", pos: layout.posicaoId } })
+              void navigate({ to: "/mapa", search: { pos: layout.posicaoId } })
             }
           />
         ) : (
