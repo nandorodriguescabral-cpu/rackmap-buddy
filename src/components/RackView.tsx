@@ -206,14 +206,36 @@ export function RackView({
             className="rack-position-dialog fixed left-1/2 top-1/2 z-50 max-h-[min(92dvh,48rem)] w-[calc(100vw_-_2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-x-hidden overflow-y-auto rounded-2xl p-4 shadow-2xl sm:p-6 [&+*]:backdrop-blur-sm"
             onOpenAutoFocus={(evento) => evento.preventDefault()}
           >
-            <DialogHeader className="pr-8 text-left">
-              <DialogDescription className="font-semibold uppercase">
-                {rotuloRua(rack.estacao)} · Rack {String(rack.rack).padStart(2, "0")}
-              </DialogDescription>
-              <DialogTitle className="text-2xl">
-                Posição {posicaoSelecionada.label}
-              </DialogTitle>
-            </DialogHeader>
+            <div className="vd-position-header">
+              <DialogHeader className="pr-8 text-left">
+                <DialogDescription className="vd-position-eyebrow">
+                  {rotuloRua(rack.estacao)} · Rack {String(rack.rack).padStart(2, "0")}
+                </DialogDescription>
+                <DialogTitle className="vd-position-title">
+                  Posição {posicaoSelecionada.label}
+                </DialogTitle>
+              </DialogHeader>
+              <div className="vd-position-location">
+                <span>Rack {String(rack.rack).padStart(2, "0")}</span>
+                <span>Linha {posicaoSelecionada.linha}</span>
+                <span>Coluna {posicaoSelecionada.coluna}</span>
+              </div>
+            </div>
+            <div className="vd-position-summary">
+              <div className="vd-position-metric">
+                <strong>{skusDaPosicao(posicaoSelecionada.codigo).length}</strong>
+                <span>SKUs cadastrados</span>
+              </div>
+              <div className="vd-position-metric">
+                <strong>{skusDaPosicao(posicaoSelecionada.codigo).length}/6</strong>
+                <span>Capacidade utilizada</span>
+              </div>
+              <div className="vd-position-status">
+                <span className={statusFisico(posicaoSelecionada) === "cheia" ? "is-blocked" : skusDaPosicao(posicaoSelecionada.codigo).length ? "is-occupied" : "is-free"}>
+                  {statusFisico(posicaoSelecionada) === "cheia" ? "Bloqueada" : skusDaPosicao(posicaoSelecionada.codigo).length ? "Ocupada" : "Livre"}
+                </span>
+              </div>
+            </div>
 
             <EditorPosicao
               key={posicaoSelecionada.id}
