@@ -64,14 +64,8 @@ export const Route = createFileRoute("/pesquisa")({
   component: Pesquisa,
 });
 
-type Filtro =
-  | "todos"
-  | "enderecados"
-  | "sem"
-  | "comestoque"
-  | "semestoque"
-  | "duplicados"
-  | "caixas";
+type FiltroEndereco = "enderecados" | "sem";
+type FiltroEstoque = "comestoque" | "semestoque";
 
 function Pesquisa() {
   const { q } = Route.useSearch();
@@ -80,9 +74,12 @@ function Pesquisa() {
   const admin = useAuth((s) => s.admin);
   const [termo, setTermo] = useState(q ?? "");
   const [consulta, setConsulta] = useState(q ?? "");
-  const [filtro, setFiltro] = useState<Filtro>("todos");
-  /** Filtro rápido por Rua (combina com todos os outros). "" = todas. */
-  const [ruaFiltro, setRuaFiltro] = useState("");
+  const [filtrosEndereco, setFiltrosEndereco] = useState<FiltroEndereco[]>([]);
+  const [filtrosEstoque, setFiltrosEstoque] = useState<FiltroEstoque[]>([]);
+  const [filtrarCaixas, setFiltrarCaixas] = useState(false);
+  const [mostrarDuplicados, setMostrarDuplicados] = useState(false);
+  /** Mais de uma rua pode ser combinada; dentro do grupo, os resultados usam OU. */
+  const [ruasFiltro, setRuasFiltro] = useState<string[]>([]);
   /** Renderização incremental: evita montar centenas de cards de uma vez. */
   const [limite, setLimite] = useState(30);
   const [racksDinamicos, setRacksDinamicos] = useState<RackDinamico[]>([]);
@@ -245,35 +242,52 @@ function Pesquisa() {
   const resultados = useMemo(() => {
     const porCodigo = new Map(catalogoCompleto.map((r) => [r.codigo, r]));
     const buscaExplicita = consulta.trim().length > 0;
+    const algumFiltroAtivo =
+      filtrosEndereco.length > 0 || filtrosEstoque.length > 0 || filtrarCaixas;
     const base = buscaExplicita
       ? // Na busca explícita o produto sem estoque APARECE (marcado como "Sem estoque").
         buscar(indice, consulta, 300)
           .map((a) => porCodigo.get(a.codigo))
           .filter((r): r is (typeof catalogoCompleto)[number] => !!r)
-      : // Listagem padrão: só produtos com estoque (os demais continuam na base).
-        filtro === "todos"
-        ? catalogoCompleto.filter((r) => (r.estoque ?? 0) > 0)
-        : catalogoCompleto;
+      : // Sem filtros, mantém a listagem padrão apenas com produtos em estoque.
+        algumFiltroAtivo
+          ? catalogoCompleto
+          : catalogoCompleto.filter((r) => (r.estoque ?? 0) > 0);
 
-    const filtrado =
-      filtro === "todos"
-        ? base
-        : filtro === "sem"
-          ? // "Sem endereço" = EM ESTOQUE + SEM ENDEREÇO (produto sem estoque não é pendência)
-            base.filter((r) => (r.estoque ?? 0) > 0 && !r.posicao)
-          : filtro === "enderecados"
-            ? base.filter((r) => !!r.posicao)
-            : filtro === "caixas"
-              ? base.filter((r) => caixasPorSku.has(r.codigo))
-              : filtro === "comestoque"
-                ? base.filter((r) => (r.estoque ?? 0) > 0)
-                : base.filter((r) => (r.estoque ?? 0) <= 0);
+    let filtrado = base;
 
-    // Filtro por Rua: apenas apresentação — nenhum dado é alterado.
-    const porRua = ruaFiltro
+    // Dentro de cada categoria, múltiplas opções usam OU.
+    // Entre categorias diferentes, os critérios são combinados com E.
+    if (filtrosEndereco.length) {
+      filtrado = filtrado.filter((r) =>
+        (filtrosEndereco.includes("enderecados") && !!r.posicao) ||
+        (filtrosEndereco.includes("sem") && !r.posicao),
+      );
+      // Mantém a regra histórica: "Sem endereço" sozinho representa pendências
+      // de produtos em estoque; ao combinar com estoque, vale o critério escolhido.
+      if (filtrosEndereco.length === 1 && filtrosEndereco[0] === "sem" && !filtrosEstoque.length) {
+        filtrado = filtrado.filter((r) => (r.estoque ?? 0) > 0);
+      }
+    }
+
+    if (filtrosEstoque.length) {
+      filtrado = filtrado.filter((r) =>
+        (filtrosEstoque.includes("comestoque") && (r.estoque ?? 0) > 0) ||
+        (filtrosEstoque.includes("semestoque") && (r.estoque ?? 0) <= 0),
+      );
+    }
+
+    if (filtrarCaixas) {
+      filtrado = filtrado.filter((r) => caixasPorSku.has(r.codigo));
+    }
+
+    // Múltiplas ruas selecionadas funcionam como alternativas (OU).
+    const porRua = ruasFiltro.length
       ? filtrado.filter((r) =>
-          posicoes.some(
-            (p) => p.estacao === ruaFiltro && skusDaPosicao(p.codigo).includes(r.codigo),
+          ruasFiltro.some((rua) =>
+            posicoes.some(
+              (p) => p.estacao === rua && skusDaPosicao(p.codigo).includes(r.codigo),
+            ),
           ),
         )
       : filtrado;
@@ -300,14 +314,14 @@ function Pesquisa() {
     // pelo mecanismo de busca inteligente.
     return [...porRua].sort((a, b) => prioridade(a) - prioridade(b));
   }, [
-    consulta, indice, catalogoCompleto, filtro, caixasPorSku, ruaFiltro, posicoes,
+    consulta, indice, catalogoCompleto, filtrosEndereco, filtrosEstoque, filtrarCaixas, caixasPorSku, ruasFiltro, posicoes,
     internosPorSku, indiceDinamico, sgi,
   ]);
 
   // ao mudar consulta/filtros, volta ao primeiro bloco da lista
   useEffect(() => {
     setLimite(30);
-  }, [consulta, filtro, ruaFiltro]);
+  }, [consulta, filtrosEndereco, filtrosEstoque, filtrarCaixas, mostrarDuplicados, ruasFiltro]);
 
   const visiveis = useMemo(() => resultados.slice(0, limite), [resultados, limite]);
 
@@ -317,7 +331,7 @@ function Pesquisa() {
     carregandoMateriais ||
     filtrando ||
     digitando ||
-    (filtro === "caixas" && estadoCaixas === "carregando");
+    (filtrarCaixas && estadoCaixas === "carregando");
   const atualizando = estadoCaixas === "atualizando";
 
 
@@ -385,72 +399,110 @@ function Pesquisa() {
         />
       </div>
 
-      <p className="mt-2 px-1 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-        Status
-      </p>
-      <div className="mt-1 flex gap-2 overflow-x-auto pb-1">
-        {(
-          [
-            ["todos", "Todos"],
-            ["enderecados", "Endereçados"],
-            ["sem", "Sem endereço"],
-            ["comestoque", "Em estoque"],
-            ["semestoque", "Sem estoque"],
-            ["duplicados", "Endereços duplicados"],
-            ["caixas", "Caixas Fechadas"],
-          ] as const
-        ).map(([v, label]) => (
-          <button
-            key={v}
-            onClick={() => iniciarFiltro(() => setFiltro(v))}
-            className={cn(
-              "shrink-0 rounded-lg px-3 py-1.5 text-[11px] font-semibold transition-colors",
-              filtro === v
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "bg-card text-muted-foreground hover:bg-muted",
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <section className="mt-3 rounded-2xl border border-border/75 bg-card p-3 shadow-[0_2px_8px_rgba(15,35,65,0.035)] sm:p-4">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <p className="text-[10px] font-extrabold tracking-[0.14em] text-muted-foreground uppercase">Filtros</p>
+          {(filtrosEndereco.length > 0 || filtrosEstoque.length > 0 || filtrarCaixas || mostrarDuplicados || ruasFiltro.length > 0) && (
+            <button
+              onClick={() => iniciarFiltro(() => {
+                setFiltrosEndereco([]);
+                setFiltrosEstoque([]);
+                setFiltrarCaixas(false);
+                setMostrarDuplicados(false);
+                setRuasFiltro([]);
+              })}
+              className="text-[11px] font-semibold text-primary hover:underline"
+            >
+              Limpar filtros
+            </button>
+          )}
+        </div>
+
+        <div className="space-y-3">
+          <div>
+            <p className="mb-1.5 text-[9px] font-bold tracking-[0.12em] text-muted-foreground uppercase">Endereçamento</p>
+            <div className="flex flex-wrap gap-1.5">
+              {([["enderecados", "Endereçados"], ["sem", "Sem endereço"]] as const).map(([value, label]) => {
+                const ativo = filtrosEndereco.includes(value);
+                return (
+                  <button key={value} onClick={() => iniciarFiltro(() => {
+                    setMostrarDuplicados(false);
+                    setFiltrosEndereco((atual) => ativo ? atual.filter((x) => x !== value) : [...atual, value]);
+                  })} aria-pressed={ativo}
+                    className={cn("rounded-lg border px-3 py-2 text-[11px] font-semibold transition-colors", ativo ? "border-primary/35 bg-primary/10 text-primary" : "border-border/70 bg-background text-muted-foreground hover:bg-muted")}
+                  >{label}</button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-1.5 text-[9px] font-bold tracking-[0.12em] text-muted-foreground uppercase">Estoque</p>
+            <div className="flex flex-wrap gap-1.5">
+              {([["comestoque", "Em estoque"], ["semestoque", "Sem estoque"]] as const).map(([value, label]) => {
+                const ativo = filtrosEstoque.includes(value);
+                return (
+                  <button key={value} onClick={() => iniciarFiltro(() => {
+                    setMostrarDuplicados(false);
+                    setFiltrosEstoque((atual) => ativo ? atual.filter((x) => x !== value) : [...atual, value]);
+                  })} aria-pressed={ativo}
+                    className={cn("rounded-lg border px-3 py-2 text-[11px] font-semibold transition-colors", ativo ? "border-primary/35 bg-primary/10 text-primary" : "border-border/70 bg-background text-muted-foreground hover:bg-muted")}
+                  >{label}</button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-1.5 text-[9px] font-bold tracking-[0.12em] text-muted-foreground uppercase">Armazenamento e análise</p>
+            <div className="flex flex-wrap gap-1.5">
+              <button onClick={() => iniciarFiltro(() => { setMostrarDuplicados(false); setFiltrarCaixas((atual) => !atual); })}
+                aria-pressed={filtrarCaixas}
+                className={cn("rounded-lg border px-3 py-2 text-[11px] font-semibold transition-colors", filtrarCaixas ? "border-primary/35 bg-primary/10 text-primary" : "border-border/70 bg-background text-muted-foreground hover:bg-muted")}
+              >Caixas fechadas</button>
+              <button onClick={() => iniciarFiltro(() => {
+                const novo = !mostrarDuplicados;
+                setMostrarDuplicados(novo);
+                if (novo) {
+                  setFiltrosEndereco([]);
+                  setFiltrosEstoque([]);
+                  setFiltrarCaixas(false);
+                  setRuasFiltro([]);
+                }
+              })} aria-pressed={mostrarDuplicados}
+                className={cn("rounded-lg border px-3 py-2 text-[11px] font-semibold transition-colors", mostrarDuplicados ? "border-primary/35 bg-primary/10 text-primary" : "border-border/70 bg-background text-muted-foreground hover:bg-muted")}
+              >Endereços duplicados</button>
+            </div>
+          </div>
+        </div>
+        <p className="mt-3 border-t border-border/60 pt-2 text-[10px] text-muted-foreground">
+          Você pode combinar filtros. Opções da mesma categoria ampliam a busca; categorias diferentes refinam os resultados.
+        </p>
+      </section>
 
       {ruas.length > 0 && (
-        <>
-          <p className="mt-3 px-1 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-            Rua
-          </p>
-          <div className="mt-1 flex gap-2 overflow-x-auto pb-1">
-            <button
-              onClick={() => iniciarFiltro(() => setRuaFiltro(""))}
-              className={cn(
-                "shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors",
-                !ruaFiltro
-                  ? "bg-primary/15 text-primary"
-                  : "bg-card text-muted-foreground hover:bg-muted",
-              )}
-            >
-              Todas
-            </button>
-            {ruas.map((r) => (
-              <button
-                key={r}
-                onClick={() => iniciarFiltro(() => setRuaFiltro(ruaFiltro === r ? "" : r))}
-                className={cn(
-                  "shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold uppercase transition-colors",
-                  ruaFiltro === r
-                    ? "bg-primary/15 text-primary"
-                    : "bg-card text-muted-foreground hover:bg-muted",
-                )}
-              >
-                {rotuloRua(r)}
-              </button>
-            ))}
+        <section className="mt-3 rounded-2xl border border-border/70 bg-card p-3">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <p className="text-[10px] font-extrabold tracking-[0.12em] text-muted-foreground uppercase">Ruas</p>
+            <span className="text-[10px] text-muted-foreground">{ruasFiltro.length ? `${ruasFiltro.length} selecionada(s)` : "Todas as ruas"}</span>
           </div>
-        </>
+          <div className="flex flex-wrap gap-1.5">
+            {ruas.map((r) => {
+              const ativo = ruasFiltro.includes(r);
+              return (
+                <button key={r} onClick={() => iniciarFiltro(() => {
+                  setMostrarDuplicados(false);
+                  setRuasFiltro((atual) => ativo ? atual.filter((x) => x !== r) : [...atual, r]);
+                })} aria-pressed={ativo}
+                  className={cn("rounded-lg border px-3 py-2 text-[11px] font-semibold uppercase transition-colors", ativo ? "border-primary/35 bg-primary/10 text-primary" : "border-border/70 bg-background text-muted-foreground hover:bg-muted")}
+                >{rotuloRua(r)}</button>
+              );
+            })}
+          </div>
+        </section>
       )}
 
-      {filtro === "duplicados" ? (
+      {mostrarDuplicados ? (
         <>
           <p className="mt-4 text-sm font-semibold text-muted-foreground">
             {duplicados.length} SKU(s) com mais de um endereço na Linha de Separação
@@ -496,8 +548,8 @@ function Pesquisa() {
             {carregandoLista ? (
               <>
                 <Loader2 className="size-3.5 animate-spin" />
-                {filtrando && ruaFiltro
-                  ? `Carregando ${rotuloRua(ruaFiltro)}...`
+                {filtrando && ruasFiltro.length
+                  ? `Carregando ${ruasFiltro.map(rotuloRua).join(", ")}...`
                   : digitando
                     ? "Pesquisando..."
                     : "Carregando produtos..."}
