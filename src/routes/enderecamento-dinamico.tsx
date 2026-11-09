@@ -199,9 +199,7 @@ function EnderecamentoDinamico() {
     <AppShell title="Endereçamento Auxiliar">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:flex sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-primary uppercase">Modo guia</p>
-          <h2 className="truncate text-xl font-bold sm:text-2xl">Endereçamento Auxiliar</h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          <p className="max-w-2xl text-sm text-muted-foreground">
             Racks compartilhados entre aparelhos. Nada nesta área altera o mapa, o estoque ou as planilhas oficiais.
           </p>
           <span className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
