@@ -402,72 +402,161 @@ function CaixasFechadas() {
 
   return (
     <AppShell title="Porta-Palete">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2" onPointerDown={liberarAudio}>
-        <div className="relative min-w-0 flex-1">
-          <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={termo}
-            onChange={(e) => setTermo(e.target.value)}
-            placeholder="SKU, descrição ou endereço (ex.: Rack3-2C)"
-            className="h-11 pl-9"
-          />
-        </div>
-        <div className="flex shrink-0 gap-2">
-          <Button
-            variant={edicao ? "default" : "secondary"}
-            onClick={() => {
-              liberarAudio();
-              setEdicao((v) => !v);
-              setSelecionada(null);
-              setAberta(null);
-            }}
-          >
-            {edicao ? <Pencil className="size-4" /> : <Eye className="size-4" />}
-            {edicao ? "Editando" : "Visualizando"}
-          </Button>
-          <Button variant="outline" onClick={() => void sincronizar()} disabled={sincronizando}>
-            {sincronizando ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <RefreshCw className="size-4" />
-            )}
-          </Button>
-        </div>
-      </div>
+      <section className="mb-4 rounded-2xl border border-border/75 bg-card p-3 shadow-[0_4px_18px_rgba(15,35,65,0.045)] sm:p-4" onPointerDown={liberarAudio}>
+        <div className="flex flex-col gap-2.5">
+          <div className="relative min-w-0">
+            <Search className="absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={termo}
+              onChange={(e) => setTermo(e.target.value)}
+              placeholder="Buscar SKU, descrição ou endereço..."
+              aria-label="Buscar SKU, descrição ou endereço"
+              className="h-11 rounded-xl border-border/70 bg-background pl-10 text-sm shadow-none focus-visible:ring-primary/20"
+            />
+          </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-        <span
-          className={cn(
-            "rounded-full border px-2 py-0.5 font-semibold",
+          <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-1 rounded-xl border border-border/70 bg-muted/45 p-1">
+              <button
+                type="button"
+                aria-pressed={!edicao}
+                onClick={() => {
+                  liberarAudio();
+                  if (edicao) {
+                    setEdicao(false);
+                    setSelecionada(null);
+                    setAberta(null);
+                  }
+                }}
+                className={cn(
+                  "flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold transition-all",
+                  !edicao ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-background hover:text-foreground",
+                )}
+              >
+                <Eye className="size-4" /> Visualizar
+              </button>
+              <button
+                type="button"
+                aria-pressed={edicao}
+                onClick={() => {
+                  liberarAudio();
+                  if (!edicao) {
+                    setEdicao(true);
+                    setSelecionada(null);
+                    setAberta(null);
+                  }
+                }}
+                className={cn(
+                  "flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold transition-all",
+                  edicao ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-background hover:text-foreground",
+                )}
+              >
+                <Pencil className="size-4" /> Edição
+              </button>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label="Atualizar dados"
+              title="Atualizar dados"
+              onClick={() => void sincronizar()}
+              disabled={sincronizando}
+              className="size-11 shrink-0 rounded-xl border-border/70 bg-background"
+            >
+              {sincronizando ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
+            </Button>
+          </div>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-border/60 pt-3">
+          <span className={cn(
+            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold",
             sync === "sincronizado"
-              ? "border-success/50 text-success"
+              ? "border-success/35 bg-success/5 text-success"
               : sync === "sincronizando"
-                ? "border-warning/60 text-warning-foreground"
-                : "border-destructive/60 text-destructive",
-          )}
-        >
-          {sync === "sincronizado"
-            ? "Sincronizado"
-            : sync === "sincronizando"
-              ? "Sincronizando..."
-              : "Não sincronizado"}
-        </span>
-        <span className="text-muted-foreground">
-          {resumo.ocupados} de {resumo.total} espaços ocupados
-        </span>
-        <span className="font-semibold text-success">{resumoFisico.livres} espaços livres</span>
-        <span className="font-semibold text-warning-foreground">{resumoFisico.ocupadas} ocupadas</span>
-        <span className="font-semibold text-destructive">{resumoFisico.cheias} cheias/bloqueadas</span>
+                ? "border-warning/45 bg-warning/5 text-warning-foreground"
+                : "border-destructive/35 bg-destructive/5 text-destructive",
+          )}>
+            <span className={cn("size-1.5 rounded-full", sync === "sincronizado" ? "bg-success" : sync === "sincronizando" ? "animate-pulse bg-warning" : "bg-destructive")} />
+            {sync === "sincronizado" ? "Sincronizado" : sync === "sincronizando" ? "Sincronizando..." : "Não sincronizado"}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            <strong className="font-bold text-foreground tabular-nums">{resumo.ocupados}</strong> de {resumo.total} espaços ocupados
+          </span>
+        </div>
+
+        <div className="mt-3 grid grid-cols-3 divide-x divide-border/70 rounded-xl border border-border/60 bg-background/70 py-2.5">
+          <div className="px-2 text-center">
+            <p className="text-lg font-extrabold leading-none tabular-nums text-success">{resumoFisico.livres}</p>
+            <p className="mt-1 text-[10px] font-medium text-muted-foreground">Livres</p>
+          </div>
+          <div className="px-2 text-center">
+            <p className="text-lg font-extrabold leading-none tabular-nums text-foreground">{resumoFisico.ocupadas}</p>
+            <p className="mt-1 text-[10px] font-medium text-muted-foreground">Ocupadas</p>
+          </div>
+          <div className="px-2 text-center">
+            <p className="text-lg font-extrabold leading-none tabular-nums text-destructive">{resumoFisico.cheias}</p>
+            <p className="mt-1 text-[10px] font-medium text-muted-foreground">Cheias / bloqueadas</p>
+          </div>
+        </div>
 
         <button
           type="button"
+          aria-expanded={painelValidade}
           onClick={() => setPainelValidade((v) => !v)}
-          className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 font-semibold"
+          className={cn(
+            "mt-2.5 flex min-h-9 w-full items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors",
+            painelValidade ? "border-warning/40 bg-warning/10 text-warning-foreground" : "border-border/70 bg-muted/35 text-muted-foreground hover:bg-muted/60",
+          )}
         >
-          <CalendarClock className="size-3.5 text-warning" />
-          {resumo.vencidos} vencidos • {resumo.criticos} críticos • {resumo.atencao} atenção
+          <CalendarClock className="size-4 shrink-0 text-warning" />
+          <span className="tabular-nums">{resumo.vencidos} vencidos</span>
+          <span className="text-border">•</span>
+          <span className="tabular-nums">{resumo.criticos} críticos</span>
+          <span className="text-border">•</span>
+          <span className="tabular-nums">{resumo.atencao} atenção</span>
+          <ChevronRight className={cn("ml-auto size-3.5 transition-transform", painelValidade && "rotate-90")} />
         </button>
-      </div>
+
+        {blocos.length > 0 && (
+          <div className="mt-3 border-t border-border/60 pt-3">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <div>
+                <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Navegação da estrutura</p>
+                <p className="mt-0.5 text-sm font-bold text-foreground">Selecione um rack</p>
+              </div>
+              <span className="shrink-0 rounded-lg bg-muted/60 px-2 py-1 text-[10px] font-semibold text-muted-foreground">{indice + 1} / {blocos.length}</span>
+            </div>
+            <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
+              {blocos.map((b) => {
+                const ativo = b.rack === bloco?.rack;
+                return (
+                  <button
+                    key={b.rack}
+                    type="button"
+                    aria-pressed={ativo}
+                    onClick={() => {
+                      setRackAtual(b.rack);
+                      setSelecionada(null);
+                      setAberta(null);
+                    }}
+                    className={cn(
+                      "flex min-h-11 min-w-[66px] shrink-0 flex-col items-center justify-center rounded-xl border px-3 py-1.5 transition-all",
+                      ativo
+                        ? "border-primary bg-primary text-primary-foreground shadow-[0_3px_10px_rgba(37,99,235,0.18)]"
+                        : "border-border/75 bg-background text-foreground hover:border-primary/30 hover:bg-primary/[0.04]",
+                    )}
+                  >
+                    <span className={cn("text-[8px] font-semibold uppercase tracking-[0.12em]", ativo ? "text-primary-foreground/75" : "text-muted-foreground")}>Rack</span>
+                    <span className="font-mono text-sm font-extrabold tabular-nums">{String(b.rack).padStart(2, "0")}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </section>
 
       {painelValidade && <PainelValidade espacos={espacos} onIr={irPara} />}
 
@@ -537,26 +626,7 @@ function CaixasFechadas() {
         </div>
       ) : (
         <>
-          <div className="sticky top-14 z-20 -mx-4 mt-3 mb-3 border-b border-border bg-background/95 px-4 py-2 backdrop-blur">
-            <div className="flex gap-1 overflow-x-auto pb-1">
-              {blocos.map((b) => (
-                <button
-                  key={b.rack}
-                  onClick={() => {
-                    setRackAtual(b.rack);
-                    setSelecionada(null);
-                    setAberta(null);
-                  }}
-                  className={cn(
-                    "min-w-14 shrink-0 rounded-md border border-border px-2 py-1.5 font-mono text-xs font-bold",
-                    b.rack === bloco?.rack ? "border-primary bg-primary text-primary-foreground" : "bg-card",
-                  )}
-                >
-                  Rack {b.rack}
-                </button>
-              ))}
-            </div>
-          </div>
+
 
           {bloco && (
             <>
