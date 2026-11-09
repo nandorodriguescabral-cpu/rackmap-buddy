@@ -1,12 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Eye, Loader2, MapPinned, Pencil, QrCode, SkipForward, Undo2, Warehouse } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eye, Loader2, MapPinned, Pencil, SkipForward, Undo2, Warehouse } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { RackView } from "@/components/RackView";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { acharRackPorQr, agruparRacks, ordemNavegacao, primeiraPosicaoLivre, useApp } from "@/lib/store";
-import { liberarAudio, somErro, somSucesso } from "@/lib/sons";
+import { agruparRacks, ordemNavegacao, useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { listarLayouts } from "@/lib/layout-interno";
 import { capacidadePosicoes } from "@/lib/status-posicao";
@@ -40,7 +39,6 @@ function Mapa() {
   const { pronto, carregar, posicoes, alteracoes, desfazer, posSelecionada, setSelecionada } = useApp();
   const [edicao, setEdicao] = useState(modo === "edicao");
   const [rackKey, setRackKey] = useState<string | null>(null);
-  const [qr, setQr] = useState("");
   const [comLayout, setComLayout] = useState<Set<string>>(new Set());
   const navigate = useNavigate();
 
@@ -84,27 +82,14 @@ function Mapa() {
     setSelecionada(proximo);
   };
 
-  /** QR do rack: "RUA-RACK" abre o rack e já seleciona a primeira posição livre. */
-  const lerQr = (texto: string) => {
-    liberarAudio();
-    const alvo = acharRackPorQr(texto, racks);
-    setQr("");
-    if (!alvo) {
-      somErro();
-      return;
-    }
-    somSucesso();
-    setEdicao(true);
-    setRackKey(alvo.key);
-    setSelecionada(primeiraPosicaoLivre(alvo));
-  };
+
 
   const capacidadeRua = capacidadePosicoes(racksVisiveis.flatMap((r) => r.posicoes));
   const { ocupadas, cheias, livres } = capacidadeRua;
   const totalRua = capacidadeRua.total;
 
   return (
-    <AppShell title="Mapa">
+    <AppShell title="Mapa" hideMobileTitle>
       <section className="map-control-panel relative z-10 -mx-3 mb-4 overflow-hidden rounded-b-[22px] border border-t-0 border-border/70 bg-card shadow-[0_8px_28px_rgba(15,35,65,0.055)] sm:-mx-5 lg:-mx-7">
         <div className="map-control-hero relative overflow-hidden border-b border-border/60 px-4 py-3 sm:px-5 sm:py-3.5 lg:px-7 lg:py-4">
           <div className="pointer-events-none absolute -right-5 -top-9 opacity-[0.075]" aria-hidden="true">
@@ -243,31 +228,6 @@ function Mapa() {
           </div>
         </div>
       </section>
-
-      {!posSelecionada && (
-        <div className="mb-3 flex items-center gap-3 rounded-2xl border border-border/75 bg-card px-3.5 py-3 shadow-[0_3px_12px_rgba(15,35,65,0.045)] transition-colors focus-within:border-primary/35 focus-within:ring-2 focus-within:ring-primary/10">
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/8 text-primary">
-            <QrCode className="size-[18px]" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <label htmlFor="map-rack-qr" className="mb-0.5 block text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Acesso rápido</label>
-            <input
-              id="map-rack-qr"
-              value={qr}
-              onChange={(e) => setQr(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  lerQr(qr);
-                }
-              }}
-              placeholder="Bipe o QR do rack (Rua-Rack)"
-              className="w-full bg-transparent text-sm font-medium outline-none placeholder:font-normal placeholder:text-muted-foreground"
-            />
-          </div>
-          <span className="hidden rounded-md border border-border/70 bg-muted/50 px-2 py-1 text-[9px] font-semibold text-muted-foreground sm:inline-flex">ENTER</span>
-        </div>
-      )}
 
       {totalRua > 0 && (
         <section className="mb-3 rounded-2xl border border-border/70 bg-card p-3 shadow-[0_3px_12px_rgba(15,35,65,0.035)] sm:p-3.5">
