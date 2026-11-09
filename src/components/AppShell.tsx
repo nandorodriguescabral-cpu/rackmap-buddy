@@ -176,6 +176,33 @@ export function AppShell({ title, children, hideMobileTitle = false }: { title: 
     { to: "/", label: "Painel", icon: LayoutDashboard },
   ] as const;
 
+  const pageMeta = path.startsWith("/pesquisa")
+    ? { icon: Search, section: "CONSULTA E LOCALIZAÇÃO", description: "Encontre produtos, SKUs e endereços com rapidez." }
+    : path.startsWith("/caixas-fechadas")
+      ? { icon: PackageCheck, section: "GESTÃO DE ARMAZENAGEM", description: "Consulte e organize os volumes armazenados no porta-palete." }
+      : path.startsWith("/enderecamento-dinamico")
+        ? { icon: PanelsTopLeft, section: "OPERAÇÃO GUIADA", description: "Organize racks auxiliares e acompanhe a sincronização entre aparelhos." }
+        : path.startsWith("/reposicao")
+          ? { icon: ClipboardList, section: "ROTINA OPERACIONAL", description: "Organize as reposições e acompanhe as etapas da operação." }
+          : path.startsWith("/movimentacao")
+            ? { icon: ArrowLeftRight, section: "ENTRADAS E MOVIMENTAÇÕES", description: "Acompanhe entradas, volumes e endereços vinculados." }
+            : path.startsWith("/historico")
+              ? { icon: History, section: "RASTREABILIDADE", description: "Consulte alterações e movimentações realizadas no sistema." }
+              : path.startsWith("/importacoes")
+                ? { icon: Upload, section: "GESTÃO DE DADOS", description: "Atualize as bases utilizadas pelo VD AMS." }
+                : path.startsWith("/exportacoes")
+                  ? { icon: Download, section: "GESTÃO DE DADOS", description: "Gere arquivos operacionais a partir das informações do sistema." }
+                  : path.startsWith("/configuracoes")
+                    ? { icon: Settings, section: "PREFERÊNCIAS DO SISTEMA", description: "Ajuste os recursos e comportamentos da aplicação." }
+                    : path.startsWith("/perfil")
+                      ? { icon: UserCog, section: "CONTA E ACESSO", description: "Gerencie seus dados e informações de acesso." }
+                      : path.startsWith("/usuarios")
+                        ? { icon: Users, section: "ADMINISTRAÇÃO", description: "Gerencie os usuários e suas permissões de acesso." }
+                        : path.startsWith("/ajuda")
+                          ? { icon: HelpCircle, section: "CENTRAL DE AJUDA", description: "Consulte orientações para utilizar os recursos do VD AMS." }
+                          : { icon: LayoutDashboard, section: "VISÃO GERAL", description: "Acompanhe os indicadores e a situação da operação." };
+  const PageIcon = pageMeta.icon;
+
   return (
     <div className="min-h-screen bg-background lg:flex">
       <aside className="sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-3 lg:flex">
@@ -202,8 +229,6 @@ export function AppShell({ title, children, hideMobileTitle = false }: { title: 
         <header className="sticky top-0 z-30 border-b border-border/80 bg-card/95 text-foreground shadow-[0_1px_8px_rgba(15,35,65,0.04)] backdrop-blur-xl">
           <div className="flex h-14 items-center gap-3 px-3 sm:px-5 lg:px-7">
             <div className="lg:hidden"><Marca compacto /></div>
-            <span className="hidden h-6 w-px bg-border lg:block" />
-            <h1 className="hidden min-w-0 truncate text-sm font-semibold tracking-tight text-foreground lg:block">{title}</h1>
             <div className="ml-auto flex items-center gap-1.5">
               <BotaoTema />
               <MenuUsuario />
@@ -213,10 +238,21 @@ export function AppShell({ title, children, hideMobileTitle = false }: { title: 
 
         <main className="page-enter mx-auto w-full max-w-[1440px] flex-1 px-3 pb-28 pt-4 sm:px-5 sm:pt-5 lg:px-7 lg:pb-8">
           {!hideMobileTitle && (
-          <div className="mb-4 lg:hidden">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">VD AMS</p>
-            <h1 className="mt-1 text-xl font-bold tracking-tight text-foreground">{title}</h1>
-          </div>
+            <section className="relative mb-4 overflow-hidden rounded-2xl border border-border/70 bg-gradient-to-r from-card via-card to-primary/[0.055] px-3.5 py-3.5 shadow-[0_4px_18px_rgba(15,35,65,0.045)] sm:mb-5 sm:px-5 sm:py-4">
+              <div className="pointer-events-none absolute -right-5 -top-8 opacity-[0.055]" aria-hidden="true">
+                <PageIcon className="size-32 text-primary sm:size-36" strokeWidth={1.15} />
+              </div>
+              <div className="relative flex items-center gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-primary/10 bg-primary/10 text-primary shadow-sm sm:size-11 sm:rounded-2xl">
+                  <PageIcon className="size-[19px] sm:size-5" strokeWidth={1.9} />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-primary sm:text-[10px]">VD AMS · {pageMeta.section}</p>
+                  <h1 className="mt-0.5 truncate text-lg font-extrabold tracking-tight text-foreground sm:text-xl">{title}</h1>
+                  <p className="mt-0.5 hidden text-xs text-muted-foreground sm:block">{pageMeta.description}</p>
+                </div>
+              </div>
+            </section>
           )}
           {children}
         </main>
