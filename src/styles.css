@@ -2113,3 +2113,179 @@ button:not(:disabled):active,
     top: calc(100% - .4rem) !important;
   }
 }
+
+
+/* VD AMS — primeira etapa da atualização dos detalhes de posição.
+   Mantém o modal centralizado no celular e padroniza mapa + porta-palete. */
+.rack-position-dialog,
+[data-radix-dialog-content]:has(.vd-position-header) {
+  border: 1px solid rgba(148, 163, 184, .24) !important;
+  border-radius: 20px !important;
+  background: #fff !important;
+  color: #172b4d !important;
+  box-shadow: 0 24px 70px rgba(15, 35, 60, .22) !important;
+  padding: clamp(16px, 3vw, 26px) !important;
+  gap: 16px !important;
+}
+.vd-position-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 36px 14px 0;
+  border-bottom: 1px solid #e5eaf1;
+}
+.vd-position-eyebrow {
+  color: #64748b !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: .09em !important;
+}
+.vd-position-title {
+  color: #142b4d !important;
+  font-size: clamp(22px, 4vw, 29px) !important;
+  font-weight: 750 !important;
+  letter-spacing: -.035em !important;
+  line-height: 1.15 !important;
+}
+.vd-position-location {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.vd-position-location span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 25px;
+  padding: 4px 9px;
+  border: 1px solid #dce6f3;
+  border-radius: 7px;
+  background: #f5f8fc;
+  color: #385579;
+  font-size: 11px;
+  font-weight: 650;
+}
+.vd-position-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.vd-position-metric,
+.vd-position-status {
+  display: flex;
+  min-width: 0;
+  min-height: 68px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid #e0e9f5;
+  border-radius: 11px;
+  background: #f5f8fd;
+}
+.vd-position-metric strong {
+  color: #173b68;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.vd-position-metric span {
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.vd-position-status {
+  align-items: flex-start;
+}
+.vd-position-status span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: #e8f7ef;
+  color: #147448;
+  font-size: 11px;
+  font-weight: 750;
+}
+.vd-position-status span.is-occupied {
+  background: #eaf2fc;
+  color: #245b99;
+}
+.vd-position-status span.is-blocked {
+  background: #fff4dc;
+  color: #9a6700;
+}
+.vd-position-status span.is-free {
+  background: #e8f7ef;
+  color: #147448;
+}
+/* Lista de SKUs: cartões discretos e estados operacionais sem grandes blocos coloridos. */
+.rack-editor-content > .overflow-hidden {
+  border-color: #e1e8f0 !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+}
+.rack-editor-content > .overflow-hidden > ul > li {
+  padding: 13px 14px !important;
+  background: #fff !important;
+}
+.rack-editor-content > .overflow-hidden > ul > li + li {
+  border-top-color: #edf1f5 !important;
+}
+.rack-editor-content > .overflow-hidden > ul > li p:first-child {
+  color: #1e3554 !important;
+  font-size: 15px !important;
+  font-weight: 750 !important;
+}
+.rack-editor-content > .overflow-hidden > ul > li p:nth-child(2) {
+  color: #64748b !important;
+  font-size: 12px !important;
+}
+/* Porta-Palete: os seis espaços viram cartões mais leves e consistentes. */
+.vd-position-header + .vd-position-summary + * ul.max-h-\\[45vh\\] > li {
+  border-color: #e0e7ef !important;
+  border-radius: 11px !important;
+  padding: 10px 11px !important;
+  background: #fff !important;
+  box-shadow: 0 1px 2px rgba(15, 35, 60, .035);
+}
+@media (max-width: 640px) {
+  .rack-position-dialog,
+  [data-radix-dialog-content]:has(.vd-position-header) {
+    width: calc(100vw - 24px) !important;
+    max-width: 560px !important;
+    max-height: 90dvh !important;
+    border-radius: 18px !important;
+    padding: 17px !important;
+    gap: 13px !important;
+  }
+  .vd-position-summary {
+    gap: 6px;
+  }
+  .vd-position-metric,
+  .vd-position-status {
+    min-height: 62px;
+    padding: 8px;
+  }
+  .vd-position-metric strong {
+    font-size: 19px;
+  }
+  .vd-position-metric span {
+    font-size: 9px;
+  }
+  .vd-position-status span {
+    font-size: 10px;
+    padding: 5px 7px;
+  }
+}
+@media (max-width: 370px) {
+  .vd-position-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vd-position-status {
+    grid-column: 1 / -1;
+    min-height: 48px;
+  }
+}
