@@ -1,12 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Eye, Loader2, MapPinned, Pencil, SkipForward, Undo2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, MapPinned, SkipForward } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { RackView } from "@/components/RackView";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { agruparRacks, ordemNavegacao, useApp } from "@/lib/store";
-import { cn } from "@/lib/utils";
 import { listarLayouts } from "@/lib/layout-interno";
 import { capacidadePosicoes } from "@/lib/status-posicao";
 import { EnderecamentoMassa } from "@/components/EnderecamentoMassa";
@@ -35,9 +34,8 @@ export const Route = createFileRoute("/mapa")({
 });
 
 function Mapa() {
-  const { modo, pos } = Route.useSearch();
-  const { pronto, carregar, posicoes, alteracoes, desfazer, posSelecionada, setSelecionada } = useApp();
-  const [edicao, setEdicao] = useState(modo === "edicao");
+  const { pos } = Route.useSearch();
+  const { pronto, carregar, posicoes, posSelecionada, setSelecionada } = useApp();
   const [rackKey, setRackKey] = useState<string | null>(null);
   const [comLayout, setComLayout] = useState<Set<string>>(new Set());
   const navigate = useNavigate();
@@ -103,39 +101,13 @@ function Mapa() {
                 <p className="text-[10px] text-muted-foreground sm:text-[11px]">Navegue por área, rua e rack</p>
               </div>
             </div>
-            <div className="relative flex w-full shrink-0 items-center rounded-lg bg-muted/55 p-0.5 sm:w-auto">
-              <button
-                type="button"
-                aria-pressed={!edicao}
-                onClick={() => {
-                  setEdicao(false);
-                  setSelecionada(null);
-                }}
-                className={cn(
-                  "flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 text-[11px] font-bold transition-all sm:flex-none sm:px-3 sm:text-xs",
-                  !edicao ? "bg-background text-primary shadow-sm" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <Eye className="size-4" /> Visualizar
-              </button>
-              <button
-                type="button"
-                aria-pressed={edicao}
-                onClick={() => setEdicao(true)}
-                className={cn(
-                  "flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 text-[11px] font-bold transition-all sm:flex-none sm:px-3 sm:text-xs",
-                  edicao ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <Pencil className="size-4" /> Edição
-              </button>
-            </div>
+
           </div>
         </div>
 
         <div className="space-y-2.5 px-0 py-2 sm:space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            {edicao && posSelecionada && (
+            {posSelecionada && (
               <Button
                 variant="secondary"
                 size="sm"
@@ -146,23 +118,9 @@ function Mapa() {
                 <SkipForward className="size-3.5" /> Pular posição
               </Button>
             )}
-            <div className="ml-auto flex items-center gap-1.5 rounded-md bg-muted/45 px-2 py-1">
-              <span className="text-[9px] font-medium text-muted-foreground">Pendentes</span>
-              <span className="min-w-5 text-center font-mono text-xs font-bold tabular-nums text-foreground">{alteracoes.length}</span>
-              <button
-                type="button"
-                aria-label="Desfazer última alteração"
-                title="Desfazer última alteração"
-                disabled={!alteracoes.length}
-                onClick={desfazer}
-                className="grid size-6 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-primary disabled:cursor-not-allowed disabled:opacity-35"
-              >
-                <Undo2 className="size-4" />
-              </button>
-            </div>
           </div>
 
-          {edicao && <div className="flex items-center justify-start"><EnderecamentoMassa /></div>}
+          <div className="flex items-center justify-start"><EnderecamentoMassa /></div>
 
           {estacoes.length > 0 && (
             <div className="space-y-1.5">
@@ -267,7 +225,7 @@ function Mapa() {
         <>
           <RackView
             rack={rack}
-            edicao={edicao}
+            edicao={true}
             posSelecionada={posSelecionada}
             destaque={pos ?? null}
             onSelecionar={setSelecionada}
@@ -291,7 +249,7 @@ function Mapa() {
               Próximo <ChevronRight className="size-4" />
             </Button>
           </div>
-          {edicao && (
+          {(
             <p className="mt-3 text-center text-[11px] text-muted-foreground">
               Toque na posição, digite os 5 dígitos e o sistema salva e avança sozinho.
             </p>
