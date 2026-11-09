@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Eye, Loader2, MapPinned, Pencil, SkipForward, Undo2, Warehouse } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eye, Loader2, MapPinned, Pencil, SkipForward, Undo2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { RackView } from "@/components/RackView";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -90,23 +90,20 @@ function Mapa() {
 
   return (
     <AppShell title="Mapa" hideMobileTitle>
-      <section className="map-control-panel relative z-10 -mx-3 mb-4 overflow-hidden rounded-b-[22px] border border-t-0 border-border/70 bg-card shadow-[0_8px_28px_rgba(15,35,65,0.055)] sm:-mx-5 lg:-mx-7">
-        <div className="map-control-hero relative overflow-hidden border-b border-border/60 px-4 py-3 sm:px-5 sm:py-3.5 lg:px-7 lg:py-4">
-          <div className="pointer-events-none absolute -right-5 -top-9 opacity-[0.075]" aria-hidden="true">
-            <Warehouse className="size-36 text-primary sm:size-40" strokeWidth={1.1} />
-          </div>
-          <div className="relative flex flex-col items-stretch gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <section className="map-control-panel relative z-10 mb-3 space-y-2.5">
+        <div className="map-control-hero relative border-b border-border/60 pb-2.5 pt-0.5">
+          <div className="relative flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-3">
-              <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-primary/10 bg-primary/10 text-primary shadow-sm sm:size-12">
-                <MapPinned className="size-5 sm:size-[22px]" strokeWidth={1.9} />
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary sm:size-10">
+                <MapPinned className="size-[18px]" strokeWidth={1.9} />
               </span>
               <div className="min-w-0">
-                <p className="text-[9px] font-bold uppercase tracking-[0.19em] text-primary sm:text-[10px]">VD AMS · OPERAÇÃO</p>
-                <h2 className="mt-0.5 text-base font-extrabold tracking-tight text-foreground sm:text-lg">Mapa de Endereçamento</h2>
-                <p className="mt-0.5 text-[10px] text-muted-foreground sm:text-xs">Navegue por área, rua e rack</p>
+                <p className="text-[8px] font-bold uppercase tracking-[0.17em] text-primary sm:text-[9px]">VD AMS · OPERAÇÃO</p>
+                <h2 className="mt-0.5 text-[15px] font-extrabold tracking-tight text-foreground sm:text-lg">Mapa de Endereçamento</h2>
+                <p className="text-[10px] text-muted-foreground sm:text-[11px]">Navegue por área, rua e rack</p>
               </div>
             </div>
-            <div className="relative flex w-full shrink-0 items-center rounded-xl border border-border/80 bg-background/85 p-1 shadow-sm lg:w-auto">
+            <div className="relative flex w-full shrink-0 items-center rounded-lg bg-muted/55 p-0.5 sm:w-auto">
               <button
                 type="button"
                 aria-pressed={!edicao}
@@ -115,8 +112,8 @@ function Mapa() {
                   setSelecionada(null);
                 }}
                 className={cn(
-                  "flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 text-[11px] font-bold transition-all lg:flex-none sm:px-3 sm:text-xs",
-                  !edicao ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  "flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 text-[11px] font-bold transition-all sm:flex-none sm:px-3 sm:text-xs",
+                  !edicao ? "bg-background text-primary shadow-sm" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 <Eye className="size-4" /> Visualizar
@@ -127,7 +124,7 @@ function Mapa() {
                 onClick={() => setEdicao(true)}
                 className={cn(
                   "flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 text-[11px] font-bold transition-all lg:flex-none sm:px-3 sm:text-xs",
-                  edicao ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  edicao ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 <Pencil className="size-4" /> Edição
@@ -136,7 +133,7 @@ function Mapa() {
           </div>
         </div>
 
-        <div className="space-y-4 px-3 py-3 sm:px-5 sm:py-4 lg:px-7">
+        <div className="space-y-2.5 px-0 py-2 sm:space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             {edicao && posSelecionada && (
               <Button
@@ -149,8 +146,8 @@ function Mapa() {
                 <SkipForward className="size-3.5" /> Pular posição
               </Button>
             )}
-            <div className="ml-auto flex items-center gap-2 rounded-lg bg-muted/55 px-2.5 py-1.5">
-              <span className="text-[10px] font-medium text-muted-foreground">Alterações pendentes</span>
+            <div className="ml-auto flex items-center gap-1.5 rounded-md bg-muted/45 px-2 py-1">
+              <span className="text-[9px] font-medium text-muted-foreground">Pendentes</span>
               <span className="min-w-5 text-center font-mono text-xs font-bold tabular-nums text-foreground">{alteracoes.length}</span>
               <button
                 type="button"
@@ -158,17 +155,17 @@ function Mapa() {
                 title="Desfazer última alteração"
                 disabled={!alteracoes.length}
                 onClick={desfazer}
-                className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-primary disabled:cursor-not-allowed disabled:opacity-35"
+                className="grid size-6 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-primary disabled:cursor-not-allowed disabled:opacity-35"
               >
                 <Undo2 className="size-4" />
               </button>
             </div>
           </div>
 
-          {edicao && <div className="rounded-xl border border-primary/10 bg-primary/[0.035] p-2.5 sm:p-3"><EnderecamentoMassa /></div>}
+          {edicao && <div className="flex items-center justify-start"><EnderecamentoMassa /></div>}
 
           {estacoes.length > 0 && (
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Área / Rua</p>
                 <span className="text-[10px] font-medium text-muted-foreground">{estacoes.length} {estacoes.length === 1 ? "opção" : "opções"}</span>
@@ -183,7 +180,7 @@ function Mapa() {
                       aria-pressed={ativa}
                       onClick={() => setRackKey(racks.find((r) => r.estacao === e)?.key ?? null)}
                       className={cn(
-                        "group flex min-h-10 shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition-all",
+                        "group flex min-h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-all",
                         ativa
                           ? "border-primary/25 bg-primary/10 text-primary shadow-[inset_0_0_0_1px_rgba(37,99,235,0.04)]"
                           : "border-border/75 bg-background text-muted-foreground hover:border-primary/25 hover:bg-muted/60 hover:text-foreground",
@@ -213,7 +210,7 @@ function Mapa() {
                     aria-pressed={ativo}
                     onClick={() => setRackKey(r.key)}
                     className={cn(
-                      "flex min-h-11 min-w-[54px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-3 py-1.5 transition-all",
+                      "flex min-h-9 min-w-[48px] shrink-0 flex-col items-center justify-center gap-0 rounded-lg border px-2.5 py-1 transition-all",
                       ativo
                         ? "border-primary bg-primary text-primary-foreground shadow-[0_3px_10px_rgba(37,99,235,0.18)]"
                         : "border-border/75 bg-background text-foreground hover:border-primary/30 hover:bg-primary/[0.045]",
@@ -230,7 +227,7 @@ function Mapa() {
       </section>
 
       {totalRua > 0 && (
-        <section className="mb-3 rounded-2xl border border-border/70 bg-card p-3 shadow-[0_3px_12px_rgba(15,35,65,0.035)] sm:p-3.5">
+        <section className="mb-3 rounded-xl border border-border/60 bg-card/80 p-2.5 shadow-[0_2px_8px_rgba(15,35,65,0.025)] sm:p-3">
           <div className="mb-2.5 flex items-center justify-between gap-2">
             <p className="text-[9px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{estacaoAtual || "Rua"} · Ocupação da área</p>
             <span className="text-xs font-extrabold tabular-nums text-primary">{Math.round((ocupadas / totalRua) * 100)}%</span>
