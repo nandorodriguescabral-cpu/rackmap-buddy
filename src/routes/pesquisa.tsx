@@ -530,22 +530,8 @@ function Pesquisa() {
                     key={r.codigo}
                     className="overflow-hidden rounded-2xl border border-border/75 bg-card p-3 shadow-[0_2px_8px_rgba(15,35,65,0.035)] transition-[border-color,box-shadow] duration-150 hover:border-primary/25 hover:shadow-[0_5px_16px_rgba(15,35,65,0.06)] sm:p-4"
                   >
-                    {/* LADO DIREITO — TODAS AS INFORMAÇÕES */}
                     <div className="flex min-w-0 flex-col gap-3">
-                      {/* Cabeçalho direito: SKU/desc + menu */}
-                      <div className="flex min-w-0 items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                            <p className="font-mono text-lg font-bold tracking-wider">{r.codigo}</p>
-                            {r.estoque != null && (
-                              <span
-                                className={cn(
-                                  "text-[10px] font-bold uppercase",
-                                  r.estoque > 0 ? "text-success" : "text-muted-foreground",
-                                )}
-                              >
-                                {r.estoque > 0 ? "✓ Em estoque" : "× Sem estoque"}
-                              </span>                      {/* Identificação compacta do produto */}
+                      {/* Identificação compacta do produto */}
                       <div className="flex min-w-0 items-center gap-3">
                         <div className="grid size-[68px] shrink-0 place-items-center overflow-hidden rounded-xl border border-border/60 bg-muted/25 p-1.5 sm:size-[76px]">
                           {img?.urlImagem ? (
@@ -582,7 +568,27 @@ function Pesquisa() {
                             </DropdownMenuContent>
                           </DropdownMenu>
                         )}
-                      </div>            <Building2 className="size-3" /> Endereço oficial
+                      </div>
+
+                      {admin && (
+                        <input
+                          id={`galeria-${r.codigo}`}
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            e.target.value = "";
+                            if (f) void imagemDaGaleria(r.codigo, f);
+                          }}
+                        />
+                      )}
+
+                      {/* LOCALIZAÇÕES OFICIAIS E DINÂMICAS — fontes sempre separadas */}
+                      {enderecosDoSku.length ? (
+                        <div className="mt-1 min-w-0 rounded-xl border border-primary/10 border-l-2 border-l-primary/45 bg-primary/[0.025] p-2.5">
+                          <p className="mb-1.5 flex items-center gap-1.5 text-[9px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
+                            <Building2 className="size-3" /> Endereço oficial
                           </p>
                           {enderecosDoSku.map((p) => (
                             <div key={p.id} className="min-w-0">
