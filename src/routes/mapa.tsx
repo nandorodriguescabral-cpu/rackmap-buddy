@@ -123,7 +123,7 @@ function Mapa() {
                 aria-pressed={edicao}
                 onClick={() => setEdicao(true)}
                 className={cn(
-                  "flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 text-[11px] font-bold transition-all lg:flex-none sm:px-3 sm:text-xs",
+                  "flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 text-[11px] font-bold transition-all sm:flex-none sm:px-3 sm:text-xs",
                   edicao ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
                 )}
               >
@@ -195,7 +195,7 @@ function Mapa() {
             </div>
           )}
 
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Rack selecionado</p>
               <span className="text-[10px] text-muted-foreground">{racksVisiveis.length} disponíveis nesta área</span>
