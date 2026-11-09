@@ -608,7 +608,7 @@ function CaixasFechadas() {
       >
         {posSel && (
           <DialogContent
-            className="max-h-[92dvh] w-[calc(100%-1rem)] max-w-2xl overflow-y-auto rounded-lg p-4 sm:p-6"
+            className="rack-position-dialog fixed left-1/2 top-1/2 z-50 max-h-[min(90dvh,48rem)] w-[calc(100vw_-_24px)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-x-hidden overflow-y-auto"
             onOpenAutoFocus={(evento) => evento.preventDefault()}
           >
             <div className="vd-position-header">
