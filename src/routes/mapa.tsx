@@ -11,11 +11,10 @@ import { listarLayouts } from "@/lib/layout-interno";
 import { capacidadePosicoes } from "@/lib/status-posicao";
 import { EnderecamentoMassa } from "@/components/EnderecamentoMassa";
 
-type MapaSearch = { modo?: "visualizacao" | "edicao"; pos?: string };
+type MapaSearch = { pos?: string };
 
 export const Route = createFileRoute("/mapa")({
   validateSearch: (search: Record<string, unknown>): MapaSearch => ({
-    modo: search["modo"] === "edicao" ? "edicao" : "visualizacao",
     ...(typeof search["pos"] === "string" ? { pos: search["pos"] } : {}),
   }),
   head: () => ({
@@ -102,7 +101,6 @@ function Mapa() {
                 <p className="text-[10px] text-muted-foreground sm:text-[11px]">Navegue por área, rua e rack</p>
               </div>
             </div>
-
           </div>
         </div>
 
