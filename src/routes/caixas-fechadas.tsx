@@ -611,12 +611,34 @@ function CaixasFechadas() {
             className="max-h-[92dvh] w-[calc(100%-1rem)] max-w-2xl overflow-y-auto rounded-lg p-4 sm:p-6"
             onOpenAutoFocus={(evento) => evento.preventDefault()}
           >
-            <DialogHeader className="pr-8 text-left">
-              <DialogDescription className="font-semibold uppercase">
-                Rack {posSel.rack} · Linha {posSel.linha} · Coluna {posSel.coluna}
-              </DialogDescription>
-              <DialogTitle className="text-2xl">Posição {posSel.endereco}</DialogTitle>
-            </DialogHeader>
+            <div className="vd-position-header">
+              <DialogHeader className="pr-8 text-left">
+                <DialogDescription className="vd-position-eyebrow">
+                  Rack {posSel.rack} · Linha {posSel.linha} · Coluna {posSel.coluna}
+                </DialogDescription>
+                <DialogTitle className="vd-position-title">Posição {posSel.endereco}</DialogTitle>
+              </DialogHeader>
+              <div className="vd-position-location">
+                <span>Rack {posSel.rack}</span>
+                <span>Linha {posSel.linha}</span>
+                <span>Coluna {posSel.coluna}</span>
+              </div>
+            </div>
+            <div className="vd-position-summary">
+              <div className="vd-position-metric">
+                <strong>{posSel.espacos.filter((e) => e.sku).length}/6</strong>
+                <span>SKUs cadastrados</span>
+              </div>
+              <div className="vd-position-metric">
+                <strong>{Math.round((posSel.espacos.filter((e) => e.sku).length / 6) * 100)}%</strong>
+                <span>Capacidade utilizada</span>
+              </div>
+              <div className="vd-position-status">
+                <span className={posSel.espacos.some((e) => e.sku) ? "is-occupied" : "is-free"}>
+                  {posSel.espacos.some((e) => e.sku) ? "Ocupada" : "Livre"}
+                </span>
+              </div>
+            </div>
             <PainelPosicaoCaixa
               key={posSel.endereco}
               pos={posSel}
