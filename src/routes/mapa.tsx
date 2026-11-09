@@ -5,6 +5,7 @@ import { AppShell } from "@/components/AppShell";
 import { RackView } from "@/components/RackView";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { agruparRacks, ordemNavegacao, useApp } from "@/lib/store";
 import { listarLayouts } from "@/lib/layout-interno";
 import { capacidadePosicoes } from "@/lib/status-posicao";
@@ -249,11 +250,9 @@ function Mapa() {
               Próximo <ChevronRight className="size-4" />
             </Button>
           </div>
-          {(
-            <p className="mt-3 text-center text-[11px] text-muted-foreground">
-              Toque na posição, digite os 5 dígitos e o sistema salva e avança sozinho.
-            </p>
-          )}
+          <p className="mt-3 text-center text-[11px] text-muted-foreground">
+            Toque na posição, digite os 5 dígitos e o sistema salva e avança sozinho.
+          </p>
         </>
       ) : (
         <p className="text-sm text-muted-foreground">Nenhum rack disponível.</p>
