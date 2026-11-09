@@ -10,6 +10,7 @@ import {
   ChevronDown,
   ChevronUp,
   Trash2,
+  Undo2,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { OpcoesBipagem, Rack, ResultadoBipagem } from "@/lib/store";
@@ -67,6 +68,7 @@ export function RackView({
   const limparPosicao = useApp((s) => s.limparPosicao);
   const limparRack = useApp((s) => s.limparRack);
   const alteracoes = useApp((s) => s.alteracoes);
+  const desfazer = useApp((s) => s.desfazer);
   const produtos = useApp((s) => s.produtos);
   const materiais = useApp((s) => s.materiais);
   const posicoesAtuais = useApp((s) => s.posicoes);
@@ -141,7 +143,19 @@ export function RackView({
             {capacidade.cheias > 0 ? ` · ${capacidade.cheias} cheias` : ""}
           </p>
         </div>
-        {edicao && (
+        <div className="flex shrink-0 items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Desfazer última alteração"
+            title="Desfazer última alteração"
+            disabled={!alteracoes.length}
+            onClick={desfazer}
+            className="h-8 gap-1.5 px-2 text-muted-foreground"
+          >
+            <Undo2 className="size-4" />
+            <span className="font-mono text-xs tabular-nums">{alteracoes.length}</span>
+          </Button>
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="ghost" size="sm" className="text-destructive">
@@ -168,7 +182,7 @@ export function RackView({
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
-        )}
+        </div>
       </header>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-2 pb-3 text-[10px] font-semibold text-muted-foreground">
