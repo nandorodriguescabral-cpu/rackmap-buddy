@@ -150,7 +150,7 @@ function Pendente() {
   );
 }
 
-export function AppShell({ title, children }: { title: string; children: ReactNode }) {
+export function AppShell({ title, children, hideMobileTitle = false }: { title: string; children: ReactNode; hideMobileTitle?: boolean }) {
   const navigate = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const { carregando, usuario, perfil, iniciar, sair } = useAuth();
@@ -212,10 +212,12 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
         </header>
 
         <main className="page-enter mx-auto w-full max-w-[1440px] flex-1 px-3 pb-28 pt-4 sm:px-5 sm:pt-5 lg:px-7 lg:pb-8">
+          {!hideMobileTitle && (
           <div className="mb-4 lg:hidden">
             <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">VD AMS</p>
             <h1 className="mt-1 text-xl font-bold tracking-tight text-foreground">{title}</h1>
           </div>
+          )}
           {children}
         </main>
       </div>
