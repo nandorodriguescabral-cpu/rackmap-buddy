@@ -528,28 +528,10 @@ function Pesquisa() {
               return (
 <li
                     key={r.codigo}
-                    className="grid min-h-[116px] grid-cols-[76px_minmax(0,1fr)] overflow-hidden rounded-xl border border-border/80 bg-card shadow-[0_1px_3px_rgba(15,35,65,0.04)] transition-[border-color,box-shadow] duration-150 hover:border-primary/20 hover:shadow-sm sm:min-h-[128px] sm:grid-cols-[104px_minmax(0,1fr)] md:grid-cols-[120px_minmax(0,1fr)]"
+                    className="overflow-hidden rounded-2xl border border-border/75 bg-card p-3 shadow-[0_2px_8px_rgba(15,35,65,0.035)] transition-[border-color,box-shadow] duration-150 hover:border-primary/25 hover:shadow-[0_5px_16px_rgba(15,35,65,0.06)] sm:p-4"
                   >
-                    {/* LADO ESQUERDO — IMAGEM (coluna lateral, altura total do card) */}
-                    <div className="flex min-h-full items-center justify-center bg-muted/40 p-1.5 sm:p-2">
-                      {img?.urlImagem ? (
-                        <img
-                          src={img.urlThumb || img.urlImagem}
-                          alt={`Foto do produto ${r.codigo}`}
-                          loading="lazy"
-                          decoding="async"
-                          className="h-full w-full object-contain"
-                          onError={(e) => {
-                            e.currentTarget.style.display = "none";
-                          }}
-                        />
-                      ) : (
-                        <ImageOff className="size-8 text-muted-foreground/40" aria-hidden />
-                      )}
-                    </div>
-
                     {/* LADO DIREITO — TODAS AS INFORMAÇÕES */}
-                    <div className="flex min-w-0 flex-col justify-between p-2.5 sm:p-3">
+                    <div className="flex min-w-0 flex-col gap-3">
                       {/* Cabeçalho direito: SKU/desc + menu */}
                       <div className="flex min-w-0 items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
@@ -563,96 +545,48 @@ function Pesquisa() {
                                 )}
                               >
                                 {r.estoque > 0 ? "✓ Em estoque" : "× Sem estoque"}
+                              </span>                      {/* Identificação compacta do produto */}
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="grid size-[68px] shrink-0 place-items-center overflow-hidden rounded-xl border border-border/60 bg-muted/25 p-1.5 sm:size-[76px]">
+                          {img?.urlImagem ? (
+                            <img src={img.urlThumb || img.urlImagem} alt={`Foto do produto ${r.codigo}`} loading="lazy" decoding="async" className="h-full w-full object-contain" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+                          ) : <ImageOff className="size-7 text-muted-foreground/40" aria-hidden />}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <p className="font-mono text-xl font-extrabold leading-none tracking-wide text-foreground">{r.codigo}</p>
+                            {r.estoque != null && (
+                              <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide", r.estoque > 0 ? "bg-success/10 text-success" : "bg-muted text-muted-foreground")}>
+                                {r.estoque > 0 ? "✓ Em estoque" : "× Sem estoque"}
                               </span>
                             )}
                           </div>
-                          <p className="truncate text-xs leading-snug text-muted-foreground">
-                            {r.naBaseGeral
-                              ? r.descricao || "Produto sem descrição"
-                              : "SKU não encontrado na Base Geral"}
+                          <p className="mt-1.5 line-clamp-2 text-sm leading-snug text-muted-foreground">
+                            {r.naBaseGeral ? r.descricao || "Produto sem descrição" : "SKU não encontrado na Base Geral"}
                           </p>
                         </div>
-
                         {admin && (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <button
-                                aria-label="Ações do produto"
-                                className="shrink-0 rounded-lg p-1.5 text-muted-foreground hover:bg-muted"
-                              >
-                                <MoreVertical className="size-4" />
-                              </button>
+                              <button aria-label="Ações do produto" className="shrink-0 rounded-lg p-1.5 text-muted-foreground hover:bg-muted"><MoreVertical className="size-4" /></button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-56">
                               {enderecosDoSku[0] && (
-                                <DropdownMenuItem
-                                  onSelect={() =>
-                                    navigate({
-                                      to: "/mapa",
-                                      search: {
-                                        modo: "visualizacao",
-                                        pos: enderecosDoSku[0]!.id,
-                                      },
-                                    })
-                                  }
-                                >
-                                  Abrir no mapa
-                                </DropdownMenuItem>
+                                <DropdownMenuItem onSelect={() => navigate({ to: "/mapa", search: { modo: "visualizacao", pos: enderecosDoSku[0]!.id } })}>Abrir no mapa</DropdownMenuItem>
                               )}
-                              <DropdownMenuItem
-                                onSelect={() =>
-                                  navigate({ to: "/mapa", search: { modo: "edicao" } })
-                                }
-                              >
-                                Editar endereço / bipar
-                              </DropdownMenuItem>
+                              <DropdownMenuItem onSelect={() => navigate({ to: "/mapa", search: { modo: "edicao" } })}>Editar endereço / bipar</DropdownMenuItem>
                               <DropdownMenuSeparator />
-                              <DropdownMenuItem onSelect={() => void trocarImagem(r.codigo)}>
-                                {img?.urlImagem ? "Trocar/remover imagem" : "Definir imagem"}
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onSelect={(e: Event) => {
-                                  e.preventDefault();
-                                  document.getElementById(`galeria-${r.codigo}`)?.click();
-                                }}
-                              >
-                                Enviar da galeria
-                              </DropdownMenuItem>
-                              {img?.urlPagina && (
-                                <DropdownMenuItem asChild>
-                                  <a href={img.urlPagina} target="_blank" rel="noreferrer">
-                                    Ver fonte {img.fonte ? `(${img.fonte})` : ""}
-                                  </a>
-                                </DropdownMenuItem>
-                              )}
+                              <DropdownMenuItem onSelect={() => void trocarImagem(r.codigo)}>{img?.urlImagem ? "Trocar/remover imagem" : "Definir imagem"}</DropdownMenuItem>
+                              <DropdownMenuItem onSelect={(e: Event) => { e.preventDefault(); document.getElementById(`galeria-${r.codigo}`)?.click(); }}>Enviar da galeria</DropdownMenuItem>
+                              {img?.urlPagina && <DropdownMenuItem asChild><a href={img.urlPagina} target="_blank" rel="noreferrer">Ver fonte {img.fonte ? `(${img.fonte})` : ""}</a></DropdownMenuItem>}
                             </DropdownMenuContent>
                           </DropdownMenu>
                         )}
-                      </div>
-
-                      {admin && (
-                        <input
-                          id={`galeria-${r.codigo}`}
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) => {
-                            const f = e.target.files?.[0];
-                            e.target.value = "";
-                            if (f) void imagemDaGaleria(r.codigo, f);
-                          }}
-                        />
-                      )}
-
-                      {/* LOCALIZAÇÕES OFICIAIS E DINÂMICAS — fontes sempre separadas */}
-                      {enderecosDoSku.length ? (
-                        <div className="mt-2 min-w-0">
-                          <p className="mb-1 flex items-center gap-1 text-[9px] font-bold text-muted-foreground uppercase">
-                            <Building2 className="size-3" /> Endereço oficial
+                      </div>            <Building2 className="size-3" /> Endereço oficial
                           </p>
                           {enderecosDoSku.map((p) => (
                             <div key={p.id} className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px]">
+                              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
                                 <span className="font-bold text-foreground">
                                   {rotuloRua(p.estacao).toUpperCase()}
                                 </span>
@@ -667,7 +601,7 @@ function Pesquisa() {
                                   COLUNA {String(p.coluna).toUpperCase()}
                                 </span>
                               </div>
-                              <p className="mt-0.5 font-mono text-[11px] font-bold text-primary">
+                              <p className="mt-1 font-mono text-[11px] font-bold tracking-wide text-primary">
                                 {enderecoCurto(p)}
                               </p>
                             </div>
@@ -678,35 +612,21 @@ function Pesquisa() {
                       )}
 
                       {sugestaoFefo && (
-                        <div className="mt-2 min-w-0">
-                          <p className="mb-1 flex items-center gap-1 text-[9px] font-bold text-muted-foreground uppercase">
-                            <Building2 className="size-3" /> PORTA PALETE
-                          </p>
-                          <div className="rounded-xl border border-success/30 bg-success/5 p-3">
+                        <div className="mt-1 min-w-0 rounded-xl border border-success/25 bg-success/[0.045] p-3 sm:p-3.5">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="min-w-0">
-                              <p className="text-[9px] font-bold uppercase tracking-wider text-success">
-                                Sugestão de retirada · FEFO
-                              </p>
-                              <p className="mt-0.5 text-xs font-bold text-foreground">
+                              <p className="text-[9px] font-extrabold uppercase tracking-[0.13em] text-success">Sugestão de retirada · FEFO</p>
+                              <p className="mt-1 text-sm font-extrabold tracking-tight text-foreground">
                                 RACK {String(sugestaoFefo.rack).replace(/^RACK\\s*/i, "").padStart(1, "0")} - LINHA {sugestaoFefo.linha} - COLUNA {String(sugestaoFefo.coluna).toUpperCase()}
                               </p>
-                              <p className="text-[11px] text-muted-foreground">
-                                Validade mais próxima: {rotuloValidade(sugestaoFefo.validade)}
-                              </p>
+                              <p className="mt-0.5 text-xs text-muted-foreground">Validade mais próxima: {rotuloValidade(sugestaoFefo.validade)}</p>
                             </div>
                             <button
-                              onClick={() =>
-                                navigate({
-                                  to: "/caixas-fechadas",
-                                  search: { endereco: sugestaoFefo.endereco, sku: r.codigo, edicao: true },
-                                })
-                              }
-                              className="shrink-0 rounded-lg bg-success/10 px-3 py-2 text-[10px] font-bold text-success hover:bg-success/15"
+                              onClick={() => navigate({ to: "/caixas-fechadas", search: { endereco: sugestaoFefo.endereco, sku: r.codigo, edicao: true } })}
+                              className="mt-2 inline-flex min-h-9 items-center justify-center rounded-lg bg-success/10 px-3.5 py-2 text-xs font-bold text-success transition-colors hover:bg-success/15"
                             >
                               Abrir posição
                             </button>
-                          </div>
                           </div>
                         </div>
                       )}
@@ -724,7 +644,7 @@ function Pesquisa() {
                       )}
 
                       {/* AÇÕES + STATUS + CAIXA FECHADA + SGI + LAYOUT INTERNO */}
-                      <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+                      <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-2 border-t border-border/60 pt-2.5">
                         {enderecosDoSku[0] ? (
                           <button
                             onClick={() =>
@@ -736,7 +656,7 @@ function Pesquisa() {
                                 },
                               })
                             }
-                            className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-primary hover:bg-primary/5"
+                            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-bold text-primary transition-colors hover:bg-primary/5"
                           >
                             <MapaIcone className="size-3.5" /> Abrir no mapa
                           </button>
@@ -824,8 +744,8 @@ function Pesquisa() {
 
                         <span
                           className={cn(
-                            "ml-auto text-[10px] font-bold uppercase",
-                            enderecosDoSku.length || enderecosDinamicos.length ? "text-success" : "text-destructive",
+                            "ml-auto rounded-full px-2 py-1 text-[9px] font-extrabold uppercase tracking-wide",
+                            enderecosDoSku.length || enderecosDinamicos.length ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive",
                           )}
                         >
                           {enderecosDoSku.length || enderecosDinamicos.length ? "✓ Endereçado" : "Sem endereço"}
