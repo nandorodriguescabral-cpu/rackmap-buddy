@@ -2289,3 +2289,93 @@ button:not(:disabled):active,
     min-height: 48px;
   }
 }
+
+
+/* Correção de responsividade dos modais de posição: impedir qualquer overflow lateral. */
+.rack-position-dialog,
+[data-radix-dialog-content]:has(.vd-position-header) {
+  box-sizing: border-box !important;
+  width: min( min(100vw - 24px, 680px), 680px) !important;
+  min-width: 0 !important;
+  max-width: calc(100vw - 24px) !important;
+  overflow-x: hidden !important;
+}
+.rack-position-dialog *,
+[data-radix-dialog-content]:has(.vd-position-header) * {
+  box-sizing: border-box;
+}
+.rack-position-dialog > *,
+[data-radix-dialog-content]:has(.vd-position-header) > *,
+.vd-position-header,
+.vd-position-summary,
+.rack-editor-content,
+.rack-editor-content > *,
+.rack-position-dialog ul,
+[data-radix-dialog-content]:has(.vd-position-header) ul {
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+.vd-position-summary {
+  width: 100% !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+.vd-position-metric,
+.vd-position-status {
+  min-width: 0 !important;
+  overflow-wrap: anywhere;
+}
+.rack-position-dialog li,
+[data-radix-dialog-content]:has(.vd-position-header) li {
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+.rack-position-dialog li > div,
+[data-radix-dialog-content]:has(.vd-position-header) li > div {
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+.rack-position-dialog li p,
+[data-radix-dialog-content]:has(.vd-position-header) li p {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow-wrap: anywhere !important;
+  white-space: normal !important;
+}
+.rack-position-dialog li p.truncate,
+[data-radix-dialog-content]:has(.vd-position-header) li p.truncate {
+  display: block !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: normal !important;
+}
+.rack-position-dialog ul,
+[data-radix-dialog-content]:has(.vd-position-header) ul {
+  width: 100% !important;
+  overflow-x: hidden !important;
+}
+@media (max-width: 640px) {
+  .rack-position-dialog,
+  [data-radix-dialog-content]:has(.vd-position-header) {
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px) !important;
+    padding: 16px !important;
+  }
+  .vd-position-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+  }
+  .vd-position-status {
+    grid-column: 1 / -1 !important;
+    min-height: 42px !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    padding: 7px 10px !important;
+  }
+  .rack-position-dialog ul,
+  [data-radix-dialog-content]:has(.vd-position-header) ul {
+    max-height: 48dvh !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+  }
+}
