@@ -106,11 +106,11 @@ function Mapa() {
   return (
     <AppShell title="Mapa">
       <section className="map-control-panel relative z-10 -mx-3 mb-4 overflow-hidden rounded-b-[22px] border border-t-0 border-border/70 bg-card shadow-[0_8px_28px_rgba(15,35,65,0.055)] sm:-mx-5 lg:-mx-7">
-        <div className="map-control-hero relative overflow-hidden border-b border-border/60 px-4 py-4 sm:px-5 lg:px-7">
+        <div className="map-control-hero relative overflow-hidden border-b border-border/60 px-4 py-3 sm:px-5 sm:py-3.5 lg:px-7 lg:py-4">
           <div className="pointer-events-none absolute -right-5 -top-9 opacity-[0.075]" aria-hidden="true">
             <Warehouse className="size-36 text-primary sm:size-40" strokeWidth={1.1} />
           </div>
-          <div className="relative flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative flex flex-col items-stretch gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-center gap-3">
               <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-primary/10 bg-primary/10 text-primary shadow-sm sm:size-12">
                 <MapPinned className="size-5 sm:size-[22px]" strokeWidth={1.9} />
@@ -121,7 +121,7 @@ function Mapa() {
                 <p className="mt-0.5 text-[10px] text-muted-foreground sm:text-xs">Navegue por área, rua e rack</p>
               </div>
             </div>
-            <div className="relative flex w-full shrink-0 items-center rounded-xl border border-border/80 bg-background/85 p-1 shadow-sm sm:w-auto">
+            <div className="relative flex w-full shrink-0 items-center rounded-xl border border-border/80 bg-background/85 p-1 shadow-sm lg:w-auto">
               <button
                 type="button"
                 aria-pressed={!edicao}
@@ -130,7 +130,7 @@ function Mapa() {
                   setSelecionada(null);
                 }}
                 className={cn(
-                  "flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 text-[11px] font-bold transition-all sm:flex-none sm:px-3 sm:text-xs",
+                  "flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 text-[11px] font-bold transition-all lg:flex-none sm:px-3 sm:text-xs",
                   !edicao ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
@@ -141,7 +141,7 @@ function Mapa() {
                 aria-pressed={edicao}
                 onClick={() => setEdicao(true)}
                 className={cn(
-                  "flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-bold transition-all sm:px-3 sm:text-xs",
+                  "flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 text-[11px] font-bold transition-all lg:flex-none sm:px-3 sm:text-xs",
                   edicao ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
