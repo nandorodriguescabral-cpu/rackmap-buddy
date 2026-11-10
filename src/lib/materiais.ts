@@ -165,6 +165,9 @@ export async function confirmarImportacao(
     onProgresso?.(feitos, previa.validos.length);
   }
 
+  const novosComEstoque =
+    previa.novos.filter((m) => (m.estoque ?? 0) > 0).length +
+    previa.alterados.filter(({ antes, depois }) => (antes.estoque ?? 0) <= 0 && (depois.estoque ?? 0) > 0).length;
   const importacaoId = crypto.randomUUID();
   const { usuario, perfil } = useAuth.getState();
   const { error: erroHistorico } = await supabase.from("importacoes").insert({
@@ -176,7 +179,7 @@ export async function confirmarImportacao(
     total_registros: previa.total,
     validos: previa.validos.length,
     alteracoes: previa.alterados.length,
-    novos: previa.novos.length,
+    novos: novosComEstoque,
     removidos: previa.removidos.length,
     erros: previa.erros.length,
     status: "confirmada",
@@ -188,7 +191,7 @@ export async function confirmarImportacao(
     nomeArquivo: previa.nomeArquivo,
     resumo: {
       registros: previa.validos.length,
-      novos: previa.novos.length,
+      novos: novosComEstoque,
       alterados: previa.alterados.length,
       erros: previa.erros.length,
     },
