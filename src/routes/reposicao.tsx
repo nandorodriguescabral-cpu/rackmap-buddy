@@ -25,7 +25,7 @@ import {
 export const Route = createFileRoute("/reposicao")({
   head: () => ({
     meta: [
-      { title: "Reposição — VD ROCCO" },
+      { title: "Reposição — VD AMS" },
       { name: "description", content: "Separação de caixas para reposição e confirmação da retirada física." },
     ],
   }),
@@ -94,7 +94,7 @@ function FrenteLoja() {
     const documento = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VD AMS — Folha de Reposição</title>
 <style>
 *{box-sizing:border-box}body{margin:0;padding:32px;color:#172033;background:#fff;font:14px Arial,sans-serif}main{max-width:900px;margin:auto}.topo{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-bottom:18px;border-bottom:3px solid #1e4f91}.marca{display:flex;align-items:center;gap:12px}.icone{display:grid;place-items:center;width:46px;height:46px;border-radius:11px;background:#1e4f91;color:white;font-size:24px;font-weight:bold}.marca strong{display:block;font-size:19px}.marca small{display:block;margin-top:3px;color:#64748b;font-size:10px;letter-spacing:3px}h1{margin:0;text-align:right;font-size:28px}.sub{margin:4px 0 0;text-align:right;color:#64748b}.meta{display:flex;flex-wrap:wrap;gap:18px;margin:20px 0;padding:12px;background:#f1f5f9;border:1px solid #dbe3ed;border-radius:7px}table{width:100%;border-collapse:collapse}th{padding:11px 9px;background:#1e4f91;color:#fff;text-align:left;font-size:11px;text-transform:uppercase}td{padding:12px 9px;border-bottom:1px solid #dbe3ed}.sku{font-family:monospace;font-weight:bold;font-size:15px}.check{display:inline-block;width:16px;height:16px;border:1.5px solid #64748b;border-radius:3px}footer{margin-top:28px;padding-top:10px;border-top:1px solid #dbe3ed;text-align:center;color:#64748b;font-size:11px}.acoes{display:flex;justify-content:flex-end;margin-bottom:18px}.acoes button{padding:10px 16px;border:0;border-radius:7px;background:#1e4f91;color:white;font-weight:bold}@media print{body{padding:0}.acoes{display:none}tr{break-inside:avoid}@page{size:A4 portrait;margin:14mm}}@media(max-width:600px){body{padding:16px}.icone{width:38px;height:38px}.marca strong{font-size:15px}h1{font-size:21px}th,td{padding:8px 5px;font-size:11px}}
-</style></head><body><main><div class="acoes"><button onclick="window.print()">Imprimir / Salvar em PDF</button></div><header class="topo"><div class="marca"><span class="icone">▦</span><div><strong>VD AMS</strong><small>LITORAL</small></div></div><div><h1>Reposição</h1><p class="sub">Folha de separação — Frente de Loja</p></div></header><div class="meta"><span><b>Data:</b> ${escapar(data.toLocaleDateString("pt-BR"))}</span><span><b>Colaborador:</b> ________________________</span><span><b>Produtos:</b> ${itens.length}</span></div><table><thead><tr><th>SKU</th><th>Produto</th><th>Endereço de origem</th>${temQuantidade ? "<th>Quantidade</th>" : ""}<th>Conferido</th></tr></thead><tbody>${linhas}</tbody></table><footer>VD AMS · Documento de apoio para separação da reposição da frente de loja</footer></main></body></html>`;
+</style></head><body><main><div class="acoes"><button onclick="window.print()">Imprimir / Salvar em PDF</button></div><header class="topo"><div class="marca"><span class="icone">▦</span><div><strong>VD AMS</strong></div></div><div><h1>Reposição</h1><p class="sub">Folha de separação — Frente de Loja</p></div></header><div class="meta"><span><b>Data:</b> ${escapar(data.toLocaleDateString("pt-BR"))}</span><span><b>Colaborador:</b> ________________________</span><span><b>Produtos:</b> ${itens.length}</span></div><table><thead><tr><th>SKU</th><th>Produto</th><th>Endereço de origem</th>${temQuantidade ? "<th>Quantidade</th>" : ""}<th>Conferido</th></tr></thead><tbody>${linhas}</tbody></table><footer>VD AMS · Documento de apoio para separação da reposição da frente de loja</footer></main></body></html>`;
     const arquivo = new Blob([documento], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(arquivo);
     const link = document.createElement("a");
@@ -119,8 +119,7 @@ function FrenteLoja() {
         </div>
         <form className="mt-4 flex gap-2" onSubmit={(ev) => { ev.preventDefault(); bipar(inputRef.current?.value ?? codigo); }}>
           <div className="relative min-w-0 flex-1">
-            <Barcode className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input ref={inputRef} autoFocus value={codigo} onPointerDown={liberarAudio} onFocus={liberarAudio} onChange={(ev) => setCodigo(ev.target.value)} onKeyDown={(ev) => { if (ev.key === "Enter") { ev.preventDefault(); bipar(ev.currentTarget.value); } }} placeholder="Bipe ou digite o código do produto" inputMode="numeric" autoComplete="off" className="h-10 rounded-lg border-border/70 bg-background pl-9 font-mono text-sm shadow-none focus-visible:ring-primary/20" aria-label="Código do produto para frente de loja" />
+            <Input ref={inputRef} autoFocus value={codigo} onPointerDown={liberarAudio} onFocus={liberarAudio} onChange={(ev) => setCodigo(ev.target.value)} onKeyDown={(ev) => { if (ev.key === "Enter") { ev.preventDefault(); bipar(ev.currentTarget.value); } }} placeholder="Bipe ou digite o código do produto" inputMode="numeric" autoComplete="off" className="h-10 rounded-lg border-border/70 bg-background px-3 text-sm tracking-normal shadow-none focus-visible:ring-primary/20" aria-label="Código do produto para frente de loja" />
           </div>
           <Button type="submit" className="h-10 shrink-0 rounded-lg px-3"><ScanLine className="size-4 sm:mr-1" /><span className="hidden sm:inline">Consultar</span></Button>
         </form>
@@ -249,15 +248,15 @@ function Reposicao() {
       posicoes.map((posicao, index) => `<tr><td class="sku">${index === 0 ? escapar(sku) : ""}</td><td>${escapar(posicao.endereco)} · espaço ${escapar(posicao.slot)}</td><td>${escapar(posicao.validade ? rotuloValidade(posicao.validade) : "—")}</td><td><span class="check"></span></td></tr>`).join(""),
     ).join("");
     const data = new Date();
-    const documento = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VD ROCCO LITORAL — Folha de Reposição</title>
+    const documento = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VD AMS — Folha de Reposição</title>
 <style>
 *{box-sizing:border-box}body{margin:0;padding:32px;color:#172033;background:#fff;font:14px Arial,sans-serif}main{max-width:900px;margin:auto}.topo{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-bottom:18px;border-bottom:3px solid #1e4f91}.marca{display:flex;align-items:center;gap:12px}.icone{display:grid;place-items:center;width:46px;height:46px;border-radius:11px;background:#1e4f91;color:white;font-size:24px;font-weight:bold}.marca strong{display:block;font-size:19px}.marca small{display:block;margin-top:3px;color:#64748b;font-size:10px;letter-spacing:3px}h1{margin:0;text-align:right;font-size:28px}.sub{margin:4px 0 0;text-align:right;color:#64748b}.meta{display:flex;flex-wrap:wrap;gap:18px;margin:20px 0;padding:12px;background:#f1f5f9;border:1px solid #dbe3ed;border-radius:7px}table{width:100%;border-collapse:collapse}th{padding:11px 9px;background:#1e4f91;color:#fff;text-align:left;font-size:11px;text-transform:uppercase}td{padding:12px 9px;border-bottom:1px solid #dbe3ed}.sku{font-family:monospace;font-weight:bold;font-size:15px}.check{display:inline-block;width:16px;height:16px;border:1.5px solid #64748b;border-radius:3px}footer{margin-top:28px;padding-top:10px;border-top:1px solid #dbe3ed;text-align:center;color:#64748b;font-size:11px}.acoes{display:flex;justify-content:flex-end;margin-bottom:18px}.acoes button{padding:10px 16px;border:0;border-radius:7px;background:#1e4f91;color:white;font-weight:bold}@media print{body{padding:0}.acoes{display:none}tr{break-inside:avoid}@page{size:A4 portrait;margin:14mm}}@media(max-width:600px){body{padding:16px}.icone{width:38px;height:38px}.marca strong{font-size:15px}h1{font-size:21px}th,td{padding:8px 5px;font-size:11px}}
-</style></head><body><main><div class="acoes"><button onclick="window.print()">Imprimir / Salvar em PDF</button></div><header class="topo"><div class="marca"><span class="icone">▦</span><div><strong>VD ROCCO</strong><small>LITORAL</small></div></div><div><h1>Reposição</h1><p class="sub">Folha de separação de caixas</p></div></header><div class="meta"><span><b>Data:</b> ${escapar(data.toLocaleDateString("pt-BR"))}</span><span><b>Colaborador:</b> ${escapar(colaborador || "________________________")}</span><span><b>Posições:</b> ${itensSelecionados.length}</span></div><table><thead><tr><th>SKU</th><th>Posição no Porta-Palete</th><th>Validade</th><th>Conferido</th></tr></thead><tbody>${linhas}</tbody></table><footer>VD ROCCO LITORAL · Documento de apoio para separação de reposição</footer></main></body></html>`;
+</style></head><body><main><div class="acoes"><button onclick="window.print()">Imprimir / Salvar em PDF</button></div><header class="topo"><div class="marca"><span class="icone">▦</span><div><strong>VD AMS</strong></div></div><div><h1>Reposição</h1><p class="sub">Folha de separação de caixas</p></div></header><div class="meta"><span><b>Data:</b> ${escapar(data.toLocaleDateString("pt-BR"))}</span><span><b>Colaborador:</b> ${escapar(colaborador || "________________________")}</span><span><b>Posições:</b> ${itensSelecionados.length}</span></div><table><thead><tr><th>SKU</th><th>Posição no Porta-Palete</th><th>Validade</th><th>Conferido</th></tr></thead><tbody>${linhas}</tbody></table><footer>VD AMS · Documento de apoio para separação de reposição</footer></main></body></html>`;
     const arquivo = new Blob([documento], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(arquivo);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `VD-Rocco-Reposicao-${data.toISOString().slice(0, 10)}.html`;
+    link.download = `VD-AMS-Reposicao-${data.toISOString().slice(0, 10)}.html`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -361,7 +360,6 @@ function Reposicao() {
           <div className="mt-3 grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_220px]">
             <form className="flex min-w-0 gap-2" onSubmit={(ev) => { ev.preventDefault(); bipar(inputRef.current?.value ?? codigo); }}>
               <div className="relative min-w-0 flex-1">
-                <Barcode className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   ref={inputRef}
                   autoFocus
@@ -385,7 +383,7 @@ function Reposicao() {
                   placeholder="Bipe ou digite o código"
                   inputMode="numeric"
                   autoComplete="off"
-                  className="h-11 pl-9 font-mono"
+                  className="h-11 px-3 text-sm tracking-normal"
                   aria-label="Código do produto"
                 />
               </div>
@@ -489,7 +487,7 @@ function Reposicao() {
           <header className="replenicao-print-header">
             <div className="replenicao-print-brand">
               <span className="replenicao-print-mark"><Boxes size={24} strokeWidth={2.4} /></span>
-              <div><strong>VD ROCCO</strong><small>LITORAL</small></div>
+              <div><strong>VD AMS</strong></div>
             </div>
             <div className="replenicao-print-title">
               <h1>Reposição</h1>
@@ -514,7 +512,7 @@ function Reposicao() {
               )))}
             </tbody>
           </table>
-          <footer className="replenicao-print-footer">VD ROCCO LITORAL · Documento de apoio para separação de reposição</footer>
+          <footer className="replenicao-print-footer">VD AMS · Documento de apoio para separação de reposição</footer>
         </section>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 px-1 py-2">
