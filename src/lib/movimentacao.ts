@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./auth";
 import type { Material, PreviaImportacao } from "./materiais";
 import type { Position } from "./types";
+import type { Material } from "./materiais";
 import { skusDaPosicao } from "./sku";
 
 export type Movimentacao = {
@@ -46,7 +47,7 @@ type Linha = {
   sku: string;
   descricao: string;
   tipo: "entrada" | "reducao";
-  anterior: number;
+  anterior: number | null;
   atual: number;
   quantidade: number;
 };
@@ -194,7 +195,7 @@ export async function listarHistoricoBaseGeral(): Promise<HistoricoBaseGeral[]> 
 }
 
 export type ItemFolhaEnderecamento = {
-  tipo: "NOVO SKU" | "AUMENTO NO PDV";
+  tipo: "NOVO SKU" | "AUMENTO NO PDV" | "SEM ENDEREÇO";
   sku: string;
   descricao: string;
   anterior: number;
@@ -203,14 +204,19 @@ export type ItemFolhaEnderecamento = {
   enderecoPdv: string;
 };
 
-/** Novos SKUs (zero → positivo) e aumentos de estoque de SKUs já no PDV. */
+/** Novos SKUs, aumentos no PDV e todos os produtos com estoque sem endereço físico. */
 export function itensFolhaEnderecamento(
   movimentacoes: Movimentacao[],
   posicoes: Position[],
+  materiais: Material[],
+  enderecadosExtras: Iterable<string> = [],
 ): ItemFolhaEnderecamento[] {
   const enderecosPdv = new Map<string, string[]>();
+  const skusEnderecados = new Set(posicoes.flatMap((p) => skusDaPosicao(p.codigo)));
+  for (const sku of enderecadosExtras) if (sku) skusEnderecados.add(sku);
+
   for (const p of posicoes) {
-    const rua = p.estacao.trim().replace(/^rua\s*/i, "").toUpperCase();
+    const rua = p.estacao.trim().replace(/^rua\\s*/i, "").toUpperCase();
     if (rua !== "PDV") continue;
     const endereco = `Rack ${p.rack} · Linha ${p.linha} · Coluna ${p.coluna}`;
     for (const sku of skusDaPosicao(p.codigo)) {
@@ -248,9 +254,30 @@ export function itensFolhaEnderecamento(
       });
     }
   }
+
+  // Pendência atual: todo SKU da Base Geral com saldo positivo sem endereço
+  // oficial, subposição ou caixa fechada. Não depende de ter movimentação.
+  for (const material of materiais) {
+    const atual = material.estoque ?? 0;
+    if (atual <= 0 || skusEnderecados.has(material.sku) || itens.has(material.sku)) continue;
+    itens.set(material.sku, {
+      tipo: "SEM ENDEREÇO",
+      sku: material.sku,
+      descricao: material.descricao,
+      anterior: null,
+      atual,
+      quantidade: atual,
+      enderecoPdv: "",
+    });
+  }
+
+  const ordem: Record<ItemFolhaEnderecamento["tipo"], number> = {
+    "NOVO SKU": 0,
+    "AUMENTO NO PDV": 1,
+    "SEM ENDEREÇO": 2,
+  };
   return [...itens.values()].sort((a, b) =>
-    (a.tipo === "NOVO SKU" ? 0 : 1) - (b.tipo === "NOVO SKU" ? 0 : 1) ||
-    a.sku.localeCompare(b.sku),
+    ordem[a.tipo] - ordem[b.tipo] || a.sku.localeCompare(b.sku),
   );
 }
 
@@ -269,7 +296,7 @@ export function planilhaEnderecamento(
       i.tipo,
       i.sku,
       i.descricao,
-      i.anterior,
+      i.anterior ?? "—",
       i.atual,
       i.quantidade,
       i.enderecoPdv || "—",
