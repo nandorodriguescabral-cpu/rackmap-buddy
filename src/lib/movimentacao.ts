@@ -78,7 +78,7 @@ export function compararBases(previa: PreviaImportacao): Linha[] {
  * Guarda um retrato da base importada e grava as movimentações do lote.
  * Nunca apaga histórico: cada importação vira um lote novo.
  */
-export async function registrarMovimentacoes(previa: PreviaImportacao): Promise<number> {
+export async function registrarMovimentacoes(previa: PreviaImportacao, loteImportacaoId?: string): Promise<number> {
   const linhas = compararBases(previa);
   const usuario_nome = nomeUsuario();
   const criado_por = uid();
@@ -96,7 +96,7 @@ export async function registrarMovimentacoes(previa: PreviaImportacao): Promise<
 
   if (!linhas.length) return 0;
 
-  const lote_id = crypto.randomUUID();
+  const lote_id = loteImportacaoId || crypto.randomUUID();
   const data_movimentacao = hoje();
   for (const lote of pedacos(linhas, 500)) {
     const { error } = await supabase.from("movimentacoes").insert(
