@@ -20,16 +20,16 @@ import {
 export const Route = createFileRoute("/movimentacao")({
   head: () => ({
     meta: [
-      { title: "Movimentação — VD ROCCO" },
+      { title: "Movimentação — VD AMS" },
       {
         name: "description",
         content:
-          "Entradas e reduções de estoque detectadas a cada importação da Base Geral, com filtros e planilha de produtos sem endereço.",
+          "Entradas e reduções da Base Geral, histórico de importações e folha operacional de endereçamento.",
       },
-      { property: "og:title", content: "Movimentação — VD ROCCO" },
+      { property: "og:title", content: "Movimentação — VD AMS" },
       {
         property: "og:description",
-        content: "Compare bases, acompanhe entradas e gere a planilha de não endereçados.",
+        content: "Acompanhe entradas, reduções e SKUs que precisam de endereçamento.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
