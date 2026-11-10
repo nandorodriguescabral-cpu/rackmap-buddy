@@ -1,7 +1,7 @@
 import { skusDaPosicao } from "@/lib/sku";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { Boxes, Building2, ChevronDown, SlidersHorizontal, Grid3X3, ImageOff, Loader2, Map as MapaIcone, MapPin, MoreVertical, Ruler, Search } from "lucide-react";
+import { Boxes, Building2, ChevronDown, ChevronRight, SlidersHorizontal, Grid3X3, ImageOff, Loader2, Map as MapaIcone, MapPin, MoreVertical, Ruler, Search } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
