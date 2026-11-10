@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CalendarClock,
+  Camera,
+  ScanLine,
   ChevronLeft,
   ChevronRight,
   Loader2,
@@ -54,6 +56,36 @@ import {
   type StatusFisicoCaixa,
 } from "@/lib/caixas-espacos";
 
+
+type WorkerOCR = {
+  recognize: (imagem: HTMLCanvasElement) => Promise<{ data: { text: string } }>;
+  terminate: () => Promise<void>;
+};
+type TesseractGlobal = { createWorker: (idioma: string) => Promise<WorkerOCR> };
+let promessaTesseract: Promise<TesseractGlobal> | null = null;
+
+function carregarTesseractOCR(): Promise<TesseractGlobal> {
+  const obter = () => (window as Window & { Tesseract?: TesseractGlobal }).Tesseract;
+  if (obter()) return Promise.resolve(obter()!);
+  if (!promessaTesseract) {
+    promessaTesseract = new Promise<TesseractGlobal>((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+      script.async = true;
+      script.onload = () => {
+        const api = obter();
+        if (api) resolve(api);
+        else reject(new Error("Não foi possível inicializar o leitor de texto."));
+      };
+      script.onerror = () => {
+        promessaTesseract = null;
+        reject(new Error("Falha ao carregar o reconhecimento de texto. Verifique sua conexão."));
+      };
+      document.head.appendChild(script);
+    });
+  }
+  return promessaTesseract;
+}
 
 type Busca = { endereco?: string; edicao?: boolean; sku?: string };
 
@@ -1082,6 +1114,13 @@ function EditorSku({
   const [etapaValidade, setEtapaValidade] = useState(false);
   const [validandoSku, setValidandoSku] = useState(false);
   const [anoSeletor, setAnoSeletor] = useState(new Date().getFullYear());
+  const [cameraAberta, setCameraAberta] = useState(false);
+  const [processandoOCR, setProcessandoOCR] = useState(false);
+  const [erroCamera, setErroCamera] = useState("");
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const streamCamera = useRef<MediaStream | null>(null);
+  const workerOCR = useRef<WorkerOCR | null>(null);
   const validadeRef = useRef<HTMLInputElement>(null);
   const skuRef = useRef<HTMLInputElement>(null);
   const timerBipagem = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1090,8 +1129,34 @@ function EditorSku({
     setValidade(rotuloValidade(espaco.validade));
     setEtapaValidade(false);
   }, [espaco.sku, espaco.validade]);
+  useEffect(() => {
+    if (!cameraAberta) return;
+    let ativo = true;
+    setErroCamera("");
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setErroCamera("Este navegador não disponibiliza acesso à câmera. Use HTTPS ou digite a validade.");
+      return;
+    }
+    void navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false })
+      .then((stream) => {
+        if (!ativo) { stream.getTracks().forEach((track) => track.stop()); return; }
+        streamCamera.current = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          void videoRef.current.play().catch(() => setErroCamera("Toque na imagem para iniciar a câmera."));
+        }
+      })
+      .catch(() => setErroCamera("Não foi possível acessar a câmera. Verifique a permissão do navegador."));
+    return () => {
+      ativo = false;
+      streamCamera.current?.getTracks().forEach((track) => track.stop());
+      streamCamera.current = null;
+    };
+  }, [cameraAberta]);
+
   useEffect(() => () => {
     if (timerBipagem.current) clearTimeout(timerBipagem.current);
+    if (workerOCR.current) void workerOCR.current.terminate();
   }, []);
 
   const valor = sku.trim();
@@ -1138,6 +1203,57 @@ function EditorSku({
     if (!produto)
       throw new Error(`SKU ${sku} não existe na Base Geral. Cadastro bloqueado.`);
     return sku;
+  };
+
+  const fecharCamera = () => setCameraAberta(false);
+
+  const reconhecerValidade = async () => {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    if (!video || !canvas || !video.videoWidth) {
+      setErroCamera("A câmera ainda está iniciando. Aguarde um instante e tente novamente.");
+      return;
+    }
+    setProcessandoOCR(true);
+    setErroCamera("");
+    try {
+      const largura = Math.min(video.videoWidth, 1800);
+      const escala = largura / video.videoWidth;
+      canvas.width = largura;
+      canvas.height = Math.round(video.videoHeight * escala);
+      const contexto = canvas.getContext("2d");
+      if (!contexto) throw new Error("Não foi possível processar a foto.");
+      contexto.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      if (!workerOCR.current) {
+        const api = await carregarTesseractOCR();
+        workerOCR.current = await api.createWorker("por");
+      }
+      const resultado = await workerOCR.current.recognize(canvas);
+      const texto = resultado.data.text
+        .replace(/[Oo]/g, "0")
+        .replace(/[Il|]/g, "1");
+      const correspondencias = [...texto.matchAll(/(?:^|\\D)(0[1-9]|1[0-2])\\s*[./-]\\s*(20\\d{2}|\\d{2})(?!\\d)/g)];
+      const datas = correspondencias.map((item) => {
+        const mes = item[1];
+        const anoBruto = item[2];
+        const ano = anoBruto.length === 2 ? `20${anoBruto}` : anoBruto;
+        return `${mes}/${ano}`;
+      }).filter((data) => {
+        const ano = Number(data.slice(3));
+        return ano >= new Date().getFullYear() - 1 && ano <= new Date().getFullYear() + 15;
+      });
+      const detectada = datas[0];
+      if (!detectada) throw new Error("Não encontrei uma validade no formato MM/AAAA. Tente aproximar a câmera e melhorar a iluminação.");
+      setValidade(detectada);
+      setAnoSeletor(Number(detectada.slice(3)));
+      fecharCamera();
+      toast.success(`Validade reconhecida: ${detectada}. Confira antes de confirmar.`);
+    } catch (erro) {
+      setErroCamera(erro instanceof Error ? erro.message : "Não foi possível reconhecer a validade.");
+    } finally {
+      setProcessandoOCR(false);
+    }
   };
 
   const salvarNovo = async () => {
@@ -1254,9 +1370,10 @@ function EditorSku({
             <p className="mt-1 text-xs text-muted-foreground">
               SKU {valor} • informe o mês e o ano para continuar a bipagem
             </p>
-            <Input
-              ref={validadeRef}
-              value={validade}
+            <div className="mt-4 flex items-center gap-2">
+              <Input
+                ref={validadeRef}
+                value={validade}
               inputMode="numeric"
               onChange={(evento) => {
                 const formatada = formatarValidade(evento.target.value);
@@ -1272,8 +1389,13 @@ function EditorSku({
               }}
               className="mt-4 h-12 text-center font-mono text-lg font-semibold"
               placeholder="MM/AAAA"
-              aria-label="Validade MM/AAAA"
-            />
+                aria-label="Validade MM/AAAA"
+              />
+              <Button type="button" variant="outline" className="h-12 shrink-0 px-3" onClick={() => setCameraAberta(true)} disabled={validandoSku || processandoOCR}>
+                <Camera className="mr-1.5 size-4" />
+                <span className="text-xs">Ler pela câmera</span>
+              </Button>
+            </div>
             <div className="mt-4">
               <label className="block text-[11px] font-semibold uppercase text-muted-foreground">
                 Ou selecione pelos números
@@ -1311,6 +1433,29 @@ function EditorSku({
             <Button className="mt-4 h-11 w-full" onClick={() => void salvarNovo()} disabled={validandoSku}>
               {validandoSku ? "Validando SKU..." : "Confirmar validade"}
             </Button>
+            {cameraAberta && (
+              <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-3">
+                <section className="w-full max-w-lg rounded-2xl bg-card p-3 shadow-2xl">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <div>
+                      <h4 className="text-sm font-semibold">Fotografar validade</h4>
+                      <p className="text-[11px] text-muted-foreground">Enquadre somente o mês e o ano, se possível.</p>
+                    </div>
+                    <Button type="button" size="icon" variant="ghost" aria-label="Fechar câmera" onClick={fecharCamera} disabled={processandoOCR}><X className="size-4" /></Button>
+                  </div>
+                  <video ref={videoRef} autoPlay playsInline muted className="aspect-[4/3] w-full rounded-xl bg-black object-cover" />
+                  <canvas ref={canvasRef} className="hidden" />
+                  {erroCamera && <p role="alert" className="mt-2 rounded-lg bg-destructive/10 p-2 text-xs text-destructive">{erroCamera}</p>}
+                  <div className="mt-3 flex gap-2">
+                    <Button type="button" variant="outline" className="flex-1" onClick={fecharCamera} disabled={processandoOCR}>Cancelar</Button>
+                    <Button type="button" className="flex-1" onClick={() => void reconhecerValidade()} disabled={processandoOCR || Boolean(erroCamera)}>
+                      {processandoOCR ? <><Loader2 className="mr-2 size-4 animate-spin" />Lendo...</> : <><ScanLine className="mr-2 size-4" />Fotografar e ler</>}
+                    </Button>
+                  </div>
+                  <p className="mt-2 text-center text-[10px] text-muted-foreground">O reconhecimento é processado no navegador. Confira o resultado antes de salvar.</p>
+                </section>
+              </div>
+            )}
           </section>
         </div>
       )}
