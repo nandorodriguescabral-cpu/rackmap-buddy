@@ -358,7 +358,7 @@ function Reposicao() {
             </div>
             <span className="hidden rounded-full border border-success/25 bg-success/5 px-2.5 py-1 text-[10px] font-semibold text-success sm:inline-flex">Retirada somente ao finalizar</span>
           </div>
-          <div className="mt-3 grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_220px]
+          <div className="mt-3 grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_220px]">
             <form className="flex min-w-0 gap-2" onSubmit={(ev) => { ev.preventDefault(); bipar(inputRef.current?.value ?? codigo); }}>
               <div className="relative min-w-0 flex-1">
                 <Barcode className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
