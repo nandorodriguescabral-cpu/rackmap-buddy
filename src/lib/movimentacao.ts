@@ -8,7 +8,7 @@
 import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./auth";
-import type { Material, PreviaImportacao } from "./materiais";
+import { estoqueFisicoBase, type Material, type PreviaImportacao } from "./materiais";
 import type { Position } from "./types";
 import { skusDaPosicao } from "./sku";
 
@@ -203,19 +203,53 @@ export type ItemFolhaEnderecamento = {
   enderecoPdv: string;
 };
 
-/** Novos SKUs, aumentos no PDV e todos os produtos com estoque sem endereço físico. */
+const normalizarCampo = (valor: string) => valor.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+
+const campoMaterial = (material: Material, nome: string) => {
+  const alvo = normalizarCampo(nome);
+  const item = Object.entries(material.extra ?? {}).find(([chave]) => normalizarCampo(chave) === alvo);
+  return item?.[1]?.trim() ?? "";
+};
+
+const enderecoNaBase = (material: Material) => {
+  const estacao = campoMaterial(material, "Estacao");
+  const rack = campoMaterial(material, "Rack");
+  const linha = campoMaterial(material, "Linha prod alocado");
+  const coluna = campoMaterial(material, "Coluna prod alocado");
+  if (!estacao || !rack || !linha || !coluna) return null;
+  return { estacao, rack, linha, coluna, texto: `${estacao} · ${rack} · Linha ${linha} · Coluna ${coluna}` };
+};
+
+/** A quantidade atual sempre vem do Total físico da última Base Geral; movimentos só classificam o item. */
 export function itensFolhaEnderecamento(
   movimentacoes: Movimentacao[],
   posicoes: Position[],
   materiais: Material[],
   enderecadosExtras: Iterable<string> = [],
 ): ItemFolhaEnderecamento[] {
+  const listaMateriais = Array.isArray(materiais) ? materiais : [];
+  const estoqueAtual = new Map(listaMateriais.map((m) => [m.sku, estoqueFisicoBase(m) ?? 0]));
+  const materialPorSku = new Map(listaMateriais.map((m) => [m.sku, m]));
   const enderecosPdv = new Map<string, string[]>();
   const skusEnderecados = new Set(posicoes.flatMap((p) => skusDaPosicao(p.codigo)));
   for (const sku of enderecadosExtras) if (sku) skusEnderecados.add(sku);
 
+  // A Base Geral também contém endereço oficial (Estação/Rack/Linha/Coluna).
+  // Esses campos precisam ser considerados para não exportar como pendência SKU já alocado.
+  for (const material of listaMateriais) {
+    const endereco = enderecoNaBase(material);
+    if (!endereco) continue;
+    skusEnderecados.add(material.sku);
+    const rua = endereco.estacao.trim().replace(/^rua\\s*/i, "").toUpperCase();
+    if (rua === "PDV") {
+      const atuais = enderecosPdv.get(material.sku) ?? [];
+      atuais.push(`${endereco.rack} · Linha ${endereco.linha} · Coluna ${endereco.coluna}`);
+      enderecosPdv.set(material.sku, atuais);
+    }
+  }
+
   for (const p of posicoes) {
-    const rua = p.estacao.trim().replace(/^rua\s*/i, "").toUpperCase();
+    const rua = p.estacao.trim().replace(/^rua\\s*/i, "").toUpperCase();
     if (rua !== "PDV") continue;
     const endereco = `Rack ${p.rack} · Linha ${p.linha} · Coluna ${p.coluna}`;
     for (const sku of skusDaPosicao(p.codigo)) {
@@ -228,36 +262,37 @@ export function itensFolhaEnderecamento(
   const itens = new Map<string, ItemFolhaEnderecamento>();
   for (const mov of movimentacoes) {
     if (mov.tipo !== "entrada" || mov.quantidade_atual <= mov.quantidade_anterior) continue;
-    if (mov.quantidade_anterior <= 0 && mov.quantidade_atual > 0) {
+    const atual = estoqueAtual.get(mov.sku) ?? 0;
+    if (atual <= 0 || !materialPorSku.has(mov.sku)) continue;
+    if (mov.quantidade_anterior <= 0) {
       itens.set(mov.sku, {
         tipo: "NOVO SKU",
         sku: mov.sku,
-        descricao: mov.descricao,
+        descricao: materialPorSku.get(mov.sku)?.descricao || mov.descricao,
         anterior: mov.quantidade_anterior,
-        atual: mov.quantidade_atual,
-        quantidade: mov.quantidade_atual,
+        atual,
+        quantidade: atual,
         enderecoPdv: enderecosPdv.get(mov.sku)?.join(" / ") ?? "",
       });
       continue;
     }
     const enderecos = enderecosPdv.get(mov.sku);
-    if (mov.quantidade_anterior > 0 && enderecos?.length) {
+    if (enderecos?.length) {
       itens.set(mov.sku, {
         tipo: "AUMENTO NO PDV",
         sku: mov.sku,
-        descricao: mov.descricao,
+        descricao: materialPorSku.get(mov.sku)?.descricao || mov.descricao,
         anterior: mov.quantidade_anterior,
-        atual: mov.quantidade_atual,
-        quantidade: mov.quantidade_atual - mov.quantidade_anterior,
+        atual,
+        quantidade: Math.max(0, atual - mov.quantidade_anterior),
         enderecoPdv: enderecos.join(" / "),
       });
     }
   }
 
-  // Pendência atual: todo SKU da Base Geral com saldo positivo sem endereço
-  // oficial, subposição ou caixa fechada. Não depende de ter movimentação.
-  for (const material of Array.isArray(materiais) ? materiais : []) {
-    const atual = material.estoque ?? 0;
+  // Pendências são todos os SKUs com saldo físico positivo e sem endereço em qualquer fonte.
+  for (const material of listaMateriais) {
+    const atual = estoqueAtual.get(material.sku) ?? 0;
     if (atual <= 0 || skusEnderecados.has(material.sku) || itens.has(material.sku)) continue;
     itens.set(material.sku, {
       tipo: "SEM ENDEREÇO",
