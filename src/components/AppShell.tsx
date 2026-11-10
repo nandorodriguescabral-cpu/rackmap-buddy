@@ -2,7 +2,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Map, Search, History, LayoutDashboard, Upload, Users, Menu, LogOut,
-  ChevronDown, Loader2, Clock, Download, Settings, HelpCircle, Grid3X3,
+  ChevronDown, Loader2, Clock, Download, Settings, Grid3X3,
   PackageCheck, PanelsTopLeft, ArrowLeftRight, UserCog, Sun, Moon, MoreHorizontal, ClipboardList,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -26,7 +26,6 @@ const nav = [
   { to: "/exportacoes", label: "Exportações", icon: Download, admin: false },
   { to: "/importacoes", label: "Importações", icon: Upload, admin: false },
   { to: "/historico", label: "Histórico", icon: History, admin: false },
-  { to: "/ajuda", label: "Ajuda", icon: HelpCircle, admin: false },
   { to: "/usuarios", label: "Usuários", icon: Users, admin: true },
   { to: "/perfil", label: "Configurações do Usuário", icon: UserCog, admin: false },
   { to: "/configuracoes", label: "Configurações", icon: Settings, admin: false },
@@ -200,9 +199,7 @@ export function AppShell({ title, children, hideMobileTitle = false }: { title: 
                       ? { icon: UserCog, section: "CONTA E ACESSO", description: "Gerencie seus dados e informações de acesso." }
                       : path.startsWith("/usuarios")
                         ? { icon: Users, section: "ADMINISTRAÇÃO", description: "Gerencie os usuários e suas permissões de acesso." }
-                        : path.startsWith("/ajuda")
-                          ? { icon: HelpCircle, section: "CENTRAL DE AJUDA", description: "Consulte orientações para utilizar os recursos do VD AMS." }
-                          : { icon: LayoutDashboard, section: "VISÃO GERAL", description: "Acompanhe os indicadores e a situação da operação." };
+                        : { icon: LayoutDashboard, section: "VISÃO GERAL", description: "Acompanhe os indicadores e a situação da operação." };
   const PageIcon = pageMeta.icon;
 
   return (
