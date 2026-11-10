@@ -9,9 +9,11 @@ import { useApp } from "@/lib/store";
 import { skusDaPosicao } from "@/lib/sku";
 import { cn } from "@/lib/utils";
 import {
+  itensFolhaEnderecamento,
+  listarHistoricoBaseGeral,
   listarMovimentacoes,
-  naoEnderecados,
-  planilhaNaoEnderecados,
+  planilhaEnderecamento,
+  type HistoricoBaseGeral,
   type Movimentacao,
 } from "@/lib/movimentacao";
 
@@ -39,8 +41,10 @@ export const Route = createFileRoute("/movimentacao")({
 type Filtro = "todos" | "entrada" | "reducao" | "enderecados" | "nao_enderecados";
 
 function MovimentacaoPage() {
-  const { pronto, carregar, materiais, posicoes } = useApp();
+  const { pronto, carregar, posicoes } = useApp();
   const [itens, setItens] = useState<Movimentacao[]>([]);
+  const [movsUltimaImportacao, setMovsUltimaImportacao] = useState<Movimentacao[]>([]);
+  const [historico, setHistorico] = useState<HistoricoBaseGeral[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [termo, setTermo] = useState("");
   const [filtro, setFiltro] = useState<Filtro>("todos");
@@ -54,7 +58,14 @@ function MovimentacaoPage() {
   const buscar = async () => {
     setCarregando(true);
     try {
-      setItens(await listarMovimentacoes());
+      const imports = await listarHistoricoBaseGeral();
+      const [todas, ultima] = await Promise.all([
+        listarMovimentacoes(),
+        imports[0] ? listarMovimentacoes(1000, imports[0].id) : Promise.resolve([]),
+      ]);
+      setHistorico(imports);
+      setItens(todas);
+      setMovsUltimaImportacao(ultima);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Não consegui carregar as movimentações");
     } finally {
@@ -99,24 +110,25 @@ function MovimentacaoPage() {
     };
   }, [lista, skusOficiais]);
 
-  const semEndereco = useMemo(
-    () => naoEnderecados(itens, materiais, skusOficiais),
-    [itens, materiais, skusOficiais],
+  const itensFolha = useMemo(
+    () => itensFolhaEnderecamento(movsUltimaImportacao, posicoes),
+    [movsUltimaImportacao, posicoes],
   );
 
   const exportar = () => {
-    if (!semEndereco.length) {
-      toast.info("Nenhum produto adicionado está sem endereço oficial.");
+    const ultimaImportacao = historico[0];
+    if (!ultimaImportacao || !itensFolha.length) {
+      toast.info("A última importação não possui novos SKUs nem aumentos de estoque endereçados no PDV.");
       return;
     }
-    const blob = planilhaNaoEnderecados(semEndereco);
+    const blob = planilhaEnderecamento(itensFolha, ultimaImportacao.nome_arquivo, ultimaImportacao.created_at);
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `adicionados-nao-enderecados_${new Date().toISOString().slice(0, 10)}.xlsx`;
+    a.download = `VD-AMS-Enderecamento-${new Date(ultimaImportacao.created_at).toISOString().slice(0, 10)}.xlsx`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success(`Planilha gerada com ${semEndereco.length} produto(s).`);
+    toast.success(`Folha gerada com ${itensFolha.length} SKU(s) para endereçamento.`);
   };
 
   const filtros: { id: Filtro; rotulo: string }[] = [
@@ -137,6 +149,34 @@ function MovimentacaoPage() {
       </div>
 
       <section className="mt-4 rounded-xl border border-border bg-card p-3 shadow-sm">
+        <details>
+          <summary className="cursor-pointer text-sm font-semibold">
+            Histórico de importações da Base Geral
+            <span className="ml-2 text-xs font-normal text-muted-foreground">({historico.length} registros)</span>
+          </summary>
+          {historico.length ? (
+            <div className="mt-3 divide-y divide-border">
+              {historico.map((h) => (
+                <div key={h.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 text-xs">
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold">{h.nome_arquivo}</p>
+                    <p className="text-muted-foreground">
+                      {new Date(h.created_at).toLocaleString("pt-BR")} · {h.usuario_nome || "Usuário não identificado"}
+                    </p>
+                  </div>
+                  <p className="text-muted-foreground">
+                    {h.validos.toLocaleString("pt-BR")} válidos · {h.novos.toLocaleString("pt-BR")} novos · {h.alteracoes.toLocaleString("pt-BR")} alterados
+                  </p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-3 text-xs text-muted-foreground">Nenhuma importação da Base Geral registrada ainda.</p>
+          )}
+        </details>
+      </section>
+
+      <section className="mt-3 rounded-xl border border-border bg-card p-3 shadow-sm">
         <div className="flex flex-wrap items-center gap-2">
           <Input
             value={termo}
@@ -149,8 +189,8 @@ function MovimentacaoPage() {
           <Button variant="outline" size="sm" onClick={() => void buscar()} disabled={carregando}>
             {carregando ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />} Atualizar
           </Button>
-          <Button size="sm" className="ml-auto" onClick={exportar}>
-            <Download className="size-4" /> Planilha de não endereçados
+          <Button size="sm" className="ml-auto" onClick={exportar} disabled={!historico.length || !itensFolha.length}>
+            <Download className="size-4" /> Folha de endereçamento
           </Button>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
