@@ -39,7 +39,11 @@ function FrenteLoja() {
   const [skuAtivo, setSkuAtivo] = useState("");
   const [itens, setItens] = useState<Array<{ chave: string; sku: string; descricao: string; endereco: string; quantidade: string }>>([]);
   const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (!pronto) void carregar(); }, [pronto, carregar]);
+  const timerLeitura = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (!pronto) void carregar();
+    return () => { if (timerLeitura.current) clearTimeout(timerLeitura.current); };
+  }, [pronto, carregar]);
 
   const descricaoPorSku = useMemo(() => new Map(materiais.map((m) => [m.sku, m.descricao])), [materiais]);
   const origens = useMemo(() => {
@@ -119,7 +123,7 @@ function FrenteLoja() {
         </div>
         <form className="mt-4 flex gap-2" onSubmit={(ev) => { ev.preventDefault(); bipar(inputRef.current?.value ?? codigo); }}>
           <div className="relative min-w-0 flex-1">
-            <Input ref={inputRef} autoFocus value={codigo} onPointerDown={liberarAudio} onFocus={liberarAudio} onChange={(ev) => setCodigo(ev.target.value)} onKeyDown={(ev) => { if (ev.key === "Enter") { ev.preventDefault(); bipar(ev.currentTarget.value); } }} placeholder="Bipe ou digite o código do produto" inputMode="numeric" autoComplete="off" className="h-10 rounded-lg border-border/70 bg-background px-3 text-sm tracking-normal shadow-none focus-visible:ring-primary/20" aria-label="Código do produto para frente de loja" />
+            <Input ref={inputRef} autoFocus value={codigo} onPointerDown={liberarAudio} onFocus={liberarAudio} onChange={(ev) => { const valor = ev.target.value; setCodigo(valor); if (timerLeitura.current) clearTimeout(timerLeitura.current); if (valor.replace(/\D/g, "").length >= 5) { timerLeitura.current = setTimeout(() => bipar(valor), 450); } }} onKeyDown={(ev) => { if (ev.key === "Enter") { ev.preventDefault(); bipar(ev.currentTarget.value); } }} placeholder="Bipe ou digite o código do produto" inputMode="numeric" autoComplete="off" className="h-10 rounded-lg border-border/70 bg-background px-3 text-sm tracking-normal shadow-none focus-visible:ring-primary/20" aria-label="Código do produto para frente de loja" />
           </div>
           <Button type="submit" className="h-10 shrink-0 rounded-lg px-3"><ScanLine className="size-4 sm:mr-1" /><span className="hidden sm:inline">Consultar</span></Button>
         </form>
