@@ -97,11 +97,11 @@ function Usuarios() {
         <Loader2 className="size-5 animate-spin text-muted-foreground" />
       ) : (
         <div className="overflow-hidden rounded-xl border border-border bg-card">
-          <table className="w-full text-sm">
+          <table className="w-full table-fixed text-sm md:table-auto">
             <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
               <tr>
-                <th className="px-4 py-3 text-left font-medium">Usuário</th>
-                <th className="px-4 py-3 text-left font-medium">Status</th>
+                <th className="w-[66%] px-3 py-3 text-left font-medium sm:px-4 md:w-auto">Usuário</th>
+                <th className="w-[34%] px-2 py-3 text-left font-medium sm:px-4 md:w-auto">Status</th>
                 <th className="hidden px-4 py-3 text-left font-medium md:table-cell">Último acesso</th>
                 <th className="px-4 py-3 text-right font-medium">Ações</th>
               </tr>
@@ -116,21 +116,43 @@ function Usuarios() {
                     </p>
                     <p className="text-xs text-muted-foreground">{p.email}</p>
                   </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={
-                        p.status === "ativo"
-                          ? "rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-600"
-                          : p.status === "pendente"
-                            ? "rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-600"
-                            : "rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive"
-                      }
-                    >
-                      {p.status}
-                    </span>
+                  <td className="w-[34%] px-2 py-3 sm:px-4 md:w-auto">
+                    <div className="flex flex-col items-start gap-2">
+                      <span
+                        className={
+                          p.status === "ativo"
+                            ? "rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-600"
+                            : p.status === "pendente"
+                              ? "rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-600"
+                              : "rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive"
+                        }
+                      >
+                        {p.status}
+                      </span>
+                      {p.status !== "ativo" && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-8 px-2 text-xs md:hidden"
+                          onClick={() => void mudarStatus(p, "ativo")}
+                        >
+                          <UserCheck className="mr-1 size-3.5" /> Aprovar
+                        </Button>
+                      )}
+                      {p.status === "ativo" && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-8 px-2 text-xs md:hidden"
+                          onClick={() => void mudarStatus(p, "inativo")}
+                        >
+                          <UserX className="mr-1 size-3.5" /> Desativar
+                        </Button>
+                      )}
+                    </div>
                   </td>
                   <td className="hidden px-4 py-3 text-muted-foreground md:table-cell">{fmt(p.ultimo_acesso)}</td>
-                  <td className="px-4 py-3">
+                  <td className="hidden px-4 py-3 md:table-cell">
                     <div className="flex justify-end gap-2">
                       {p.status !== "ativo" && (
                         <Button size="sm" variant="outline" onClick={() => void mudarStatus(p, "ativo")}>
