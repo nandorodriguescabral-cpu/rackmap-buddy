@@ -769,14 +769,16 @@ function Pesquisa() {
                         {estadoCaixas === "carregando" ? (
                           <span className="text-[10px] text-muted-foreground">Verificando caixas fechadas…</span>
                         ) : espacosCaixas.length === 0 ? (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-2 py-1 text-[10px] font-semibold text-muted-foreground">
-                            <Boxes className="size-3" /> Não contém caixa fechada
+                          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-destructive">
+                            <Boxes className="size-3.5" /> Não contém caixa
                           </span>
                         ) : (
-                          <div className="flex min-w-0 flex-wrap items-center gap-1">
+                          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
                             {!!grupos.length && (
                               <>
-                                <span className="text-[10px] font-bold uppercase text-warning">Caixa fechada disponível</span>
+                                <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wide text-success">
+                                  <Boxes className="size-3.5" /> Caixa disponível
+                                </span>
                                 {grupos.map((g) => (
                                   <button
                                     key={g.endereco}
@@ -786,18 +788,22 @@ function Pesquisa() {
                                         search: { endereco: g.endereco, sku: r.codigo, edicao: true },
                                       })
                                     }
-                                    className="inline-flex items-center gap-1 rounded-md bg-warning/10 px-1.5 py-0.5 text-[10px] font-semibold text-warning hover:bg-warning/15"
+                                    className="group inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-primary/25 bg-primary/[0.045] px-2.5 py-1 text-[11px] font-bold text-primary shadow-sm transition-all hover:border-primary/50 hover:bg-primary/10 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 active:translate-y-px"
+                                    title={`Abrir caixas fechadas no endereço ${g.endereco}`}
+                                    aria-label={`Abrir caixa fechada no endereço ${g.endereco}, ${g.espacos.length} caixas`}
                                   >
-                                    <Boxes className="size-3 shrink-0" />
-                                    <span className="truncate">{g.endereco} · {g.espacos.length}CX</span>
+                                    <Boxes className="size-3.5 shrink-0 transition-transform group-hover:scale-110" />
+                                    <span className="truncate">{g.endereco}</span>
+                                    <span className="rounded bg-primary/10 px-1 py-0.5 text-[9px] font-extrabold">{g.espacos.length} CX</span>
+                                    <ChevronRight className="size-3 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5" />
                                   </button>
                                 ))}
                               </>
                             )}
                             {!!caixasRetiradas.length && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-2 py-1 text-[10px] font-semibold text-muted-foreground">
-                                <Boxes className="size-3" />
-                                {grupos.length ? `${caixasRetiradas.length} caixa(s) retirada(s)` : `Caixa fechada retirada · ${caixasRetiradas.length}CX`}
+                              <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wide text-destructive">
+                                <Boxes className="size-3.5" />
+                                {grupos.length ? `${caixasRetiradas.length} caixa(s) retirada(s)` : `Caixa retirada · ${caixasRetiradas.length} CX`}
                               </span>
                             )}
                           </div>
