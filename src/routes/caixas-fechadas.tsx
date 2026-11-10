@@ -1233,12 +1233,16 @@ function EditorSku({
       const texto = resultado.data.text
         .replace(/[Oo]/g, "0")
         .replace(/[Il|]/g, "1");
-      const correspondencias = [...texto.matchAll(/(?:^|\D)(0[1-9]|1[0-2])\s*[./-]\s*(20\d{2}|\d{2})(?!\d)/g)];
-      const datas = correspondencias.map((item) => {
-        const mes = item[1];
-        const anoBruto = item[2];
+      // Primeiro interpreta datas completas (DD/MM/AAAA), descartando o dia.
+      // Depois aceita o formato de validade já reduzido (MM/AAAA).
+      const datasComDia = [...texto.matchAll(/(?:^|\D)(?:0?[1-9]|[12]\d|3[01])\s*[./-]\s*(0?[1-9]|1[0-2])\s*[./-]\s*(20\d{2}|\d{2})(?!\d)/g)]
+        .map((item) => ({ mes: item[1], ano: item[2] }));
+      const datasMesAno = [...texto.matchAll(/(?:^|\D)(0?[1-9]|1[0-2])\s*[./-]\s*(20\d{2}|\d{2})(?!\d)/g)]
+        .map((item) => ({ mes: item[1], ano: item[2] }));
+      const datas = [...datasComDia, ...datasMesAno].map(({ mes, ano: anoBruto }) => {
+        const mesFormatado = mes.padStart(2, "0");
         const ano = anoBruto.length === 2 ? `20${anoBruto}` : anoBruto;
-        return `${mes}/${ano}`;
+        return `${mesFormatado}/${ano}`;
       }).filter((data) => {
         const ano = Number(data.slice(3));
         return ano >= new Date().getFullYear() - 1 && ano <= new Date().getFullYear() + 15;
