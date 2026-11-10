@@ -103,7 +103,7 @@ function Usuarios() {
                 <th className="w-[66%] px-3 py-3 text-left font-medium sm:px-4 md:w-auto">Usuário</th>
                 <th className="w-[34%] px-2 py-3 text-left font-medium sm:px-4 md:w-auto">Status</th>
                 <th className="hidden px-4 py-3 text-left font-medium md:table-cell">Último acesso</th>
-                <th className="px-4 py-3 text-right font-medium">Ações</th>
+                <th className="hidden px-4 py-3 text-right font-medium md:table-cell">Ações</th>
               </tr>
             </thead>
             <tbody>
