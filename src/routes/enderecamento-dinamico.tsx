@@ -574,8 +574,6 @@ function RackDinamicoView({ rack, destaque, descPorSku, onSalvarPosicao }: {
                 anterior={anterior}
                 destaque={destaque}
                 onSelecionar={selecionar}
-                onLimpar={limpar}
-                onAlternarCheia={alterarStatus}
               />
             );
           })}
@@ -649,15 +647,69 @@ function RackDinamicoView({ rack, destaque, descPorSku, onSalvarPosicao }: {
   );
 }
 
-function RackDinamicoLinha({ linha, rack, atual, anterior, destaque, onSelecionar, onLimpar, onAlternarCheia }: {
+function RackDinamicoLinha({ linha, rack, atual, anterior, destaque, onSelecionar }: {
   linha: number;
   rack: RackDinamico;
   atual: string | null;
   anterior: string | null;
   destaque: string | null;
   onSelecionar: (id: string) => void;
-  onLimpar: (id: string) => Promise<void>;
-  onAlternarCheia: (id: string) => Promise<void>;
+}) {
+  return (
+    <>
+      <span className="sticky left-0 z-10 grid h-28 place-content-center bg-transparent px-1 text-center leading-none">
+        <span className="block text-[9px] font-semibold tracking-wide text-muted-foreground uppercase">Linha</span>
+        <span className="mt-1 block text-lg font-extrabold tabular-nums text-foreground">{String(linha).padStart(2, "0")}</span>
+      </span>
+      {Array.from({ length: rack.colunas }, (_, coluna) => {
+        const posicao = rack.posicoes.find((item) => item.linha === linha && item.coluna === coluna);
+        if (!posicao) return <div key={coluna} className="h-28 bg-transparent" />;
+        const estado = statusPosicao(posicao);
+        return (
+          <Button
+            key={posicao.id}
+            type="button"
+            variant="ghost"
+            onClick={() => onSelecionar(posicao.id)}
+            className={cn(
+              "rack-box group relative h-28 w-full min-w-0 items-stretch justify-start overflow-hidden rounded-sm border-0 p-2.5 text-left whitespace-normal shadow-none transition-[background,box-shadow,transform,filter] duration-200",
+              estado === "ocupada"
+                ? "rack-box-occupied hover:brightness-[1.04]"
+                : estado === "cheia"
+                  ? "rack-box-blocked hover:brightness-105"
+                  : "rack-box-empty hover:bg-slate-200/60",
+              (atual === posicao.id || destaque === posicao.id) && "z-[1] ring-[3px] ring-sky-500 shadow-[0_8px_22px_rgba(14,116,210,0.28)] -translate-y-1",
+              anterior === posicao.id && atual !== posicao.id && "ring-2 ring-warning",
+            )}
+          >
+            <span className="relative z-[1] flex h-full min-w-0 flex-col">
+              <span className="flex items-center justify-between gap-1 text-[10px] font-bold text-slate-500">
+                <span>Posição {posicao.id}</span>
+              </span>
+              {posicao.sku ? (
+                <>
+                  <span className="mt-1 flex items-center gap-1 text-base leading-tight font-extrabold tracking-tight text-slate-800 sm:text-lg">
+                    <span className="truncate">{posicao.sku}</span>
+                  </span>
+                  <span className="mt-1 line-clamp-2 text-[10px] leading-snug text-slate-600 sm:text-[11px]">
+                    {posicao.descricao || "Produto"}
+                  </span>
+                </>
+              ) : estado === "cheia" ? (
+                <span className="mt-auto flex items-center gap-1 pt-2 text-[10px] font-bold tracking-wide text-amber-600 uppercase">
+                  Posição cheia
+                </span>
+              ) : (
+                <span className="mt-auto flex items-center gap-1 pt-2 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+                  Livre
+                </span>
+              )}
+            </span>
+          </Button>
+        );
+      })}
+    </>
+  );
 }) {
   return (
     <>
