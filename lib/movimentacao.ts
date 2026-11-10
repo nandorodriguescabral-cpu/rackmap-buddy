@@ -143,33 +143,54 @@ export async function listarMovimentacoes(limite = 1000, loteId?: string): Promi
 }
 
 
-/** Lista todas as movimentações do período, paginando para não limitar o ranking a 1.000 registros. */
-export async function listarMovimentacoesPeriodo(inicio: string, fim: string): Promise<Movimentacao[]> {
-  const tamanhoPagina = 1000;
+/** Recupera o snapshot imediatamente anterior ao período e todos os snapshots dentro dele. */
+export type SnapshotBaseGeral = {
+  id: string;
+  created_at: string;
+  estoques: Record<string, number>;
+};
+
+export async function listarSnapshotsBaseGeralPeriodo(inicio: string, fim: string): Promise<SnapshotBaseGeral[]> {
+  const inicioIso = new Date(`${inicio}T00:00:00`).toISOString();
+  const fimIso = new Date(`${fim}T23:59:59.999`).toISOString();
+  const tamanhoPagina = 500;
+  const normalizar = (registros: { id: string; created_at: string; estoques: unknown }[]) =>
+    registros.map((registro) => {
+      const valores = registro.estoques && typeof registro.estoques === "object"
+        ? Object.entries(registro.estoques as Record<string, unknown>)
+        : [];
+      const estoques = Object.fromEntries(
+        valores.map(([sku, valor]) => [sku, Number(valor)]).filter(([, valor]) => Number.isFinite(valor)),
+      );
+      return { id: registro.id, created_at: registro.created_at, estoques };
+    });
+
+  const { data: anteriores, error: erroAnterior } = await supabase
+    .from("base_snapshots")
+    .select("id, created_at, estoques")
+    .lt("created_at", inicioIso)
+    .order("created_at", { ascending: false })
+    .limit(1);
+  if (erroAnterior) throw new Error(`Falha ao recuperar o snapshot anterior: ${erroAnterior.message}`);
+
+  const periodo: SnapshotBaseGeral[] = [];
   let inicioPagina = 0;
-  const todas: Movimentacao[] = [];
   while (true) {
     const { data, error } = await supabase
-      .from("movimentacoes")
-      .select("id, lote_id, sku, descricao, tipo, quantidade_anterior, quantidade_atual, quantidade, data_movimentacao, nome_arquivo, usuario_nome, created_at")
-      .gte("data_movimentacao", inicio)
-      .lte("data_movimentacao", fim)
-      .order("data_movimentacao", { ascending: false })
-      .order("created_at", { ascending: false })
+      .from("base_snapshots")
+      .select("id, created_at, estoques")
+      .gte("created_at", inicioIso)
+      .lte("created_at", fimIso)
+      .order("created_at", { ascending: true })
       .range(inicioPagina, inicioPagina + tamanhoPagina - 1);
-    if (error) throw new Error(`Falha ao carregar o histórico de saídas: ${error.message}`);
-    const pagina = (data ?? []).map((r) => ({
-      ...r,
-      tipo: r.tipo === "reducao" ? "reducao" : "entrada",
-      quantidade_anterior: Number(r.quantidade_anterior),
-      quantidade_atual: Number(r.quantidade_atual),
-      quantidade: Number(r.quantidade),
-    })) as Movimentacao[];
-    todas.push(...pagina);
+    if (error) throw new Error(`Falha ao carregar snapshots da Base Geral: ${error.message}`);
+    const pagina = normalizar(data ?? []);
+    periodo.push(...pagina);
     if (pagina.length < tamanhoPagina) break;
     inicioPagina += tamanhoPagina;
   }
-  return todas;
+
+  return [...normalizar(anteriores ?? []), ...periodo].sort((a, b) => a.created_at.localeCompare(b.created_at));
 }
 
 export type HistoricoBaseGeral = {
