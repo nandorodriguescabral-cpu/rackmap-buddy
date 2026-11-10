@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, CheckCircle2, ChevronDown, Loader2, MapPin, RefreshCw } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, CalendarDays, CheckCircle2, ChevronDown, Loader2, MapPin, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -39,11 +39,17 @@ export const Route = createFileRoute("/movimentacao")({
 });
 
 type Filtro = "todos" | "entrada" | "reducao" | "enderecados" | "nao_enderecados";
+type AbaMovimentacao = "enderecamento" | "movimentacoes";
+const dataLocal = (valor: string) => new Date(valor).toLocaleDateString("pt-BR");
 
 function MovimentacaoPage() {
   const { pronto, carregar, posicoes, materiais, definirCodigo } = useApp();
   const [itens, setItens] = useState<Movimentacao[]>([]);
   const [movsUltimaImportacao, setMovsUltimaImportacao] = useState<Movimentacao[]>([]);
+  const [abaAtiva, setAbaAtiva] = useState<AbaMovimentacao>("enderecamento");
+  const [diaAberto, setDiaAberto] = useState<string | null>(null);
+  const [movimentosPorDia, setMovimentosPorDia] = useState<Record<string, Movimentacao[]>>({});
+  const [carregandoDia, setCarregandoDia] = useState(false);
   const [historico, setHistorico] = useState<HistoricoBaseGeral[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [termo, setTermo] = useState("");
@@ -64,13 +70,12 @@ function MovimentacaoPage() {
     setCarregando(true);
     try {
       const imports = await listarHistoricoBaseGeral();
-      const [todas, ultima] = await Promise.all([
-        listarMovimentacoes(),
-        imports[0]?.loteId ? listarMovimentacoes(1000, imports[0].loteId) : Promise.resolve([]),
-      ]);
+      const ultima = imports[0]?.loteId ? await listarMovimentacoes(1000, imports[0].loteId) : [];
       setHistorico(imports);
-      setItens(todas);
+      setItens([]);
       setMovsUltimaImportacao(ultima);
+      setMovimentosPorDia({});
+      setDiaAberto(null);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Não consegui carregar as movimentações");
     } finally {
@@ -82,6 +87,48 @@ function MovimentacaoPage() {
     void buscar();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const gruposPorDia = useMemo(() => {
+    const grupos = new Map<string, HistoricoBaseGeral[]>();
+    for (const registro of historico) {
+      const dia = dataLocal(registro.created_at);
+      grupos.set(dia, [...(grupos.get(dia) ?? []), registro]);
+    }
+    return [...grupos.entries()].map(([dia, registros]) => ({ dia, registros }));
+  }, [historico]);
+
+  const abrirDia = async (dia: string, registros: HistoricoBaseGeral[]) => {
+    if (diaAberto === dia) {
+      setDiaAberto(null);
+      setItens([]);
+      return;
+    }
+    setDiaAberto(dia);
+    setTermo("");
+    setFiltro("todos");
+    setDe("");
+    setAte("");
+    if (movimentosPorDia[dia]) {
+      setItens(movimentosPorDia[dia]);
+      return;
+    }
+    setCarregandoDia(true);
+    try {
+      const lotes = await Promise.all(
+        registros.filter((r) => r.loteId).map((r) => listarMovimentacoes(1000, r.loteId!)),
+      );
+      const unicos = new Map<string, Movimentacao>();
+      for (const mov of lotes.flat()) unicos.set(mov.id, mov);
+      const movimentos = [...unicos.values()].sort((a, b) => b.created_at.localeCompare(a.created_at));
+      setMovimentosPorDia((atual) => ({ ...atual, [dia]: movimentos }));
+      setItens(movimentos);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não consegui carregar as movimentações deste dia");
+      setItens([]);
+    } finally {
+      setCarregandoDia(false);
+    }
+  };
 
   const skusOficiais = useMemo(
     () => new Set(posicoes.flatMap((p) => skusDaPosicao(p.codigo))),
@@ -218,6 +265,16 @@ function MovimentacaoPage() {
 
   return (
     <AppShell title="Movimentação">
+      <div className="mb-4 grid grid-cols-2 gap-2 rounded-xl border border-border bg-card p-1.5 shadow-sm">
+        <button onClick={() => setAbaAtiva("enderecamento")} className={cn("flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold transition-colors", abaAtiva === "enderecamento" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted")}>
+          <MapPin className="size-4" /> Central de endereçamento <span className="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px]">{itensParaEnderecar.length}</span>
+        </button>
+        <button onClick={() => setAbaAtiva("movimentacoes")} className={cn("flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold transition-colors", abaAtiva === "movimentacoes" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted")}>
+          <ArrowUpRight className="size-4" /> Movimentações
+        </button>
+      </div>
+      {abaAtiva === "movimentacoes" && (
+      <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi rotulo="SKUs com entrada" valor={kpis.skus} />
         <Kpi rotulo="Unidades adicionadas" valor={kpis.unidades} />
@@ -226,33 +283,81 @@ function MovimentacaoPage() {
       </div>
 
       <section className="mt-4 rounded-xl border border-border bg-card p-3 shadow-sm">
-        <details>
-          <summary className="cursor-pointer text-sm font-semibold">
-            Histórico de importações da Base Geral
-            <span className="ml-2 text-xs font-normal text-muted-foreground">({historico.length} registros)</span>
-          </summary>
-          {historico.length ? (
-            <div className="mt-3 divide-y divide-border">
-              {historico.map((h) => (
-                <div key={h.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 text-xs">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold">{h.nome_arquivo}</p>
-                    <p className="text-muted-foreground">
-                      {new Date(h.created_at).toLocaleString("pt-BR")} · {h.usuario_nome || "Usuário não identificado"}
-                    </p>
-                  </div>
-                  <p className="text-muted-foreground">
-                    {h.status === "snapshot"
-                      ? `${h.total_registros.toLocaleString("pt-BR")} SKUs no snapshot histórico`
-                      : `${h.validos.toLocaleString("pt-BR")} válidos · ${h.novos.toLocaleString("pt-BR")} novos · ${h.alteracoes.toLocaleString("pt-BR")} alterados`}
-                  </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold">Importações da Base Geral</h2>
+            <p className="text-xs text-muted-foreground">Abra uma data para consultar todas as entradas e reduções registradas naquele dia.</p>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => void buscar()} disabled={carregando}>
+            {carregando ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />} Atualizar
+          </Button>
+        </div>
+        {carregando ? (
+          <p className="mt-3 text-sm text-muted-foreground">Carregando importações...</p>
+        ) : gruposPorDia.length ? (
+          <div className="mt-3 space-y-2">
+            {gruposPorDia.map(({ dia, registros }) => {
+              const aberto = diaAberto === dia;
+              const movsDia = movimentosPorDia[dia];
+              const entradas = movsDia?.filter((m) => m.tipo === "entrada").length ?? 0;
+              const reducoes = movsDia?.filter((m) => m.tipo === "reducao").length ?? 0;
+              return (
+                <div key={dia} className="overflow-hidden rounded-lg border border-border">
+                  <button onClick={() => void abrirDia(dia, registros)} className="flex w-full items-center justify-between gap-3 p-3 text-left hover:bg-muted/50">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><CalendarDays className="size-5" /></span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold">{dia}</p>
+                        <p className="text-[11px] text-muted-foreground">{registros.length} {registros.length === 1 ? "importação" : "importações"} da Base Geral</p>
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      {movsDia && <span className="hidden text-[10px] text-muted-foreground sm:inline">{entradas} entradas · {reducoes} reduções</span>}
+                      <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", aberto && "rotate-180")} />
+                    </div>
+                  </button>
+                  {aberto && (
+                    <div className="border-t border-border bg-muted/20 p-3">
+                      <div className="mb-3 space-y-1">
+                        {registros.map((registro) => (
+                          <div key={registro.id} className="flex flex-wrap justify-between gap-x-3 text-[10px] text-muted-foreground">
+                            <span className="truncate">{registro.nome_arquivo}</span>
+                            <span>{new Date(registro.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} · {registro.usuario_nome || "Usuário não identificado"}</span>
+                          </div>
+                        ))}
+                      </div>
+                      {carregandoDia && diaAberto === dia ? (
+                        <p className="py-3 text-sm text-muted-foreground">Carregando entradas e reduções deste dia...</p>
+                      ) : lista.length ? (
+                        <div className="space-y-2">
+                          {lista.map((m) => (
+                            <div key={m.id} className="rounded-lg border border-border bg-card p-3">
+                              <div className="flex items-start gap-3">
+                                <span className={cn("mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg", m.tipo === "entrada" ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive")}>
+                                  {m.tipo === "entrada" ? <ArrowUpRight className="size-5" /> : <ArrowDownRight className="size-5" />}
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate text-sm font-semibold">{m.sku} · {m.descricao || "Sem descrição"}</p>
+                                  <p className="mt-0.5 text-xs text-muted-foreground">{m.tipo === "entrada" ? "Entrada" : "Redução"} de {m.quantidade.toLocaleString("pt-BR")} un · {m.quantidade_anterior.toLocaleString("pt-BR")} → {m.quantidade_atual.toLocaleString("pt-BR")}</p>
+                                  <p className="mt-0.5 text-[11px] text-muted-foreground">{m.nome_arquivo}</p>
+                                </div>
+                                <span className={cn("shrink-0 rounded-full px-2 py-1 text-[10px] font-bold uppercase", skusOficiais.has(m.sku) ? "bg-success/10 text-success" : "bg-warning/10 text-warning")}>{skusOficiais.has(m.sku) ? "Endereçado" : "Sem endereço"}</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="py-3 text-xs text-muted-foreground">Nenhuma entrada ou redução registrada nesta data.</p>
+                      )}
+                    </div>
+                  )}
                 </div>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-3 text-xs text-muted-foreground">Nenhuma importação da Base Geral registrada ainda.</p>
-          )}
-        </details>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="mt-3 text-sm text-muted-foreground">Nenhuma importação da Base Geral registrada ainda.</p>
+        )}
       </section>
 
       <section className="mt-3 rounded-xl border border-border bg-card p-3 shadow-sm">
@@ -291,6 +396,9 @@ function MovimentacaoPage() {
       </section>
 
 
+      </>)}
+
+      {abaAtiva === "enderecamento" && (
       <section className="mt-4 space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
@@ -402,8 +510,9 @@ function MovimentacaoPage() {
           })
         )}
       </section>
+      )}
 
-      {carregando ? (
+      {abaAtiva === "movimentacoes" && (carregando ? (
         <p className="mt-6 text-sm text-muted-foreground">Carregando movimentações...</p>
       ) : !lista.length ? (
         <p className="mt-6 text-sm text-muted-foreground">
@@ -452,7 +561,8 @@ function MovimentacaoPage() {
             </li>
           ))}
         </ul>
-      )}
+      ))}
+      </>)}
     </AppShell>
   );
 }
