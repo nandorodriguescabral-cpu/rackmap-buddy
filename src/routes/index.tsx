@@ -8,7 +8,6 @@ import {
   History,
   Undo2,
   Share2,
-  CheckCircle2,
   Package,
   TriangleAlert,
   CalendarClock,
@@ -259,7 +258,7 @@ function Painel() {
           tom="success"
           valor={caixas.ocupados}
           rotulo="Caixas Fechadas Ocupadas"
-          nota={`${fmt(caixas.total)} espaços cadastrados na planilha`}
+          nota="Posições com caixas armazenadas na planilha online"
         />
         <Kpi
           icone={CalendarClock}
