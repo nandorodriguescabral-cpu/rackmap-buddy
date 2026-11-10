@@ -15,7 +15,8 @@ import { Button } from "@/components/ui/button";
 import { useApp } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { historicoImportacoes, type RegistroImportacao } from "@/lib/materiais";
-import { indicadoresProdutos } from "@/lib/indicadores";
+import { indicadoresProdutos, pct, fmtPct } from "@/lib/indicadores";
+import { itensFolhaEnderecamento, listarMovimentacoes, type Movimentacao } from "@/lib/movimentacao";
 import { carregarCaixas, resumoCaixas } from "@/lib/caixas";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -82,6 +83,8 @@ function Painel() {
   } = useApp();
   const [atualizando, setAtualizando] = useState(false);
   const [importacoes, setImportacoes] = useState<RegistroImportacao[]>([]);
+  const [movsUltimaImportacao, setMovsUltimaImportacao] = useState<Movimentacao[]>([]);
+  const [carregandoMovs, setCarregandoMovs] = useState(true);
   /** Resumo das Caixas Fechadas (planilha online): ocupação e validade. */
   const [caixas, setCaixas] = useState({ total: 0, ocupados: 0, vencidos: 0, criticos: 0, atencao: 0 });
   const [rotinas, setRotinas] = useState<{
@@ -157,7 +160,26 @@ function Painel() {
   }, [pronto, carregar]);
 
   useEffect(() => {
-    void historicoImportacoes().then(setImportacoes);
+    let ativo = true;
+    const carregarUltimasMovimentacoes = async () => {
+      setCarregandoMovs(true);
+      try {
+        const registros = await historicoImportacoes();
+        if (!ativo) return;
+        setImportacoes(registros);
+        const ultimaBase = registros.find((registro) => registro.tipo_base === "base_geral");
+        const movimentos = ultimaBase?.id
+          ? await listarMovimentacoes(1000, ultimaBase.id)
+          : [];
+        if (ativo) setMovsUltimaImportacao(movimentos);
+      } catch (erro) {
+        console.warn("[pendências do dashboard]", erro);
+      } finally {
+        if (ativo) setCarregandoMovs(false);
+      }
+    };
+    void carregarUltimasMovimentacoes();
+    return () => { ativo = false; };
   }, []);
 
   // Caixas Fechadas têm indicador próprio e nunca contam como endereço oficial.
@@ -170,14 +192,23 @@ function Painel() {
     [posicoes, produtos, materiais],
   );
 
+  // O dashboard usa exatamente a mesma classificação da Folha de Endereçamento.
+  // Novo SKU e Aumento no PDV ficam em grupos próprios, fora da pendência SEM ENDEREÇO.
+  const pendentesOperacionais = useMemo(() => {
+    const folha = itensFolhaEnderecamento(movsUltimaImportacao, posicoes, materiais);
+    return folha.filter((item) => item.tipo === "SEM ENDEREÇO").length;
+  }, [movsUltimaImportacao, posicoes, materiais]);
+  const totalAcompanhado = s.emEstoqueEnderecados + pendentesOperacionais;
+  const percentualAcompanhado = pct(s.emEstoqueEnderecados, totalAcompanhado);
+
   const alertas = useMemo(() => {
     const out: { tom: "erro" | "atencao" | "info"; titulo: string; detalhe: string }[] = [];
     // Somente produtos COM estoque geram pendência de endereçamento.
-    if (s.emEstoqueSemEndereco > 0)
+    if (pendentesOperacionais > 0)
       out.push({
         tom: "erro",
-        titulo: `${fmt(s.emEstoqueSemEndereco)} produtos em estoque sem endereço.`,
-        detalhe: `${fmtPct(pct(s.emEstoqueSemEndereco, Math.max(s.emEstoque, 1)))} dos produtos com estoque`,
+        titulo: `${fmt(pendentesOperacionais)} produtos em estoque sem endereço.`,
+        detalhe: `${fmtPct(pct(pendentesOperacionais, Math.max(totalAcompanhado, 1)))} dos produtos acompanhados para endereçamento`,
       });
     if (pendentes > 0)
       out.push({
@@ -205,7 +236,7 @@ function Painel() {
         detalhe: erroImport.nome_arquivo,
       });
     return out;
-  }, [s, pendentes, importacoes, caixas]);
+  }, [s, pendentesOperacionais, totalAcompanhado, pendentes, importacoes, caixas]);
 
   const primeiroNome = (perfil?.nome || perfil?.email || "").split(/[\s@]/)[0];
 
@@ -263,13 +294,13 @@ function Painel() {
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Acompanhamento do estoque</p>
             <h3 className="mt-1 text-base font-semibold tracking-tight">Endereçamento dos produtos em estoque</h3>
             <p className="mt-1 text-xs text-muted-foreground">
-              {fmt(s.emEstoqueEnderecados)} de {fmt(s.emEstoque)} produtos com estoque já possuem endereço.
+              {fmt(s.emEstoqueEnderecados)} de {fmt(totalAcompanhado)} produtos acompanhados já possuem endereço.
             </p>
           </div>
-          <p className="font-mono text-2xl font-bold tracking-tight text-primary sm:text-3xl">{fmtPct(s.percEnderecamento)}</p>
+          <p className="font-mono text-2xl font-bold tracking-tight text-primary sm:text-3xl">{carregandoMovs ? "—" : fmtPct(percentualAcompanhado)}</p>
         </div>
-        <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Percentual de produtos em estoque endereçados" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0, Math.min(100, s.percEnderecamento))}>
-          <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${Math.max(0, Math.min(100, s.percEnderecamento))}%` }} />
+        <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Percentual de produtos em estoque endereçados" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0, Math.min(100, percentualAcompanhado))}>
+          <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${Math.max(0, Math.min(100, percentualAcompanhado))}%` }} />
         </div>
       </section>
 
@@ -284,7 +315,7 @@ function Painel() {
         <Kpi
           icone={TriangleAlert}
           tom="destructive"
-          valor={s.emEstoqueSemEndereco}
+          valor={carregandoMovs ? 0 : pendentesOperacionais}
           rotulo="Pendentes de Endereço"
           nota="Produtos com estoque sem posição"
         />
