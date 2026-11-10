@@ -228,9 +228,9 @@ function Importacoes() {
     if (!previa) return;
     setGravando(true);
     try {
-      await confirmarImportacao(previa, (f, t) => setProgresso(Math.round((f / t) * 100)));
+      const importacaoId = await confirmarImportacao(previa, (f, t) => setProgresso(Math.round((f / t) * 100)));
       try {
-        const movs = await registrarMovimentacoes(previa);
+        const movs = await registrarMovimentacoes(previa, importacaoId);
         if (movs) toast.success(`${movs} movimentação(ões) registrada(s)`);
       } catch (e) {
         toast.warning(e instanceof Error ? e.message : "Movimentações não registradas");
