@@ -256,7 +256,7 @@ export function itensFolhaEnderecamento(
 
   // Pendência atual: todo SKU da Base Geral com saldo positivo sem endereço
   // oficial, subposição ou caixa fechada. Não depende de ter movimentação.
-  for (const material of materiais) {
+  for (const material of Array.isArray(materiais) ? materiais : []) {
     const atual = material.estoque ?? 0;
     if (atual <= 0 || skusEnderecados.has(material.sku) || itens.has(material.sku)) continue;
     itens.set(material.sku, {
