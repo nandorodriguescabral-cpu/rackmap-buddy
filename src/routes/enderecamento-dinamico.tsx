@@ -227,24 +227,26 @@ function EnderecamentoDinamico() {
         </div>
       ) : (
         <>
-          <div className="mt-4 flex items-center gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <div className="mt-3 flex items-center">
+            <div className="group relative flex h-10 w-full min-w-0 items-center rounded-lg border border-border/70 bg-muted/30 transition-colors focus-within:border-primary/50 focus-within:bg-background focus-within:ring-2 focus-within:ring-primary/10">
+              <Search className="pointer-events-none absolute left-3 size-4 shrink-0 text-muted-foreground/80 transition-colors group-focus-within:text-primary" />
               <Input
                 value={termoBusca}
                 onChange={(e) => setTermoBusca(e.target.value)}
-                placeholder="Buscar rack, SKU, descrição ou posição..."
-                className="pl-9 pr-9"
+                placeholder="Buscar SKU, descrição, rack ou posição"
+                aria-label="Buscar no Endereçamento Auxiliar"
+                className="h-full min-w-0 border-0 bg-transparent pl-9 pr-10 text-sm shadow-none placeholder:text-muted-foreground/70 focus-visible:ring-0 focus-visible:ring-offset-0"
               />
               {termoBusca && (
                 <Button
                   size="icon"
                   variant="ghost"
-                  className="absolute top-1/2 right-1 size-7 -translate-y-1/2 text-muted-foreground"
+                  className="absolute right-1 size-7 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                   onClick={() => setTermoBusca("")}
                   title="Limpar busca"
+                  aria-label="Limpar busca"
                 >
-                  <X className="size-3.5" /><span className="sr-only">Limpar busca</span>
+                  <X className="size-3.5" />
                 </Button>
               )}
             </div>
