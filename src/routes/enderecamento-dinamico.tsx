@@ -661,7 +661,7 @@ function RackDinamicoLinha({ linha, rack, atual, anterior, destaque, onSeleciona
 }) {
   return (
     <>
-      <span className="sticky left-0 z-10 grid min-h-24 place-content-center rounded-md bg-background text-center">
+      <span className="sticky left-0 z-10 grid h-28 place-content-center bg-transparent px-1 text-center leading-none">
         <span className="text-[10px] font-semibold text-muted-foreground uppercase">Linha</span>
         <span className="text-xl font-bold">{String(linha).padStart(2, "0")}</span>
       </span>
@@ -671,25 +671,25 @@ function RackDinamicoLinha({ linha, rack, atual, anterior, destaque, onSeleciona
         const estado = statusPosicao(posicao);
         return (
           <div id={`din-pos-${rack.id}-${posicao.id}`} key={posicao.id} className={cn(
-            "relative min-h-24 rounded-md border border-border/80 bg-white p-2 text-foreground shadow-sm transition-colors hover:border-primary/60",
+            "relative h-28 w-full min-w-0 overflow-hidden rounded-sm border border-slate-200 bg-white p-2.5 text-left text-slate-800 shadow-sm transition-[box-shadow,transform,border-color] duration-200 hover:border-primary/60",
             estado === "cheia" && "border-amber-400/70",
             estado === "ocupada" && "border-success/40",
             atual === posicao.id && "border-primary ring-2 ring-primary/40",
             anterior === posicao.id && atual !== posicao.id && "border-warning ring-1 ring-warning/50",
             destaque === posicao.id && "animate-pulse ring-4 ring-primary/60",
           )}>
-            <Button variant="ghost" onClick={() => onSelecionar(posicao.id)} className="h-auto min-h-20 w-full justify-start p-0 text-left text-foreground hover:bg-transparent">
+            <Button variant="ghost" onClick={() => onSelecionar(posicao.id)} className="h-full min-h-20 w-full items-stretch justify-start overflow-hidden p-0 pb-7 text-left text-slate-800 whitespace-normal hover:bg-transparent">
               <span className="block w-full">
                 <span className="block text-xs font-semibold text-muted-foreground">Posição {posicao.id}</span>
                 {posicao.sku ? (
                   <>
-                    <span className="mt-1 block text-lg font-bold">{posicao.sku}</span>
-                    <span className="mt-1 block line-clamp-2 text-xs font-normal leading-snug text-muted-foreground">{posicao.descricao}</span>
+                    <span className="mt-1 block truncate text-base font-extrabold leading-tight tracking-tight text-slate-800 sm:text-lg">{posicao.sku}</span>
+                    <span className="mt-1 block line-clamp-2 text-[10px] font-normal leading-snug text-slate-600 sm:text-[11px]">{posicao.descricao}</span>
                   </>
                 ) : null}
                 <span className={cn(
-                  "mt-2 block text-[11px] font-semibold uppercase",
-                  estado === "cheia" ? "text-destructive" : estado === "ocupada" ? "text-success" : "text-muted-foreground",
+                  "mt-1 block text-[10px] font-semibold uppercase",
+                  estado === "cheia" ? "text-amber-700" : estado === "ocupada" ? "text-emerald-700" : "text-slate-500",
                 )}>
                   {estado === "cheia" ? "Cheia — sem espaço" : estado === "ocupada" ? "Ocupada" : "Livre"}
                 </span>
