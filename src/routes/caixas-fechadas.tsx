@@ -1233,7 +1233,7 @@ function EditorSku({
       const texto = resultado.data.text
         .replace(/[Oo]/g, "0")
         .replace(/[Il|]/g, "1");
-      const correspondencias = [...texto.matchAll(/(?:^|\\D)(0[1-9]|1[0-2])\\s*[./-]\\s*(20\\d{2}|\\d{2})(?!\\d)/g)];
+      const correspondencias = [...texto.matchAll(/(?:^|\D)(0[1-9]|1[0-2])\s*[./-]\s*(20\d{2}|\d{2})(?!\d)/g)];
       const datas = correspondencias.map((item) => {
         const mes = item[1];
         const anoBruto = item[2];
