@@ -552,11 +552,14 @@ function RackDinamicoView({ rack, destaque, descPorSku, onSalvarPosicao }: {
         </span>
       </div>
 
-      <div className="mt-3 max-h-[72vh] overflow-auto overscroll-contain [scrollbar-gutter:stable]">
-        <div className="grid w-max min-w-full gap-2" style={{ gridTemplateColumns: `3.5rem repeat(${rack.colunas}, minmax(8.5rem, 1fr))` }}>
-          <span className="sticky top-0 left-0 z-20 rounded-md bg-card" />
+      <div className="mt-3 max-h-[72vh] overflow-auto overscroll-contain px-1 pb-3 [scrollbar-gutter:stable]">
+        <div
+          className="grid w-max items-end gap-x-2 gap-y-3 sm:gap-x-3 sm:gap-y-4"
+          style={{ gridTemplateColumns: `3rem repeat(${rack.colunas}, minmax(6.5rem, 8.5rem))` }}
+        >
+          <span className="sticky top-0 left-0 z-20 h-7 bg-background" />
           {Array.from({ length: rack.colunas }, (_, coluna) => (
-            <span key={coluna} className="sticky top-0 z-10 rounded-md bg-background py-2 text-center text-xs font-bold text-muted-foreground">
+            <span key={coluna} className="sticky top-0 z-10 grid h-7 place-items-center bg-background text-xs font-bold text-muted-foreground">
               {rotuloColuna(coluna)}
             </span>
           ))}
