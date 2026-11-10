@@ -361,16 +361,6 @@ function MovimentacaoPage() {
           <ArrowUpRight className="size-4" /> Movimentações
         </button>
       </div>
-      {abaAtiva === "movimentacoes" && (
-      <>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi rotulo="SKUs com entrada" valor={kpis.skus} />
-        <Kpi rotulo="Unidades adicionadas" valor={kpis.unidades} />
-        <Kpi rotulo="Sem endereço oficial" valor={kpis.sem} />
-        <Kpi rotulo="Com endereço oficial" valor={kpis.com} />
-      </div>
-
-      
       <section className="mt-4 rounded-xl border border-border bg-card p-3 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div><h2 className="text-sm font-bold">Análise de saídas</h2><p className="text-xs text-muted-foreground">Ranking calculado pelas reduções registradas entre importações da Base Geral.</p></div>
@@ -412,7 +402,19 @@ function MovimentacaoPage() {
         </div>
         {produtosAnaliseVisiveis.length > limiteAnalise && <Button variant="outline" size="sm" className="mt-3 w-full" onClick={() => setLimiteAnalise((limite) => limite + 100)}>Carregar mais 100 produtos</Button>}
         <p className="mt-2 text-[10px] text-muted-foreground">As reduções são calculadas comparando snapshots completos consecutivos da Base Geral. SKUs sem comparação possível ficam em “Sem histórico”; ajustes e outras movimentações também podem gerar reduções. O estoque atual vem da última Base Geral confirmada.</p>
-      </section>
+      </section
+
+      {abaAtiva === "movimentacoes" && (
+      <>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi rotulo="SKUs com entrada" valor={kpis.skus} />
+        <Kpi rotulo="Unidades adicionadas" valor={kpis.unidades} />
+        <Kpi rotulo="Sem endereço oficial" valor={kpis.sem} />
+        <Kpi rotulo="Com endereço oficial" valor={kpis.com} />
+      </div>
+
+      
+>
 
 <section className="mt-4 rounded-xl border border-border bg-card p-3 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
