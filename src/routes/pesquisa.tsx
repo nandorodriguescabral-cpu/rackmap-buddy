@@ -1,7 +1,7 @@
 import { skusDaPosicao } from "@/lib/sku";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { Boxes, Building2, ChevronDown, Grid3X3, ImageOff, Loader2, Map as MapaIcone, MapPin, MoreVertical, Ruler, Search } from "lucide-react";
+import { Boxes, Building2, ChevronDown, SlidersHorizontal, Grid3X3, ImageOff, Loader2, Map as MapaIcone, MapPin, MoreVertical, Ruler, Search } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -80,6 +80,7 @@ function Pesquisa() {
   const [mostrarDuplicados, setMostrarDuplicados] = useState(false);
   /** Mais de uma rua pode ser combinada; dentro do grupo, os resultados usam OU. */
   const [ruasFiltro, setRuasFiltro] = useState<string[]>([]);
+  const [mostrarFiltros, setMostrarFiltros] = useState(false);
   /** Renderização incremental: evita montar centenas de cards de uma vez. */
   const [limite, setLimite] = useState(30);
   const [racksDinamicos, setRacksDinamicos] = useState<RackDinamico[]>([]);
@@ -356,6 +357,10 @@ function Pesquisa() {
     [posicoes],
   );
 
+  const totalFiltrosAtivos =
+    filtrosEndereco.length + filtrosEstoque.length +
+    Number(filtrarCaixas) + Number(mostrarDuplicados) + ruasFiltro.length;
+
   const trocarImagem = async (sku: string) => {
     const url = window.prompt("URL da imagem do produto (deixe vazio para remover):", "");
     if (url === null) return;
@@ -399,11 +404,52 @@ function Pesquisa() {
         />
       </div>
 
-      <section className="mt-3 rounded-2xl border border-border/75 bg-card p-3 shadow-[0_2px_8px_rgba(15,35,65,0.035)] sm:p-4">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <p className="text-[10px] font-extrabold tracking-[0.14em] text-muted-foreground uppercase">Filtros</p>
-          {(filtrosEndereco.length > 0 || filtrosEstoque.length > 0 || filtrarCaixas || mostrarDuplicados || ruasFiltro.length > 0) && (
+      <section className="mt-2">
+        <div className="flex min-h-10 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setMostrarFiltros((atual) => !atual)}
+            aria-expanded={mostrarFiltros}
+            className={cn(
+              "inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition-colors",
+              mostrarFiltros || totalFiltrosAtivos > 0
+                ? "border-primary/25 bg-primary/[0.06] text-primary"
+                : "border-border/70 bg-card text-muted-foreground hover:bg-muted/50 hover:text-foreground",
+            )}
+          >
+            <SlidersHorizontal className="size-3.5" />
+            <span>Filtros</span>
+            {totalFiltrosAtivos > 0 && (
+              <span className="grid min-w-5 place-items-center rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold leading-none text-primary-foreground">
+                {totalFiltrosAtivos}
+              </span>
+            )}
+            <ChevronDown className={cn("size-3.5 transition-transform", mostrarFiltros && "rotate-180")} />
+          </button>
+          {totalFiltrosAtivos > 0 ? (
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto whitespace-nowrap">
+              {filtrosEndereco.map((f) => (
+                <span key={f} className="rounded-md bg-primary/8 px-2 py-1 text-[10px] font-medium text-primary">
+                  {f === "enderecados" ? "Endereçados" : "Sem endereço"}
+                </span>
+              ))}
+              {filtrosEstoque.map((f) => (
+                <span key={f} className="rounded-md bg-primary/8 px-2 py-1 text-[10px] font-medium text-primary">
+                  {f === "comestoque" ? "Em estoque" : "Sem estoque"}
+                </span>
+              ))}
+              {filtrarCaixas && <span className="rounded-md bg-primary/8 px-2 py-1 text-[10px] font-medium text-primary">Caixas fechadas</span>}
+              {mostrarDuplicados && <span className="rounded-md bg-primary/8 px-2 py-1 text-[10px] font-medium text-primary">Duplicados</span>}
+              {ruasFiltro.map((r) => (
+                <span key={r} className="rounded-md bg-primary/8 px-2 py-1 text-[10px] font-medium text-primary">{rotuloRua(r)}</span>
+              ))}
+            </div>
+          ) : (
+            <span className="truncate text-[11px] text-muted-foreground">Refine os resultados por endereço, estoque, armazenamento ou rua</span>
+          )}
+          {totalFiltrosAtivos > 0 && (
             <button
+              type="button"
               onClick={() => iniciarFiltro(() => {
                 setFiltrosEndereco([]);
                 setFiltrosEstoque([]);
@@ -411,98 +457,102 @@ function Pesquisa() {
                 setMostrarDuplicados(false);
                 setRuasFiltro([]);
               })}
-              className="text-[11px] font-semibold text-primary hover:underline"
+              className="shrink-0 px-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:text-primary"
             >
-              Limpar filtros
+              Limpar
             </button>
           )}
         </div>
 
-        <div className="space-y-3">
-          <div>
-            <p className="mb-1.5 text-[9px] font-bold tracking-[0.12em] text-muted-foreground uppercase">Endereçamento</p>
-            <div className="flex flex-wrap gap-1.5">
-              {([["enderecados", "Endereçados"], ["sem", "Sem endereço"]] as const).map(([value, label]) => {
-                const ativo = filtrosEndereco.includes(value);
-                return (
-                  <button key={value} onClick={() => iniciarFiltro(() => {
-                    setMostrarDuplicados(false);
-                    setFiltrosEndereco((atual) => ativo ? atual.filter((x) => x !== value) : [...atual, value]);
-                  })} aria-pressed={ativo}
-                    className={cn("rounded-lg border px-3 py-2 text-[11px] font-semibold transition-colors", ativo ? "border-primary/35 bg-primary/10 text-primary" : "border-border/70 bg-background text-muted-foreground hover:bg-muted")}
-                  >{label}</button>
-                );
-              })}
-            </div>
-          </div>
+        {mostrarFiltros && (
+          <div className="mt-2 rounded-xl border border-border/70 bg-card p-3 shadow-[0_2px_8px_rgba(15,35,65,0.025)]">
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div>
+                <p className="mb-1.5 text-[9px] font-bold tracking-[0.12em] text-muted-foreground uppercase">Endereçamento</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {([["enderecados", "Endereçados"], ["sem", "Sem endereço"]] as const).map(([value, label]) => {
+                    const ativo = filtrosEndereco.includes(value);
+                    return (
+                      <button key={value} onClick={() => iniciarFiltro(() => {
+                        setMostrarDuplicados(false);
+                        setFiltrosEndereco((atual) => ativo ? atual.filter((x) => x !== value) : [...atual, value]);
+                      })} aria-pressed={ativo}
+                        className={cn("rounded-md border px-2.5 py-1.5 text-[10px] font-semibold transition-colors", ativo ? "border-primary/35 bg-primary/10 text-primary" : "border-border/70 bg-background text-muted-foreground hover:bg-muted")}
+                      >{label}</button>
+                    );
+                  })}
+                </div>
+              </div>
 
-          <div>
-            <p className="mb-1.5 text-[9px] font-bold tracking-[0.12em] text-muted-foreground uppercase">Estoque</p>
-            <div className="flex flex-wrap gap-1.5">
-              {([["comestoque", "Em estoque"], ["semestoque", "Sem estoque"]] as const).map(([value, label]) => {
-                const ativo = filtrosEstoque.includes(value);
-                return (
-                  <button key={value} onClick={() => iniciarFiltro(() => {
-                    setMostrarDuplicados(false);
-                    setFiltrosEstoque((atual) => ativo ? atual.filter((x) => x !== value) : [...atual, value]);
-                  })} aria-pressed={ativo}
-                    className={cn("rounded-lg border px-3 py-2 text-[11px] font-semibold transition-colors", ativo ? "border-primary/35 bg-primary/10 text-primary" : "border-border/70 bg-background text-muted-foreground hover:bg-muted")}
-                  >{label}</button>
-                );
-              })}
-            </div>
-          </div>
+              <div>
+                <p className="mb-1.5 text-[9px] font-bold tracking-[0.12em] text-muted-foreground uppercase">Estoque</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {([["comestoque", "Em estoque"], ["semestoque", "Sem estoque"]] as const).map(([value, label]) => {
+                    const ativo = filtrosEstoque.includes(value);
+                    return (
+                      <button key={value} onClick={() => iniciarFiltro(() => {
+                        setMostrarDuplicados(false);
+                        setFiltrosEstoque((atual) => ativo ? atual.filter((x) => x !== value) : [...atual, value]);
+                      })} aria-pressed={ativo}
+                        className={cn("rounded-md border px-2.5 py-1.5 text-[10px] font-semibold transition-colors", ativo ? "border-primary/35 bg-primary/10 text-primary" : "border-border/70 bg-background text-muted-foreground hover:bg-muted")}
+                      >{label}</button>
+                    );
+                  })}
+                </div>
+              </div>
 
-          <div>
-            <p className="mb-1.5 text-[9px] font-bold tracking-[0.12em] text-muted-foreground uppercase">Armazenamento e análise</p>
-            <div className="flex flex-wrap gap-1.5">
-              <button onClick={() => iniciarFiltro(() => { setMostrarDuplicados(false); setFiltrarCaixas((atual) => !atual); })}
-                aria-pressed={filtrarCaixas}
-                className={cn("rounded-lg border px-3 py-2 text-[11px] font-semibold transition-colors", filtrarCaixas ? "border-primary/35 bg-primary/10 text-primary" : "border-border/70 bg-background text-muted-foreground hover:bg-muted")}
-              >Caixas fechadas</button>
-              <button onClick={() => iniciarFiltro(() => {
-                const novo = !mostrarDuplicados;
-                setMostrarDuplicados(novo);
-                if (novo) {
-                  setFiltrosEndereco([]);
-                  setFiltrosEstoque([]);
-                  setFiltrarCaixas(false);
-                  setRuasFiltro([]);
-                }
-              })} aria-pressed={mostrarDuplicados}
-                className={cn("rounded-lg border px-3 py-2 text-[11px] font-semibold transition-colors", mostrarDuplicados ? "border-primary/35 bg-primary/10 text-primary" : "border-border/70 bg-background text-muted-foreground hover:bg-muted")}
-              >Endereços duplicados</button>
+              <div>
+                <p className="mb-1.5 text-[9px] font-bold tracking-[0.12em] text-muted-foreground uppercase">Armazenamento e análise</p>
+                <div className="flex flex-wrap gap-1.5">
+                  <button onClick={() => iniciarFiltro(() => { setMostrarDuplicados(false); setFiltrarCaixas((atual) => !atual); })}
+                    aria-pressed={filtrarCaixas}
+                    className={cn("rounded-md border px-2.5 py-1.5 text-[10px] font-semibold transition-colors", filtrarCaixas ? "border-primary/35 bg-primary/10 text-primary" : "border-border/70 bg-background text-muted-foreground hover:bg-muted")}
+                  >Caixas fechadas</button>
+                  <button onClick={() => iniciarFiltro(() => {
+                    const novo = !mostrarDuplicados;
+                    setMostrarDuplicados(novo);
+                    if (novo) {
+                      setFiltrosEndereco([]);
+                      setFiltrosEstoque([]);
+                      setFiltrarCaixas(false);
+                      setRuasFiltro([]);
+                    }
+                  })} aria-pressed={mostrarDuplicados}
+                    className={cn("rounded-md border px-2.5 py-1.5 text-[10px] font-semibold transition-colors", mostrarDuplicados ? "border-primary/35 bg-primary/10 text-primary" : "border-border/70 bg-background text-muted-foreground hover:bg-muted")}
+                  >Endereços duplicados</button>
+                </div>
+              </div>
             </div>
+
+            {ruas.length > 0 && (
+              <div className="mt-3 border-t border-border/60 pt-3">
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <p className="text-[9px] font-bold tracking-[0.12em] text-muted-foreground uppercase">Ruas</p>
+                  <span className="text-[10px] text-muted-foreground">{ruasFiltro.length ? `${ruasFiltro.length} selecionada(s)` : "Todas as ruas"}</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {ruas.map((r) => {
+                    const ativo = ruasFiltro.includes(r);
+                    return (
+                      <button key={r} onClick={() => iniciarFiltro(() => {
+                        setMostrarDuplicados(false);
+                        setRuasFiltro((atual) => ativo ? atual.filter((x) => x !== r) : [...atual, r]);
+                      })} aria-pressed={ativo}
+                        className={cn("rounded-md border px-2.5 py-1.5 text-[10px] font-semibold uppercase transition-colors", ativo ? "border-primary/35 bg-primary/10 text-primary" : "border-border/70 bg-background text-muted-foreground hover:bg-muted")}
+                      >{rotuloRua(r)}</button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            <p className="mt-3 text-[10px] text-muted-foreground">
+              Você pode combinar opções da mesma categoria e refinar por categorias diferentes.
+            </p>
           </div>
-        </div>
-        <p className="mt-3 border-t border-border/60 pt-2 text-[10px] text-muted-foreground">
-          Você pode combinar filtros. Opções da mesma categoria ampliam a busca; categorias diferentes refinam os resultados.
-        </p>
+        )}
       </section>
 
-      {ruas.length > 0 && (
-        <section className="mt-3 rounded-2xl border border-border/70 bg-card p-3">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <p className="text-[10px] font-extrabold tracking-[0.12em] text-muted-foreground uppercase">Ruas</p>
-            <span className="text-[10px] text-muted-foreground">{ruasFiltro.length ? `${ruasFiltro.length} selecionada(s)` : "Todas as ruas"}</span>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {ruas.map((r) => {
-              const ativo = ruasFiltro.includes(r);
-              return (
-                <button key={r} onClick={() => iniciarFiltro(() => {
-                  setMostrarDuplicados(false);
-                  setRuasFiltro((atual) => ativo ? atual.filter((x) => x !== r) : [...atual, r]);
-                })} aria-pressed={ativo}
-                  className={cn("rounded-lg border px-3 py-2 text-[11px] font-semibold uppercase transition-colors", ativo ? "border-primary/35 bg-primary/10 text-primary" : "border-border/70 bg-background text-muted-foreground hover:bg-muted")}
-                >{rotuloRua(r)}</button>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {mostrarDuplicados ? (
+            {mostrarDuplicados ? (
         <>
           <p className="mt-4 text-sm font-semibold text-muted-foreground">
             {duplicados.length} SKU(s) com mais de um endereço na Linha de Separação
