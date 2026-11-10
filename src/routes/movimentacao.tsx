@@ -6,6 +6,9 @@ import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useApp } from "@/lib/store";
+import { indicadoresProdutos } from "@/lib/indicadores";
+import { listarLayouts } from "@/lib/layout-interno";
+import { carregarCaixas } from "@/lib/caixas";
 import { skusDaPosicao } from "@/lib/sku";
 import { cn } from "@/lib/utils";
 import {
@@ -41,7 +44,8 @@ export const Route = createFileRoute("/movimentacao")({
 type Filtro = "todos" | "entrada" | "reducao" | "enderecados" | "nao_enderecados";
 
 function MovimentacaoPage() {
-  const { pronto, carregar, posicoes } = useApp();
+  const { pronto, carregar, posicoes, materiais, ultimaSync } = useApp();
+  const [enderecadosExtras, setEnderecadosExtras] = useState<string[]>([]);
   const [itens, setItens] = useState<Movimentacao[]>([]);
   const [movsUltimaImportacao, setMovsUltimaImportacao] = useState<Movimentacao[]>([]);
   const [historico, setHistorico] = useState<HistoricoBaseGeral[]>([]);
@@ -54,6 +58,20 @@ function MovimentacaoPage() {
   useEffect(() => {
     if (!pronto) void carregar();
   }, [pronto, carregar]);
+  useEffect(() => {
+    let ativo = true;
+    void Promise.all([
+      listarLayouts().catch(() => []),
+      carregarCaixas().catch(() => []),
+    ]).then(([layouts, caixas]) => {
+      if (!ativo) return;
+      setEnderecadosExtras([
+        ...layouts.flatMap((layout) => layout.subposicoes.map((sub) => sub.sku)),
+        ...caixas.map((caixa) => caixa.sku).filter(Boolean),
+      ]);
+    });
+    return () => { ativo = false; };
+  }, [ultimaSync]);
 
   const buscar = async () => {
     setCarregando(true);
@@ -79,8 +97,16 @@ function MovimentacaoPage() {
   }, []);
 
   const skusOficiais = useMemo(
-    () => new Set(posicoes.flatMap((p) => skusDaPosicao(p.codigo))),
-    [posicoes],
+    () => new Set([
+      ...posicoes.flatMap((p) => skusDaPosicao(p.codigo)),
+      ...enderecadosExtras,
+    ]),
+    [posicoes, enderecadosExtras],
+  );
+
+  const indicadores = useMemo(
+    () => indicadoresProdutos(materiais, posicoes, [], enderecadosExtras),
+    [materiais, posicoes, enderecadosExtras],
   );
 
   const lista = useMemo(() => {
@@ -101,31 +127,32 @@ function MovimentacaoPage() {
     const entradas = lista.filter((m) => m.tipo === "entrada");
     const unidades = entradas.reduce((s, m) => s + m.quantidade, 0);
     const skus = new Set(entradas.map((m) => m.sku));
-    const sem = [...new Set(lista.map((m) => m.sku))].filter((s) => !skusOficiais.has(s)).length;
     return {
       skus: skus.size,
       unidades,
-      sem,
-      com: [...new Set(lista.map((m) => m.sku))].length - sem,
+      sem: indicadores.emEstoqueSemEndereco,
+      com: indicadores.emEstoqueEnderecados,
     };
-  }, [lista, skusOficiais]);
+  }, [lista, indicadores]);
 
   const itensFolha = useMemo(
-    () => itensFolhaEnderecamento(movsUltimaImportacao, posicoes),
-    [movsUltimaImportacao, posicoes],
+    () => itensFolhaEnderecamento(movsUltimaImportacao, posicoes, materiais, enderecadosExtras),
+    [movsUltimaImportacao, posicoes, materiais, enderecadosExtras],
   );
 
   const exportar = () => {
-    const ultimaImportacao = historico[0];
-    if (!ultimaImportacao || !itensFolha.length) {
-      toast.info("A última importação não possui novos SKUs nem aumentos de estoque endereçados no PDV.");
+    if (!itensFolha.length) {
+      toast.info("Não há SKUs novos, aumentos no PDV ou produtos em estoque sem endereço.");
       return;
     }
-    const blob = planilhaEnderecamento(itensFolha, ultimaImportacao.nome_arquivo, ultimaImportacao.created_at);
+    const ultimaImportacao = historico[0];
+    const nomeArquivo = ultimaImportacao?.nome_arquivo || "Base Geral atual";
+    const dataImportacao = ultimaImportacao?.created_at || new Date().toISOString();
+    const blob = planilhaEnderecamento(itensFolha, nomeArquivo, dataImportacao);
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `VD-AMS-Enderecamento-${new Date(ultimaImportacao.created_at).toISOString().slice(0, 10)}.xlsx`;
+    a.download = `VD-AMS-Enderecamento-${new Date(dataImportacao).toISOString().slice(0, 10)}.xlsx`;
     a.click();
     URL.revokeObjectURL(url);
     toast.success(`Folha gerada com ${itensFolha.length} SKU(s) para endereçamento.`);
