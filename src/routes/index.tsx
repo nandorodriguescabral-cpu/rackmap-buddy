@@ -16,7 +16,6 @@ import { useApp } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { historicoImportacoes, type RegistroImportacao } from "@/lib/materiais";
 import { indicadoresProdutos } from "@/lib/indicadores";
-import { listarLayouts } from "@/lib/layout-interno";
 import { carregarCaixas, resumoCaixas } from "@/lib/caixas";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -83,8 +82,6 @@ function Painel() {
   } = useApp();
   const [atualizando, setAtualizando] = useState(false);
   const [importacoes, setImportacoes] = useState<RegistroImportacao[]>([]);
-  /** SKUs endereçados fora da Linha de Separação (Porta-Palete e Layout Interno). */
-  const [outrosEnderecados, setOutrosEnderecados] = useState<string[]>([]);
   /** Resumo das Caixas Fechadas (planilha online): ocupação e validade. */
   const [caixas, setCaixas] = useState({ total: 0, ocupados: 0, vencidos: 0, criticos: 0, atencao: 0 });
   const [rotinas, setRotinas] = useState<{
@@ -163,23 +160,14 @@ function Painel() {
     void historicoImportacoes().then(setImportacoes);
   }, []);
 
-  // Subposições e caixas fechadas contam como endereçamento real.
+  // Caixas Fechadas têm indicador próprio e nunca contam como endereço oficial.
   useEffect(() => {
-    void Promise.all([
-      listarLayouts().catch(() => []),
-      carregarCaixas().catch(() => []),
-    ]).then(([layouts, cx]) => {
-      setCaixas(resumoCaixas(cx));
-      setOutrosEnderecados([
-        ...layouts.flatMap((l) => l.subposicoes.map((s) => s.sku)),
-        ...cx.map((e) => e.sku).filter(Boolean),
-      ]);
-    });
+    void carregarCaixas().catch(() => []).then((cx) => setCaixas(resumoCaixas(cx)));
   }, [ultimaSync]);
 
   const s = useMemo(
-    () => indicadoresProdutos(materiais, posicoes, produtos, outrosEnderecados),
-    [posicoes, produtos, materiais, outrosEnderecados],
+    () => indicadoresProdutos(materiais, posicoes, produtos),
+    [posicoes, produtos, materiais],
   );
 
   const alertas = useMemo(() => {
