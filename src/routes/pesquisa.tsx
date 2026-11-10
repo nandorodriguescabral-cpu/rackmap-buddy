@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { enderecoCompleto, pesquisar, useApp } from "@/lib/store";
 import { enderecoCurto, rotuloRua } from "@/lib/endereco";
 import { cn } from "@/lib/utils";
-import { buscar, criarIndice } from "@/lib/busca";
+import { buscar, criarIndice, normalizarTexto } from "@/lib/busca";
 import { useDados } from "@/lib/dados-cache";
 import { listarLayouts, subendereco, type LayoutInterno } from "@/lib/layout-interno";
 import { carregarCaixas, rotuloValidade, estadoValidade, estaRetirada, type EspacoCaixa } from "@/lib/caixas";
@@ -311,9 +311,31 @@ function Pesquisa() {
       return 3;
     };
 
-    // sort é estável: em cada faixa mantém a ordem de relevância calculada
-    // pelo mecanismo de busca inteligente.
-    return [...porRua].sort((a, b) => prioridade(a) - prioridade(b));
+    // Correspondências exatas ficam acima das prioridades operacionais.
+    // Assim, um SKU/descrição exatos não ficam escondidos por produtos com estoque.
+    const consultaOriginal = consulta.trim();
+    const consultaNormalizada = normalizarTexto(consultaOriginal);
+    const consultaNumerica = consultaOriginal.replace(/\D/g, "");
+    const consultaSku = /^\d{1,6}$/.test(consultaOriginal)
+      ? consultaOriginal.padStart(5, "0").slice(-5)
+      : "";
+
+    const prioridadeExatidao = (r: (typeof catalogoCompleto)[number]) => {
+      const codigoExato =
+        (!!consultaSku && r.codigo === consultaSku) ||
+        (!!consultaNumerica && r.codigo === consultaNumerica);
+      const descricaoExata =
+        !!consultaNormalizada &&
+        normalizarTexto(r.descricao) === consultaNormalizada;
+      return codigoExato || descricaoExata ? 0 : 1;
+    };
+
+    // Dentro de cada faixa, o sort estável preserva a relevância textual original.
+    return [...porRua].sort(
+      (a, b) =>
+        prioridadeExatidao(a) - prioridadeExatidao(b) ||
+        prioridade(a) - prioridade(b),
+    );
   }, [
     consulta, indice, catalogoCompleto, filtrosEndereco, filtrosEstoque, filtrarCaixas, caixasPorSku, ruasFiltro, posicoes,
     internosPorSku, indiceDinamico, sgi,
