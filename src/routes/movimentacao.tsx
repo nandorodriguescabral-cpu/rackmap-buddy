@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, Download, Loader2, RefreshCw } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, CheckCircle2, ChevronDown, Loader2, MapPin, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,6 @@ import {
   itensFolhaEnderecamento,
   listarHistoricoBaseGeral,
   listarMovimentacoes,
-  folhaEnderecamentoHtml,
   type HistoricoBaseGeral,
   type Movimentacao,
 } from "@/lib/movimentacao";
@@ -42,7 +41,7 @@ export const Route = createFileRoute("/movimentacao")({
 type Filtro = "todos" | "entrada" | "reducao" | "enderecados" | "nao_enderecados";
 
 function MovimentacaoPage() {
-  const { pronto, carregar, posicoes, materiais } = useApp();
+  const { pronto, carregar, posicoes, materiais, definirCodigo } = useApp();
   const [itens, setItens] = useState<Movimentacao[]>([]);
   const [movsUltimaImportacao, setMovsUltimaImportacao] = useState<Movimentacao[]>([]);
   const [historico, setHistorico] = useState<HistoricoBaseGeral[]>([]);
@@ -51,6 +50,8 @@ function MovimentacaoPage() {
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [de, setDe] = useState("");
   const [ate, setAte] = useState("");
+  const [itemAberto, setItemAberto] = useState<string | null>(null);
+  const [ruaSelecionada, setRuaSelecionada] = useState<string | null>(null);
 
   useEffect(() => {
     if (!pronto) void carregar();
@@ -120,23 +121,53 @@ function MovimentacaoPage() {
     [movsUltimaImportacao, posicoes, materiais],
   );
 
-  const exportar = () => {
-    if (!itensFolha.length) {
-      toast.info("Não há SKUs novos, aumentos no PDV ou produtos em estoque sem endereço.");
+  // A lista operacional só mostra SKUs ainda sem endereço oficial.
+  const itensParaEnderecar = useMemo(
+    () => itensFolha.filter((item) => !skusOficiais.has(item.sku)),
+    [itensFolha, skusOficiais],
+  );
+
+  // Respeita a capacidade operacional definida para cada posição: até 6 SKUs.
+  const posicoesDisponiveis = useMemo(
+    () => posicoes.filter((p) => p.status !== "cheia" && skusDaPosicao(p.codigo).length < 6),
+    [posicoes],
+  );
+
+  const ruasDisponiveis = useMemo(
+    () => [...new Set(posicoesDisponiveis.map((p) => p.estacao))].sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true })),
+    [posicoesDisponiveis],
+  );
+
+  const abrirSelecao = (sku: string) => {
+    if (itemAberto === sku) {
+      setItemAberto(null);
+      setRuaSelecionada(null);
       return;
     }
-    const ultimaImportacao = historico[0];
-    const nomeArquivo = ultimaImportacao?.nome_arquivo || "Base Geral atual";
-    const dataImportacao = ultimaImportacao?.created_at || new Date().toISOString();
-    const blob = folhaEnderecamentoHtml(itensFolha, nomeArquivo, dataImportacao);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `VD-AMS-Folha-Enderecamento-${new Date(dataImportacao).toISOString().slice(0, 10)}.html`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success("Folha baixada. Abra o arquivo para imprimir ou salvar em PDF.");
+    setItemAberto(sku);
+    setRuaSelecionada(ruasDisponiveis[0] ?? null);
   };
+
+  const enderecarSku = (sku: string, posId: string) => {
+    const resultado = definirCodigo(posId, sku);
+    if (!resultado.ok) {
+      toast.error(resultado.msg || "Não foi possível endereçar este SKU.");
+      return;
+    }
+    const destino = posicoes.find((p) => p.id === posId);
+    const endereco = destino
+      ? " em Rua " + destino.estacao.replace(/^rua\\s*/i, "") + " · Rack " + destino.rack + " · Linha " + destino.linha + " · Coluna " + destino.coluna
+      : "";
+    toast.success(sku + " endereçado" + endereco + ".");
+    setItemAberto(null);
+    setRuaSelecionada(null);
+  };
+
+  const gruposEnderecamento = [
+    { tipo: "NOVO SKU" as const, titulo: "Novos SKUs", descricao: "Produtos recém-incluídos na Base Geral", cor: "border-l-sky-500", badge: "bg-sky-500/10 text-sky-700 dark:text-sky-300" },
+    { tipo: "AUMENTO NO PDV" as const, titulo: "Aumentos no PDV", descricao: "Produtos com aumento e referência no PDV", cor: "border-l-amber-500", badge: "bg-amber-500/10 text-amber-700 dark:text-amber-300" },
+    { tipo: "SEM ENDEREÇO" as const, titulo: "Não endereçados", descricao: "SKUs com estoque físico sem posição oficial", cor: "border-l-rose-500", badge: "bg-rose-500/10 text-rose-700 dark:text-rose-300" },
+  ];
 
   const filtros: { id: Filtro; rotulo: string }[] = [
     { id: "todos", rotulo: "Todos" },
@@ -198,9 +229,9 @@ function MovimentacaoPage() {
           <Button variant="outline" size="sm" onClick={() => void buscar()} disabled={carregando}>
             {carregando ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />} Atualizar
           </Button>
-          <Button size="sm" className="ml-auto" onClick={exportar} disabled={!historico.length || !itensFolha.length}>
-            <Download className="size-4" /> Folha de endereçamento
-          </Button>
+          <div className="ml-auto flex items-center gap-2 rounded-lg bg-primary/5 px-3 py-2 text-xs font-semibold text-primary">
+            <MapPin className="size-4" /> {itensParaEnderecar.length} SKUs aguardando endereço
+          </div>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           {filtros.map((f) => (
@@ -218,6 +249,112 @@ function MovimentacaoPage() {
             </button>
           ))}
         </div>
+      </section>
+
+
+      <section className="mt-4 space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold">Central de endereçamento</h2>
+            <p className="text-xs text-muted-foreground">Selecione a rua e depois a posição para registrar o endereço oficial do SKU.</p>
+          </div>
+          <span className="text-xs text-muted-foreground">{itensParaEnderecar.length} pendentes nesta lista</span>
+        </div>
+
+        {carregando ? (
+          <div className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">Carregando SKUs para endereçamento...</div>
+        ) : itensParaEnderecar.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-border bg-card p-6 text-center">
+            <CheckCircle2 className="mx-auto size-7 text-success" />
+            <p className="mt-2 text-sm font-semibold">Nenhum SKU aguardando endereço</p>
+            <p className="mt-1 text-xs text-muted-foreground">Os SKUs desta lista já possuem endereço oficial ou não há novas pendências.</p>
+          </div>
+        ) : (
+          gruposEnderecamento.map((grupo) => {
+            const grupoItens = itensParaEnderecar.filter((item) => item.tipo === grupo.tipo);
+            if (!grupoItens.length) return null;
+            return (
+              <div key={grupo.tipo} className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+                <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-2.5">
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold">{grupo.titulo}</h3>
+                    <p className="text-[11px] text-muted-foreground">{grupo.descricao}</p>
+                  </div>
+                  <span className={cn("shrink-0 rounded-md px-2 py-1 text-xs font-bold", grupo.badge)}>{grupoItens.length}</span>
+                </div>
+                <div className="divide-y divide-border">
+                  {grupoItens.map((item) => {
+                    const aberto = itemAberto === item.sku;
+                    const posicoesDaRua = posicoesDisponiveis.filter((p) => p.estacao === ruaSelecionada);
+                    return (
+                      <article key={item.sku} className={cn("border-l-[3px] px-3 py-3", grupo.cor)}>
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-mono text-sm font-extrabold tracking-wide">{item.sku}</span>
+                              <span className={cn("rounded px-1.5 py-0.5 text-[9px] font-bold uppercase", grupo.badge)}>{grupo.tipo}</span>
+                            </div>
+                            <p className="mt-1 text-xs font-medium text-foreground">{item.descricao || "Sem descrição cadastrada"}</p>
+                            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
+                              <span>Estoque físico: <b className="text-foreground">{item.atual.toLocaleString("pt-BR")}</b></span>
+                              {item.tipo === "AUMENTO NO PDV" && <span>Aumento: <b className="text-foreground">{item.quantidade.toLocaleString("pt-BR")}</b></span>}
+                              {item.enderecoPdv && <span>Referência PDV: {item.enderecoPdv}</span>}
+                            </div>
+                          </div>
+                          <Button size="sm" variant={aberto ? "secondary" : "outline"} className="h-8 shrink-0 text-xs" onClick={() => abrirSelecao(item.sku)}>
+                            {aberto ? "Fechar seleção" : "Selecionar endereço"}
+                            <ChevronDown className={cn("ml-1 size-3.5 transition-transform", aberto && "rotate-180")} />
+                          </Button>
+                        </div>
+
+                        {aberto && (
+                          <div className="mt-3 rounded-lg border border-border bg-muted/30 p-3">
+                            <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">1. Selecione a rua</p>
+                            {ruasDisponiveis.length ? (
+                              <div className="flex flex-wrap gap-2">
+                                {ruasDisponiveis.map((rua) => (
+                                  <button key={rua} type="button" onClick={() => setRuaSelecionada(rua)} className={cn("rounded-lg border px-3 py-2 text-xs font-bold transition-colors", ruaSelecionada === rua ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-primary/50")}>
+                                    {/^rua\s*/i.test(rua) ? rua : "Rua " + rua}
+                                  </button>
+                                ))}
+                              </div>
+                            ) : (
+                              <p className="text-xs text-muted-foreground">Não há posições disponíveis na estrutura atual.</p>
+                            )}
+
+                            <div className="mt-4">
+                              <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">2. Escolha a posição</p>
+                              {ruaSelecionada && posicoesDaRua.length ? (
+                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                                  {posicoesDaRua.map((posicao) => {
+                                    const ocupados = skusDaPosicao(posicao.codigo).length;
+                                    return (
+                                      <button key={posicao.id} type="button" onClick={() => enderecarSku(item.sku, posicao.id)} className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2.5 text-left transition-colors hover:border-primary hover:bg-primary/5">
+                                        <span className="min-w-0">
+                                          <span className="block text-xs font-bold">Rack {posicao.rack} · Linha {posicao.linha} · Coluna {posicao.coluna}</span>
+                                          <span className="mt-0.5 block text-[10px] text-muted-foreground">{ocupados ? ocupados + "/6 SKUs na posição" : "Posição vazia"}</span>
+                                        </span>
+                                        <MapPin className="size-4 shrink-0 text-primary" />
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              ) : ruaSelecionada ? (
+                                <p className="text-xs text-muted-foreground">Esta rua não possui posições disponíveis no momento.</p>
+                              ) : (
+                                <p className="text-xs text-muted-foreground">Selecione uma rua para visualizar as posições.</p>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })
+        )}
       </section>
 
       {carregando ? (
