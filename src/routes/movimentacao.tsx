@@ -207,6 +207,15 @@ function MovimentacaoPage() {
 
 
   const produtosAnalise = useMemo(() => {
+    const enderecosPorSku = new Map<string, string[]>();
+    for (const posicao of posicoes) {
+      const endereco = `Rua ${posicao.estacao.replace(/^rua\\s*/i, "")} · Rack ${posicao.rack} · Linha ${posicao.linha} · Coluna ${posicao.coluna}`;
+      for (const sku of skusDaPosicao(posicao.codigo)) {
+        const enderecos = enderecosPorSku.get(sku) ?? [];
+        if (!enderecos.includes(endereco)) enderecos.push(endereco);
+        enderecosPorSku.set(sku, enderecos);
+      }
+    }
     const reducoes = new Map<string, number>();
     const comparaveis = new Set<string>();
     for (let indice = 1; indice < snapshotsAnalise.length; indice++) {
@@ -225,13 +234,14 @@ function MovimentacaoPage() {
       .map((material) => ({
         sku: material.sku,
         descricao: material.descricao,
+        enderecos: enderecosPorSku.get(material.sku) ?? [],
         estoque: estoqueFisicoBase(material) ?? 0,
         saidas: reducoes.get(material.sku) ?? 0,
         comparavel: comparaveis.has(material.sku),
       }))
       .filter((produto) => produto.estoque > 0)
       .sort((a, b) => a.saidas - b.saidas || a.sku.localeCompare(b.sku));
-  }, [materiais, snapshotsAnalise]);
+  }, [materiais, posicoes, snapshotsAnalise]);
 
   const produtosAnaliseVisiveis = useMemo(() => {
     const termoBusca = analiseTermo.trim().toLocaleLowerCase("pt-BR");
@@ -396,7 +406,7 @@ function MovimentacaoPage() {
               {produtosAnaliseVisiveis.slice(0, limiteAnalise).map((produto, indice) => (
                 <tr key={produto.sku} className="border-t border-border">
                   <td className="px-3 py-2 text-muted-foreground">{(indice + 1).toLocaleString("pt-BR")}</td>
-                  <td className="px-3 py-2"><p className="font-mono font-bold">{produto.sku}</p><p className="max-w-[360px] truncate text-[11px] text-muted-foreground">{produto.descricao || "Sem descrição"}</p></td>
+                  <td className="px-3 py-2"><p className="font-mono font-bold">{produto.sku}</p><p className="max-w-[360px] truncate text-[11px] text-muted-foreground">{produto.descricao || "Sem descrição"}</p><div className="mt-1 space-y-0.5">{produto.enderecos.length ? produto.enderecos.map((endereco) => <p key={endereco} className="flex items-start gap-1 text-[10px] font-medium text-primary"><MapPin className="mt-px size-3 shrink-0" /><span>{endereco}</span></p>) : <p className="text-[10px] text-muted-foreground">Sem endereço cadastrado</p>}</div></td>
                   <td className="px-3 py-2 text-right font-semibold">{produto.estoque.toLocaleString("pt-BR")}</td><td className="px-3 py-2 text-right font-bold">{produto.saidas.toLocaleString("pt-BR")}</td>
                 </tr>
               ))}
