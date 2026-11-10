@@ -10,7 +10,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./auth";
 import type { Material, PreviaImportacao } from "./materiais";
 import type { Position } from "./types";
-import type { Material } from "./materiais";
 import { skusDaPosicao } from "./sku";
 
 export type Movimentacao = {
@@ -47,7 +46,7 @@ type Linha = {
   sku: string;
   descricao: string;
   tipo: "entrada" | "reducao";
-  anterior: number | null;
+  anterior: number;
   atual: number;
   quantidade: number;
 };
@@ -198,7 +197,7 @@ export type ItemFolhaEnderecamento = {
   tipo: "NOVO SKU" | "AUMENTO NO PDV" | "SEM ENDEREÇO";
   sku: string;
   descricao: string;
-  anterior: number;
+  anterior: number | null;
   atual: number;
   quantidade: number;
   enderecoPdv: string;
