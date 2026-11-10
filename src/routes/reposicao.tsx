@@ -372,7 +372,7 @@ function Reposicao() {
                     const valor = ev.target.value;
                     setCodigo(valor);
                     if (timerLeitura.current) clearTimeout(timerLeitura.current);
-                    if (valor.replace(/\D/g, "").length >= 6) {
+                    if (valor.replace(/\D/g, "").length >= 5) {
                       timerLeitura.current = setTimeout(() => bipar(valor), 450);
                     }
                   }}
