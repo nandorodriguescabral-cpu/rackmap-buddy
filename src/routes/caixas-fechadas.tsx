@@ -36,7 +36,6 @@ import {
   ouvirMudancasCaixas,
   ordemNatural,
   porValidade,
-  resumoCaixas,
   rotuloValidade,
   salvarEspacoCaixa,
   STATUS_DISPONIVEL,
@@ -50,7 +49,6 @@ import {
 import { COLABORADORES } from "@/lib/colaboradores";
 import {
   carregarStatusEspacosCaixas,
-  contarEspacos,
   ouvirStatusEspacosCaixas,
   rotuloStatusEspacoCaixa,
   salvarStatusEspacoCaixa,
@@ -132,8 +130,7 @@ function CaixasFechadas() {
   const [selecionada, setSelecionada] = useState<string | null>(null);
   /** Dois toques: o 1º só seleciona, o 2º abre a bipagem/edição da posição. */
   const [aberta, setAberta] = useState<string | null>(null);
-  const [edicao, setEdicao] = useState(false);
-  const [painelValidade, setPainelValidade] = useState(false);
+  const edicao = true;
   const [statusEspacos, setStatusEspacos] = useState<MapaStatusEspacos>({});
   const [slotAberto, setSlotAberto] = useState<number | null>(null);
   const [sync, setSync] = useState<EstadoSync>("sincronizado");
@@ -200,7 +197,6 @@ function CaixasFechadas() {
     return valor.startsWith("RACK") ? valor : `RACK ${valor}`;
   };
   const indice = blocos.findIndex((b) => b.rack === bloco?.rack);
-  const resumo = useMemo(() => resumoCaixas(espacos), [espacos]);
   const statusDisponivel =
     espacos.find((e) => e.status.trim().toLowerCase().startsWith("dispon"))?.status ||
     STATUS_DISPONIVEL;
@@ -234,7 +230,6 @@ function CaixasFechadas() {
     };
   }, [totalEspacos]);
 
-  const resumoFisico = useMemo(() => contarEspacos(statusEspacos), [statusEspacos]);
 
   /** Altera a capacidade de um único espaço, sem tocar na caixa nem nos vizinhos. */
   const alterarStatusEspaco = useCallback((espaco: EspacoCaixa, status: StatusFisicoCaixa) => {
@@ -249,7 +244,6 @@ function CaixasFechadas() {
     const alvo = blocos.find((b) => b.posicoes.some((p) => p.endereco === enderecoBuscado));
     if (!alvo) return;
     setRackAtual(alvo.rack);
-    if (edicaoBuscada) setEdicao(true);
     setSelecionada(enderecoBuscado);
     setAberta(enderecoBuscado);
     const posicaoAlvo = alvo.posicoes.find((p) => p.endereco === enderecoBuscado);
@@ -402,8 +396,8 @@ function CaixasFechadas() {
 
   return (
     <AppShell title="Porta-Palete">
-      <section className="mb-4 rounded-2xl border border-border/75 bg-card p-3 shadow-[0_4px_18px_rgba(15,35,65,0.045)] sm:p-4" onPointerDown={liberarAudio}>
-        <div className="flex flex-col gap-2.5">
+      <section className="mb-3 rounded-xl border border-border/60 bg-card/70 p-2.5 sm:p-3" onPointerDown={liberarAudio}>
+        <div className="flex flex-col gap-2">
           <div className="relative min-w-0">
             <Search className="absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -411,49 +405,18 @@ function CaixasFechadas() {
               onChange={(e) => setTermo(e.target.value)}
               placeholder="Buscar SKU, descrição ou endereço..."
               aria-label="Buscar SKU, descrição ou endereço"
-              className="h-11 rounded-xl border-border/70 bg-background pl-10 text-sm shadow-none focus-visible:ring-primary/20"
+              className="h-10 rounded-lg border-border/60 bg-background pl-10 text-sm shadow-none focus-visible:ring-primary/20"
             />
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="flex min-w-0 flex-1 rounded-xl border border-border/70 bg-muted/45 p-1">
-              <button
-                type="button"
-                aria-pressed={!edicao}
-                onClick={() => {
-                  liberarAudio();
-                  if (edicao) {
-                    setEdicao(false);
-                    setSelecionada(null);
-                    setAberta(null);
-                  }
-                }}
-                className={cn(
-                  "flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold transition-all",
-                  !edicao ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-background hover:text-foreground",
-                )}
-              >
-                <Eye className="size-4" /> Visualizar
-              </button>
-              <button
-                type="button"
-                aria-pressed={edicao}
-                onClick={() => {
-                  liberarAudio();
-                  if (!edicao) {
-                    setEdicao(true);
-                    setSelecionada(null);
-                    setAberta(null);
-                  }
-                }}
-                className={cn(
-                  "flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold transition-all",
-                  edicao ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-background hover:text-foreground",
-                )}
-              >
-                <Pencil className="size-4" /> Edição
-              </button>
-            </div>
+          <div className="flex items-center justify-end gap-2">
+            <span className={cn(
+              "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold",
+              sync === "sincronizado" ? "bg-success/8 text-success" : sync === "sincronizando" ? "bg-warning/10 text-warning-foreground" : "bg-destructive/8 text-destructive",
+            )}>
+              <span className={cn("size-1.5 rounded-full", sync === "sincronizado" ? "bg-success" : sync === "sincronizando" ? "animate-pulse bg-warning" : "bg-destructive")} />
+              {sync === "sincronizado" ? "Sincronizado" : sync === "sincronizando" ? "Sincronizando" : "Pendente"}
+            </span>
             <Button
               type="button"
               variant="outline"
@@ -462,71 +425,20 @@ function CaixasFechadas() {
               title="Atualizar dados"
               onClick={() => void sincronizar()}
               disabled={sincronizando}
-              className="size-11 shrink-0 rounded-xl border-border/70 bg-background"
+              className="size-9 shrink-0 rounded-lg border-border/70 bg-background"
             >
               {sincronizando ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
             </Button>
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-border/60 pt-3">
-          <span className={cn(
-            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold",
-            sync === "sincronizado"
-              ? "border-success/35 bg-success/5 text-success"
-              : sync === "sincronizando"
-                ? "border-warning/45 bg-warning/5 text-warning-foreground"
-                : "border-destructive/35 bg-destructive/5 text-destructive",
-          )}>
-            <span className={cn("size-1.5 rounded-full", sync === "sincronizado" ? "bg-success" : sync === "sincronizando" ? "animate-pulse bg-warning" : "bg-destructive")} />
-            {sync === "sincronizado" ? "Sincronizado" : sync === "sincronizando" ? "Sincronizando..." : "Não sincronizado"}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            <strong className="font-bold text-foreground tabular-nums">{resumo.ocupados}</strong> de {resumo.total} espaços ocupados
-          </span>
-        </div>
 
-        <div className="mt-3 grid grid-cols-3 divide-x divide-border/70 rounded-xl border border-border/60 bg-background/70 py-2.5">
-          <div className="px-2 text-center">
-            <p className="text-lg font-extrabold leading-none tabular-nums text-success">{resumoFisico.livres}</p>
-            <p className="mt-1 text-[10px] font-medium text-muted-foreground">Livres</p>
-          </div>
-          <div className="px-2 text-center">
-            <p className="text-lg font-extrabold leading-none tabular-nums text-foreground">{resumoFisico.ocupadas}</p>
-            <p className="mt-1 text-[10px] font-medium text-muted-foreground">Ocupadas</p>
-          </div>
-          <div className="px-2 text-center">
-            <p className="text-lg font-extrabold leading-none tabular-nums text-destructive">{resumoFisico.cheias}</p>
-            <p className="mt-1 text-[10px] font-medium text-muted-foreground">Cheias / bloqueadas</p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          aria-expanded={painelValidade}
-          onClick={() => setPainelValidade((v) => !v)}
-          className={cn(
-            "mt-2.5 flex min-h-9 w-full items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors",
-            painelValidade ? "border-warning/40 bg-warning/10 text-warning-foreground" : "border-border/70 bg-muted/35 text-muted-foreground hover:bg-muted/60",
-          )}
-        >
-          <CalendarClock className="size-4 shrink-0 text-warning" />
-          <span className="tabular-nums">{resumo.vencidos} vencidos</span>
-          <span className="text-border">•</span>
-          <span className="tabular-nums">{resumo.criticos} críticos</span>
-          <span className="text-border">•</span>
-          <span className="tabular-nums">{resumo.atencao} atenção</span>
-          <ChevronRight className={cn("ml-auto size-3.5 transition-transform", painelValidade && "rotate-90")} />
-        </button>
 
         {blocos.length > 0 && (
-          <div className="mt-3 border-t border-border/60 pt-3">
+          <div className="mt-2 border-t border-border/50 pt-2">
             <div className="mb-2 flex items-center justify-between gap-2">
-              <div>
-                <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Navegação da estrutura</p>
-                <p className="mt-0.5 text-sm font-bold text-foreground">Selecione um rack</p>
-              </div>
-              <span className="shrink-0 rounded-lg bg-muted/60 px-2 py-1 text-[10px] font-semibold text-muted-foreground">{indice + 1} / {blocos.length}</span>
+              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Rack</p>
+              <span className="text-[10px] font-medium tabular-nums text-muted-foreground">{indice + 1} de {blocos.length}</span>
             </div>
             <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
               {blocos.map((b) => {
@@ -557,8 +469,6 @@ function CaixasFechadas() {
           </div>
         )}
       </section>
-
-      {painelValidade && <PainelValidade espacos={espacos} onIr={irPara} />}
 
       {sugestaoRetirada && (
         <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-primary/40 bg-primary/5 p-3">
