@@ -5,9 +5,7 @@ import {
   CalendarClock,
   ChevronLeft,
   ChevronRight,
-  Eye,
   Loader2,
-  Pencil,
   RefreshCw,
   Search,
   Trash2,
@@ -117,7 +115,7 @@ function corEspaco(e: EspacoCaixa) {
 }
 
 function CaixasFechadas() {
-  const { endereco: enderecoBuscado, edicao: edicaoBuscada, sku: skuBuscado } = Route.useSearch();
+  const { endereco: enderecoBuscado, sku: skuBuscado } = Route.useSearch();
   const { pronto, carregar } = useApp();
   const produtos = useApp((s) => s.produtos);
   const [espacos, setEspacos] = useState<EspacoCaixa[]>([]);
@@ -253,7 +251,7 @@ function CaixasFechadas() {
       document.getElementById(`cx-${enderecoBuscado}`)?.scrollIntoView({ block: "center" });
       if (espacoAlvo) requestAnimationFrame(() => document.getElementById(`cx-slot-${enderecoBuscado}-${espacoAlvo.slot}`)?.scrollIntoView({ block: "center", behavior: "smooth" }));
     });
-  }, [enderecoBuscado, edicaoBuscada, skuBuscado, blocos]);
+  }, [enderecoBuscado, skuBuscado, blocos]);
 
   /**
    * Grava SOMENTE os campos da operação atual e atualiza apenas o registro
