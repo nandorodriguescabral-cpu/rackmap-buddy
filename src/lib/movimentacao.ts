@@ -240,7 +240,7 @@ export function itensFolhaEnderecamento(
     const endereco = enderecoNaBase(material);
     if (!endereco) continue;
     skusEnderecados.add(material.sku);
-    const rua = endereco.estacao.trim().replace(/^rua\\s*/i, "").toUpperCase();
+    const rua = endereco.estacao.trim().replace(/^rua\s*/i, "").toUpperCase();
     if (rua === "PDV") {
       const atuais = enderecosPdv.get(material.sku) ?? [];
       atuais.push(`${endereco.rack} · Linha ${endereco.linha} · Coluna ${endereco.coluna}`);
@@ -249,7 +249,7 @@ export function itensFolhaEnderecamento(
   }
 
   for (const p of posicoes) {
-    const rua = p.estacao.trim().replace(/^rua\\s*/i, "").toUpperCase();
+    const rua = p.estacao.trim().replace(/^rua\s*/i, "").toUpperCase();
     if (rua !== "PDV") continue;
     const endereco = `Rack ${p.rack} · Linha ${p.linha} · Coluna ${p.coluna}`;
     for (const sku of skusDaPosicao(p.codigo)) {
