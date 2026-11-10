@@ -120,9 +120,9 @@ function FrenteLoja() {
         <form className="mt-4 flex gap-2" onSubmit={(ev) => { ev.preventDefault(); bipar(inputRef.current?.value ?? codigo); }}>
           <div className="relative min-w-0 flex-1">
             <Barcode className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input ref={inputRef} autoFocus value={codigo} onPointerDown={liberarAudio} onFocus={liberarAudio} onChange={(ev) => setCodigo(ev.target.value)} onKeyDown={(ev) => { if (ev.key === "Enter") { ev.preventDefault(); bipar(ev.currentTarget.value); } }} placeholder="Bipe ou digite o código do produto" inputMode="numeric" autoComplete="off" className="h-11 pl-9 font-mono" aria-label="Código do produto para frente de loja" />
+            <Input ref={inputRef} autoFocus value={codigo} onPointerDown={liberarAudio} onFocus={liberarAudio} onChange={(ev) => setCodigo(ev.target.value)} onKeyDown={(ev) => { if (ev.key === "Enter") { ev.preventDefault(); bipar(ev.currentTarget.value); } }} placeholder="Bipe ou digite o código do produto" inputMode="numeric" autoComplete="off" className="h-10 rounded-lg border-border/70 bg-background pl-9 font-mono text-sm shadow-none focus-visible:ring-primary/20" aria-label="Código do produto para frente de loja" />
           </div>
-          <Button type="submit" className="h-11 shrink-0"><ScanLine className="size-4 sm:mr-1" /><span className="hidden sm:inline">Consultar</span></Button>
+          <Button type="submit" className="h-10 shrink-0 rounded-lg px-3"><ScanLine className="size-4 sm:mr-1" /><span className="hidden sm:inline">Consultar</span></Button>
         </form>
         <p className="mt-2 text-[11px] text-muted-foreground">Se houver mais de um endereço no estoque, escolha de qual posição será retirado. Esta modalidade não altera o status do estoque.</p>
       </section>
@@ -338,18 +338,27 @@ function Reposicao() {
 
   return (
     <AppShell title="Reposição">
-      <div className="mx-auto max-w-4xl space-y-4">
-        <section className="rounded-2xl border border-border bg-card p-3 shadow-sm"><p className="mb-2 text-xs font-semibold text-muted-foreground">TIPO DE REPOSIÇÃO</p><div className="grid grid-cols-2 gap-2"><Button type="button" variant={modo === "estoque" ? "default" : "outline"} onClick={() => setModo("estoque")}>Repor o estoque</Button><Button type="button" variant={modo === "frente-loja" ? "default" : "outline"} onClick={() => setModo("frente-loja")}>Repor a frente de loja</Button></div></section>
-        {modo === "frente-loja" ? <FrenteLoja /> : <>
-        <section className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
-          <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><ScanLine className="size-5" /></span>
-            <div className="min-w-0 flex-1">
-              <h2 className="font-semibold tracking-tight">Bipagem de produtos com baixo volume</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Bipe os produtos ao percorrer a rua. Se houver caixas no Porta-Palete, selecione as posições que entrarão na lista. A retirada só será registrada quando você finalizar a operação.</p>
-            </div>
+      <div className="mx-auto max-w-5xl space-y-3">
+        <section className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2">
+          <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Modalidade</span>
+          <div className="inline-flex rounded-lg border border-border/70 bg-muted/35 p-1">
+            <button type="button" aria-pressed={modo === "estoque"} onClick={() => setModo("estoque")} className={cn("min-h-8 rounded-md px-3 text-xs font-semibold transition-colors", modo === "estoque" ? "bg-background text-primary shadow-sm" : "text-muted-foreground hover:text-foreground")}>Reposição de estoque</button>
+            <button type="button" aria-pressed={modo === "frente-loja"} onClick={() => setModo("frente-loja")} className={cn("min-h-8 rounded-md px-3 text-xs font-semibold transition-colors", modo === "frente-loja" ? "bg-background text-primary shadow-sm" : "text-muted-foreground hover:text-foreground")}>Frente de loja</button>
           </div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
+        </section>
+        {modo === "frente-loja" ? <FrenteLoja /> : <>
+        <section className="rounded-xl border border-border/70 bg-card px-3 py-3 shadow-[0_2px_10px_rgba(15,35,65,0.035)] sm:px-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/8 text-primary"><ScanLine className="size-[18px]" /></span>
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold tracking-tight">Bipagem de produtos</h2>
+                <p className="text-[11px] text-muted-foreground">Leia os SKUs e selecione as caixas que serão retiradas</p>
+              </div>
+            </div>
+            <span className="hidden rounded-full border border-success/25 bg-success/5 px-2.5 py-1 text-[10px] font-semibold text-success sm:inline-flex">Retirada somente ao finalizar</span>
+          </div>
+          <div className="mt-3 grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_220px]
             <form className="flex min-w-0 gap-2" onSubmit={(ev) => { ev.preventDefault(); bipar(inputRef.current?.value ?? codigo); }}>
               <div className="relative min-w-0 flex-1">
                 <Barcode className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -384,13 +393,13 @@ function Reposicao() {
             </form>
             <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-muted-foreground">
               Colaborador responsável pela retirada
-              <select value={colaborador} onChange={(ev) => setColaborador(ev.target.value)} className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground">
+              <select value={colaborador} onChange={(ev) => setColaborador(ev.target.value)} className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/20">
                 <option value="">Selecione o colaborador</option>
                 {COLABORADORES.map((nome) => <option key={nome} value={nome}>{nome}</option>)}
               </select>
             </label>
           </div>
-          <p className="mt-2 text-[11px] text-muted-foreground">As posições selecionadas permanecem disponíveis no Porta-Palete até a confirmação da retirada física.</p>
+          <p className="mt-2 text-[10px] text-muted-foreground sm:hidden">As caixas só serão marcadas como retiradas após a confirmação final.</p>
         </section>
 
         {skuAtivo ? (
@@ -428,20 +437,19 @@ function Reposicao() {
             </div>
           </section>
         ) : (
-          <div className="rounded-2xl border border-dashed border-border bg-card/60 px-5 py-8 text-center">
-            <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-muted text-muted-foreground"><ScanLine className="size-6" /></span>
-            <p className="mt-3 font-semibold">Aguardando bipagem</p>
-            <p className="mt-1 text-sm text-muted-foreground">As posições do Porta-Palete aparecerão aqui quando o produto tiver caixa cadastrada.</p>
+          <div className="flex items-center gap-2 rounded-lg border border-dashed border-border/70 bg-muted/15 px-3 py-2.5 text-xs text-muted-foreground">
+            <ScanLine className="size-4 shrink-0 text-primary/70" />
+            <span><strong className="font-semibold text-foreground">Aguardando leitura.</strong> As caixas encontradas aparecerão aqui para seleção.</span>
           </div>
         )}
 
-        <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+        <section className="overflow-hidden rounded-xl border border-border/70 bg-card shadow-[0_2px_10px_rgba(15,35,65,0.035)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-3 py-2.5 sm:px-4">
             <div className="flex items-center gap-2">
-              <span className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary"><ClipboardList className="size-5" /></span>
+              <span className="grid size-8 place-items-center rounded-lg bg-primary/8 text-primary"><ClipboardList className="size-[18px]" /></span>
               <div>
-                <h3 className="font-semibold">Lista de reposição</h3>
-                <p className="text-xs text-muted-foreground">{itensSelecionados.length} {itensSelecionados.length === 1 ? "posição selecionada" : "posições selecionadas"}</p>
+                <h3 className="text-sm font-bold">Lista de reposição</h3>
+                <p className="text-[11px] text-muted-foreground">{itensSelecionados.length} {itensSelecionados.length === 1 ? "posição selecionada" : "posições selecionadas"}</p>
               </div>
             </div>
             {itensSelecionados.length > 0 && (
@@ -472,7 +480,7 @@ function Reposicao() {
               </div>
             </>
           ) : (
-            <div className="px-4 py-7 text-center text-sm text-muted-foreground">Nenhuma posição selecionada. Continue bipando e selecionando as caixas necessárias.</div>
+            <div className="px-3 py-4 text-center text-xs text-muted-foreground">Nenhuma caixa selecionada. Continue bipando os produtos para montar a lista.</div>
           )}
         </section>
 
@@ -509,7 +517,7 @@ function Reposicao() {
           <footer className="replenicao-print-footer">VD ROCCO LITORAL · Documento de apoio para separação de reposição</footer>
         </section>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 px-1 py-2">
           <p className="text-xs text-muted-foreground">{carregando ? "Carregando endereços..." : `${espacos.length} espaços do Porta-Palete carregados`}</p>
           <Button size="sm" variant="ghost" onClick={() => void atualizar()} disabled={sincronizando}>
             {sincronizando ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />} Atualizar
