@@ -227,27 +227,31 @@ function EnderecamentoDinamico() {
         </div>
       ) : (
         <>
-          <div className="mt-3 flex items-center">
-            <div className="group relative flex h-10 w-full min-w-0 items-center rounded-lg border border-border/70 bg-muted/30 transition-colors focus-within:border-primary/50 focus-within:bg-background focus-within:ring-2 focus-within:ring-primary/10">
-              <Search className="pointer-events-none absolute left-3 size-4 shrink-0 text-muted-foreground/80 transition-colors group-focus-within:text-primary" />
+          <div className="mt-2 flex w-full items-center">
+            <div className="group flex h-9 w-full min-w-0 items-center gap-2 rounded-md border border-slate-200 bg-white px-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all focus-within:border-blue-400 focus-within:shadow-[0_0_0_3px_rgba(59,130,246,0.10)]">
+              <span className="grid size-6 shrink-0 place-items-center rounded bg-slate-100 text-slate-500 transition-colors group-focus-within:bg-blue-50 group-focus-within:text-blue-600">
+                <Search className="size-3.5" />
+              </span>
               <Input
                 value={termoBusca}
                 onChange={(e) => setTermoBusca(e.target.value)}
-                placeholder="Buscar SKU, descrição, rack ou posição"
+                placeholder="Localizar SKU, produto ou posição..."
                 aria-label="Buscar no Endereçamento Auxiliar"
-                className="h-full min-w-0 border-0 bg-transparent pl-9 pr-10 text-sm shadow-none placeholder:text-muted-foreground/70 focus-visible:ring-0 focus-visible:ring-offset-0"
+                className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-[13px] font-medium text-slate-700 shadow-none placeholder:font-normal placeholder:text-slate-400 focus-visible:ring-0 focus-visible:ring-offset-0"
               />
-              {termoBusca && (
+              {termoBusca ? (
                 <Button
                   size="icon"
                   variant="ghost"
-                  className="absolute right-1 size-7 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="size-6 shrink-0 rounded text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                   onClick={() => setTermoBusca("")}
                   title="Limpar busca"
                   aria-label="Limpar busca"
                 >
                   <X className="size-3.5" />
                 </Button>
+              ) : (
+                <span className="hidden shrink-0 select-none text-[10px] font-medium tracking-wide text-slate-400 sm:block">BUSCA</span>
               )}
             </div>
           </div>
