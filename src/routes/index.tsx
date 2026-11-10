@@ -1,10 +1,13 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Package,
   TriangleAlert,
   CalendarClock,
   Info,
+  ClipboardCheck,
+  FileSpreadsheet,
+  CheckCircle2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
@@ -15,6 +18,7 @@ import { historicoImportacoes, type RegistroImportacao } from "@/lib/materiais";
 import { indicadoresProdutos } from "@/lib/indicadores";
 import { listarLayouts } from "@/lib/layout-interno";
 import { carregarCaixas, resumoCaixas } from "@/lib/caixas";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>): { painel?: string } =>
@@ -46,8 +50,25 @@ const pct = (a: number, b: number) => (b > 0 ? (a / b) * 100 : 0);
 const fmt = (n: number) => n.toLocaleString("pt-BR");
 const fmtPct = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 1, minimumFractionDigits: 1 })}%`;
 
+type RegistroRotina = { created_at: string; usuario_nome: string } | null;
+
+const inicioDoDia = (data: Date) =>
+  new Date(data.getFullYear(), data.getMonth(), data.getDate()).getTime();
+
+const ocorreuHoje = (registro: RegistroRotina) =>
+  !!registro && inicioDoDia(new Date(registro.created_at)) === inicioDoDia(new Date());
+
+const dataHoraRotina = (registro: RegistroRotina) =>
+  registro
+    ? new Date(registro.created_at).toLocaleString("pt-BR", {
+        day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit",
+      })
+    : "Ainda não registrada";
+
 function Painel() {
   const perfil = useAuth((s) => s.perfil);
+  const navigate = useNavigate();
   const {
     pronto,
     carregar,
@@ -66,6 +87,73 @@ function Painel() {
   const [outrosEnderecados, setOutrosEnderecados] = useState<string[]>([]);
   /** Resumo das Caixas Fechadas (planilha online): ocupação e validade. */
   const [caixas, setCaixas] = useState({ total: 0, ocupados: 0, vencidos: 0, criticos: 0, atencao: 0 });
+  const [rotinas, setRotinas] = useState<{
+    exportacao: RegistroRotina;
+    entrega: RegistroRotina;
+    conferenciaCaixas: RegistroRotina;
+    auditoriaGeral: RegistroRotina;
+  }>({ exportacao: null, entrega: null, conferenciaCaixas: null, auditoriaGeral: null });
+  const [carregandoRotinas, setCarregandoRotinas] = useState(true);
+  const [salvandoRotina, setSalvandoRotina] = useState<string | null>(null);
+
+  const carregarRotinas = useCallback(async () => {
+    try {
+      const buscarUltimo = async (tipo: string, acao: string) => {
+        const { data, error } = await supabase
+          .from("historico")
+          .select("created_at, usuario_nome")
+          .eq("tipo", tipo)
+          .eq("acao", acao)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (error) throw error;
+        return (data as RegistroRotina) ?? null;
+      };
+      const [exportacao, entrega, conferenciaCaixas, auditoriaGeral] = await Promise.all([
+        buscarUltimo("exportacao", "Exportação da planilha de Caixas Fechadas"),
+        buscarUltimo("administracao", "Entrega diária da planilha de Caixas Fechadas à gerente"),
+        buscarUltimo("administracao", "Conferência diária de Caixas Fechadas"),
+        buscarUltimo("administracao", "Auditoria geral de endereçamento concluída"),
+      ]);
+      setRotinas({ exportacao, entrega, conferenciaCaixas, auditoriaGeral });
+    } catch (erro) {
+      console.warn("[rotinas do dashboard]", erro);
+    } finally {
+      setCarregandoRotinas(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void carregarRotinas();
+    window.addEventListener("focus", carregarRotinas);
+    return () => window.removeEventListener("focus", carregarRotinas);
+  }, [carregarRotinas]);
+
+  const registrarConclusaoRotina = async (acao: string, mensagem: string) => {
+    const { usuario, perfil: perfilAtual } = useAuth.getState();
+    if (!usuario) {
+      toast.error("Entre novamente para registrar a atividade.");
+      return;
+    }
+    setSalvandoRotina(acao);
+    try {
+      const { error } = await supabase.from("historico").insert({
+        user_id: usuario.id,
+        usuario_nome: perfilAtual?.nome || perfilAtual?.email || usuario.email || "",
+        tipo: "administracao",
+        acao,
+        detalhes: { origem: "dashboard", rotina: acao },
+      });
+      if (error) throw error;
+      await carregarRotinas();
+      toast.success(mensagem);
+    } catch (erro) {
+      toast.error(erro instanceof Error ? erro.message : "Não foi possível registrar a atividade.");
+    } finally {
+      setSalvandoRotina(null);
+    }
+  };
 
   useEffect(() => {
     if (!pronto) void carregar();
@@ -229,6 +317,106 @@ function Painel() {
       </div>
 
       <div className="mt-4">
+        <Painelzinho titulo="Rotinas e auditorias">
+          <div className="space-y-3">
+            <RotinaLinha
+              icone={FileSpreadsheet}
+              titulo="Exportar e entregar Caixas Fechadas"
+              status={
+                ocorreuHoje(rotinas.entrega)
+                  ? "Entrega concluída hoje"
+                  : ocorreuHoje(rotinas.exportacao)
+                    ? "Planilha exportada · entrega pendente"
+                    : "Exportação e entrega pendentes hoje"
+              }
+              detalhe={"Última exportação: " + dataHoraRotina(rotinas.exportacao)}
+              concluida={ocorreuHoje(rotinas.entrega)}
+              carregando={carregandoRotinas}
+              acoes={
+                <>
+                  <Button size="sm" variant="outline" onClick={() => navigate({ to: "/exportacoes" })}>
+                    Exportar planilha
+                  </Button>
+                  <Button
+                    size="sm"
+                    disabled={!ocorreuHoje(rotinas.exportacao) || ocorreuHoje(rotinas.entrega) || salvandoRotina !== null}
+                    onClick={() => void registrarConclusaoRotina(
+                      "Entrega diária da planilha de Caixas Fechadas à gerente",
+                      "Entrega diária registrada.",
+                    )}
+                  >
+                    {salvandoRotina === "Entrega diária da planilha de Caixas Fechadas à gerente" ? "Registrando…" : "Marcar como entregue"}
+                  </Button>
+                </>
+              }
+            />
+
+            <RotinaLinha
+              icone={ClipboardCheck}
+              titulo="Conferência e atualização de Caixas Fechadas"
+              status={ocorreuHoje(rotinas.conferenciaCaixas) ? "Conferência realizada hoje" : "Pendente hoje"}
+              detalhe={"Última conferência: " + dataHoraRotina(rotinas.conferenciaCaixas)}
+              concluida={ocorreuHoje(rotinas.conferenciaCaixas)}
+              carregando={carregandoRotinas}
+              acoes={
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={ocorreuHoje(rotinas.conferenciaCaixas) || salvandoRotina !== null}
+                  onClick={() => void registrarConclusaoRotina(
+                    "Conferência diária de Caixas Fechadas",
+                    "Conferência diária registrada.",
+                  )}
+                >
+                  {salvandoRotina === "Conferência diária de Caixas Fechadas" ? "Registrando…" : "Registrar conferência"}
+                </Button>
+              }
+            />
+
+            {(() => {
+              const diasDesde = rotinas.auditoriaGeral
+                ? Math.floor((inicioDoDia(new Date()) - inicioDoDia(new Date(rotinas.auditoriaGeral.created_at))) / 86400000)
+                : null;
+              const vencida = diasDesde === null || diasDesde >= 14;
+              const proxima = rotinas.auditoriaGeral
+                ? new Date(new Date(rotinas.auditoriaGeral.created_at).getTime() + 14 * 86400000)
+                : null;
+              const prazo = diasDesde === null
+                ? "Primeira auditoria geral pendente"
+                : vencida
+                  ? "Vencida" + (diasDesde > 14 ? " há " + (diasDesde - 14) + " dia(s)" : "")
+                  : "Próxima auditoria em " + (14 - diasDesde) + " dia(s)";
+              return (
+                <RotinaLinha
+                  icone={CalendarClock}
+                  titulo="Auditoria geral de endereçamento"
+                  status={prazo}
+                  detalhe={rotinas.auditoriaGeral
+                    ? "Última conclusão: " + dataHoraRotina(rotinas.auditoriaGeral) + " · Próxima: " + proxima!.toLocaleDateString("pt-BR")
+                    : "Periodicidade: a cada 14 dias · revisar todas as ruas do mapa"}
+                  concluida={!vencida}
+                  carregando={carregandoRotinas}
+                  acoes={
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={salvandoRotina !== null}
+                      onClick={() => void registrarConclusaoRotina(
+                        "Auditoria geral de endereçamento concluída",
+                        "Auditoria geral registrada. Próximo ciclo em 14 dias.",
+                      )}
+                    >
+                      {salvandoRotina === "Auditoria geral de endereçamento concluída" ? "Registrando…" : "Registrar conclusão"}
+                    </Button>
+                  }
+                />
+              );
+            })()}
+          </div>
+        </Painelzinho>
+      </div>
+
+      <div className="mt-4">
         <Painelzinho titulo="Alertas">
           {alertas.length ? (
             <ul className="space-y-2">
@@ -260,6 +448,42 @@ function Painel() {
       </div>
 
     </AppShell>
+  );
+}
+
+function RotinaLinha({
+  icone: Icone,
+  titulo,
+  status,
+  detalhe,
+  concluida,
+  carregando,
+  acoes,
+}: {
+  icone: React.ComponentType<{ className?: string }>;
+  titulo: string;
+  status: string;
+  detalhe: string;
+  concluida: boolean;
+  carregando: boolean;
+  acoes: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-border/70 p-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 items-start gap-2.5">
+        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-primary/8 text-primary">
+          <Icone className="size-4" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold">{titulo}</p>
+          <p className={`mt-0.5 text-xs font-medium ${carregando ? "text-muted-foreground" : concluida ? "text-success" : "text-warning"}`}>
+            {carregando ? "Verificando prazo…" : concluida ? <><CheckCircle2 className="mr-1 inline size-3.5" />{status}</> : status}
+          </p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">{detalhe}</p>
+        </div>
+      </div>
+      <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">{acoes}</div>
+    </div>
   );
 }
 
