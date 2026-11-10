@@ -225,21 +225,18 @@ export function itensFolhaEnderecamento(
   movimentacoes: Movimentacao[],
   posicoes: Position[],
   materiais: Material[],
-  enderecadosExtras: Iterable<string> = [],
 ): ItemFolhaEnderecamento[] {
   const listaMateriais = Array.isArray(materiais) ? materiais : [];
   const estoqueAtual = new Map(listaMateriais.map((m) => [m.sku, estoqueFisicoBase(m) ?? 0]));
   const materialPorSku = new Map(listaMateriais.map((m) => [m.sku, m]));
   const enderecosPdv = new Map<string, string[]>();
   const skusEnderecados = new Set(posicoes.flatMap((p) => skusDaPosicao(p.codigo)));
-  for (const sku of enderecadosExtras) if (sku) skusEnderecados.add(sku);
 
-  // A Base Geral também contém endereço oficial (Estação/Rack/Linha/Coluna).
-  // Esses campos precisam ser considerados para não exportar como pendência SKU já alocado.
+  // Campos legados da Base Geral podem identificar aumento no PDV,
+  // mas não substituem uma posição no Mapa de Endereçamento.
   for (const material of listaMateriais) {
     const endereco = enderecoNaBase(material);
     if (!endereco) continue;
-    skusEnderecados.add(material.sku);
     const rua = endereco.estacao.trim().replace(/^rua\s*/i, "").toUpperCase();
     if (rua === "PDV") {
       const atuais = enderecosPdv.get(material.sku) ?? [];
@@ -290,7 +287,7 @@ export function itensFolhaEnderecamento(
     }
   }
 
-  // Pendências são todos os SKUs com saldo físico positivo e sem endereço em qualquer fonte.
+  // Pendências são todos os SKUs com saldo físico positivo sem posição no Mapa oficial.
   for (const material of listaMateriais) {
     const atual = estoqueAtual.get(material.sku) ?? 0;
     if (atual <= 0 || skusEnderecados.has(material.sku) || itens.has(material.sku)) continue;
