@@ -14,7 +14,7 @@ import {
   itensFolhaEnderecamento,
   listarHistoricoBaseGeral,
   listarMovimentacoes,
-  listarMovimentacoesPeriodo,
+  listarSnapshotsBaseGeralPeriodo,
   type HistoricoBaseGeral,
   type Movimentacao,
 } from "@/lib/movimentacao";
@@ -65,7 +65,7 @@ function MovimentacaoPage() {
   const [rackSelecionado, setRackSelecionado] = useState<string>("");
   const [linhaSelecionada, setLinhaSelecionada] = useState<string>("");
   const [colunaSelecionada, setColunaSelecionada] = useState<string>("");
-  const [abaAnalise, setAbaAnalise] = useState<"mais" | "menos" | "sem">("mais");
+  const [abaAnalise, setAbaAnalise] = useState<"mais" | "menos" | "sem" | "historico">("mais");
   const [analiseDe, setAnaliseDe] = useState(() => {
     const data = new Date();
     data.setDate(data.getDate() - 30);
@@ -73,7 +73,7 @@ function MovimentacaoPage() {
   });
   const [analiseAte, setAnaliseAte] = useState(() => dataISO(new Date()));
   const [analiseTermo, setAnaliseTermo] = useState("");
-  const [movimentosAnalise, setMovimentosAnalise] = useState<Movimentacao[]>([]);
+  const [snapshotsAnalise, setSnapshotsAnalise] = useState<Awaited<ReturnType<typeof listarSnapshotsBaseGeralPeriodo>>>([]);
   const [carregandoAnalise, setCarregandoAnalise] = useState(false);
   const [limiteAnalise, setLimiteAnalise] = useState(100);
 
@@ -84,8 +84,8 @@ function MovimentacaoPage() {
     }
     setCarregandoAnalise(true);
     try {
-      const dados = await listarMovimentacoesPeriodo(analiseDe, analiseAte);
-      setMovimentosAnalise(dados);
+      const dados = await listarSnapshotsBaseGeralPeriodo(analiseDe, analiseAte);
+      setSnapshotsAnalise(dados);
       setLimiteAnalise(100);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Não consegui carregar a análise de saídas.");
@@ -208,8 +208,18 @@ function MovimentacaoPage() {
 
   const produtosAnalise = useMemo(() => {
     const reducoes = new Map<string, number>();
-    for (const mov of movimentosAnalise) {
-      if (mov.tipo === "reducao") reducoes.set(mov.sku, (reducoes.get(mov.sku) ?? 0) + mov.quantidade);
+    const comparaveis = new Set<string>();
+    for (let indice = 1; indice < snapshotsAnalise.length; indice++) {
+      const anterior = snapshotsAnalise[indice - 1]!.estoques;
+      const atual = snapshotsAnalise[indice]!.estoques;
+      for (const [sku, saldoAtual] of Object.entries(atual)) {
+        if (!Object.prototype.hasOwnProperty.call(anterior, sku)) continue;
+        comparaveis.add(sku);
+        const saldoAnterior = anterior[sku] ?? 0;
+        if (saldoAtual < saldoAnterior) {
+          reducoes.set(sku, (reducoes.get(sku) ?? 0) + saldoAnterior - saldoAtual);
+        }
+      }
     }
     return materiais
       .map((material) => ({
@@ -217,27 +227,30 @@ function MovimentacaoPage() {
         descricao: material.descricao,
         estoque: estoqueFisicoBase(material) ?? 0,
         saidas: reducoes.get(material.sku) ?? 0,
+        comparavel: comparaveis.has(material.sku),
       }))
       .filter((produto) => produto.estoque > 0)
       .sort((a, b) => a.saidas - b.saidas || a.sku.localeCompare(b.sku));
-  }, [materiais, movimentosAnalise]);
+  }, [materiais, snapshotsAnalise]);
 
   const produtosAnaliseVisiveis = useMemo(() => {
     const termoBusca = analiseTermo.trim().toLocaleLowerCase("pt-BR");
     let lista = produtosAnalise.filter((produto) =>
-      !termoBusca || produto.sku.toLocaleLowerCase("pt-BR").includes(termoBusca) ||
-      produto.descricao.toLocaleLowerCase("pt-BR").includes(termoBusca),
+      (!termoBusca || produto.sku.toLocaleLowerCase("pt-BR").includes(termoBusca) ||
+      produto.descricao.toLocaleLowerCase("pt-BR").includes(termoBusca)),
     );
-    if (abaAnalise === "sem") lista = lista.filter((produto) => produto.saidas === 0);
-    if (abaAnalise === "menos") lista = lista.filter((produto) => produto.saidas > 0);
-    if (abaAnalise === "mais") lista = lista.filter((produto) => produto.saidas > 0).sort((a, b) => b.saidas - a.saidas || a.sku.localeCompare(b.sku));
+    if (abaAnalise === "sem") lista = lista.filter((produto) => produto.comparavel && produto.saidas === 0);
+    if (abaAnalise === "menos") lista = lista.filter((produto) => produto.comparavel && produto.saidas > 0);
+    if (abaAnalise === "mais") lista = lista.filter((produto) => produto.comparavel && produto.saidas > 0).sort((a, b) => b.saidas - a.saidas || a.sku.localeCompare(b.sku));
+    if (abaAnalise === "historico") lista = lista.filter((produto) => !produto.comparavel);
     return lista;
   }, [produtosAnalise, analiseTermo, abaAnalise]);
 
   const resumoAnalise = useMemo(() => ({
     emEstoque: produtosAnalise.length,
-    semSaida: produtosAnalise.filter((produto) => produto.saidas === 0).length,
-    comSaida: produtosAnalise.filter((produto) => produto.saidas > 0).length,
+    semSaida: produtosAnalise.filter((produto) => produto.comparavel && produto.saidas === 0).length,
+    comSaida: produtosAnalise.filter((produto) => produto.comparavel && produto.saidas > 0).length,
+    semHistorico: produtosAnalise.filter((produto) => !produto.comparavel).length,
     unidadesSaida: produtosAnalise.reduce((total, produto) => total + produto.saidas, 0),
   }), [produtosAnalise]);
 
@@ -369,7 +382,7 @@ function MovimentacaoPage() {
           <div className="rounded-lg bg-muted/50 p-2"><p className="text-[10px] text-muted-foreground">Produtos em estoque</p><p className="text-lg font-bold">{resumoAnalise.emEstoque.toLocaleString("pt-BR")}</p></div>
           <div className="rounded-lg bg-muted/50 p-2"><p className="text-[10px] text-muted-foreground">Sem saídas</p><p className="text-lg font-bold">{resumoAnalise.semSaida.toLocaleString("pt-BR")}</p></div>
           <div className="rounded-lg bg-muted/50 p-2"><p className="text-[10px] text-muted-foreground">Com saídas</p><p className="text-lg font-bold">{resumoAnalise.comSaida.toLocaleString("pt-BR")}</p></div>
-          <div className="rounded-lg bg-muted/50 p-2"><p className="text-[10px] text-muted-foreground">Unidades reduzidas</p><p className="text-lg font-bold">{resumoAnalise.unidadesSaida.toLocaleString("pt-BR")}</p></div>
+          <div className="rounded-lg bg-muted/50 p-2"><p className="text-[10px] text-muted-foreground">Sem histórico comparável</p><p className="text-lg font-bold">{resumoAnalise.semHistorico.toLocaleString("pt-BR")}</p></div>
         </div>
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_2fr]">
           <label className="text-[10px] font-semibold text-muted-foreground">De<Input type="date" value={analiseDe} max={analiseAte} onChange={(e) => setAnaliseDe(e.target.value)} className="mt-1 h-9" /></label>
@@ -377,14 +390,14 @@ function MovimentacaoPage() {
           <label className="text-[10px] font-semibold text-muted-foreground">Pesquisar produto<Input value={analiseTermo} onChange={(e) => { setAnaliseTermo(e.target.value); setLimiteAnalise(100); }} placeholder="SKU ou descrição" className="mt-1 h-9" /></label>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
-          {([["mais", "Mais saídas"], ["menos", "Menos saídas"], ["sem", "Sem saídas"]] as const).map(([id, titulo]) => (
+          {([["mais", "Mais saídas"], ["menos", "Menos saídas"], ["sem", "Sem saídas"], ["historico", "Sem histórico"]] as const).map(([id, titulo]) => (
             <button key={id} onClick={() => { setAbaAnalise(id); setLimiteAnalise(100); }} className={cn("rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors", abaAnalise === id ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-muted")}>{titulo}</button>
           ))}
         </div>
         <p className="mt-3 text-[11px] text-muted-foreground">{carregandoAnalise ? "Calculando movimentações do período..." : `${produtosAnaliseVisiveis.length.toLocaleString("pt-BR")} produto(s) encontrados com estoque atual maior que zero`}</p>
         <div className="mt-2 overflow-x-auto rounded-lg border border-border">
           <table className="w-full min-w-[560px] text-left text-xs">
-            <thead className="bg-muted/60 text-[10px] uppercase text-muted-foreground"><tr><th className="px-3 py-2">#</th><th className="px-3 py-2">SKU / Produto</th><th className="px-3 py-2 text-right">Estoque atual</th><th className="px-3 py-2 text-right">Saídas no período</th></tr></thead>
+            <thead className="bg-muted/60 text-[10px] uppercase text-muted-foreground"><tr><th className="px-3 py-2">#</th><th className="px-3 py-2">SKU / Produto</th><th className="px-3 py-2 text-right">Estoque atual</th><th className="px-3 py-2 text-right">Reduções detectadas</th></tr></thead>
             <tbody>
               {produtosAnaliseVisiveis.slice(0, limiteAnalise).map((produto, indice) => (
                 <tr key={produto.sku} className="border-t border-border">
@@ -393,12 +406,12 @@ function MovimentacaoPage() {
                   <td className="px-3 py-2 text-right font-semibold">{produto.estoque.toLocaleString("pt-BR")}</td><td className="px-3 py-2 text-right font-bold">{produto.saidas.toLocaleString("pt-BR")}</td>
                 </tr>
               ))}
-              {!carregandoAnalise && produtosAnaliseVisiveis.length === 0 && <tr><td colSpan={4} className="px-3 py-8 text-center text-muted-foreground">{movimentosAnalise.length === 0 ? "Não há movimentações registradas neste período. Confira se existem importações da Base Geral comparáveis." : "Nenhum produto corresponde a esta visualização e aos filtros."}</td></tr>}
+              {!carregandoAnalise && produtosAnaliseVisiveis.length === 0 && <tr><td colSpan={4} className="px-3 py-8 text-center text-muted-foreground">{snapshotsAnalise.length < 2 ? "Não há snapshots suficientes para comparar este período. Importe a Base Geral em pelo menos duas datas para gerar o histórico." : "Nenhum produto corresponde a esta visualização e aos filtros."}</td></tr>}
             </tbody>
           </table>
         </div>
         {produtosAnaliseVisiveis.length > limiteAnalise && <Button variant="outline" size="sm" className="mt-3 w-full" onClick={() => setLimiteAnalise((limite) => limite + 100)}>Carregar mais 100 produtos</Button>}
-        <p className="mt-2 text-[10px] text-muted-foreground">As saídas representam reduções de estoque físico entre importações; ajustes e outras movimentações também podem gerar reduções. O estoque atual vem da última Base Geral confirmada.</p>
+        <p className="mt-2 text-[10px] text-muted-foreground">As reduções são calculadas comparando snapshots completos consecutivos da Base Geral. SKUs sem comparação possível ficam em “Sem histórico”; ajustes e outras movimentações também podem gerar reduções. O estoque atual vem da última Base Geral confirmada.</p>
       </section>
 
 <section className="mt-4 rounded-xl border border-border bg-card p-3 shadow-sm">
