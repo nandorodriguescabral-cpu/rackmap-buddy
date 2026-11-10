@@ -41,7 +41,7 @@ export const Route = createFileRoute("/movimentacao")({
 });
 
 type Filtro = "todos" | "entrada" | "reducao" | "enderecados" | "nao_enderecados";
-type AbaMovimentacao = "enderecamento" | "movimentacoes";
+type AbaMovimentacao = "enderecamento" | "movimentacoes" | "analise_saidas";
 const dataLocal = (valor: string) => new Date(valor).toLocaleDateString("pt-BR");
 const dataISO = (valor: Date) =>
   `${valor.getFullYear()}-${String(valor.getMonth() + 1).padStart(2, "0")}-${String(valor.getDate()).padStart(2, "0")}`;
@@ -121,10 +121,10 @@ function MovimentacaoPage() {
   }, []);
 
   useEffect(() => {
-    void buscarAnalise();
-    // A análise fica visível na página principal, então carrega ao abrir a aba.
+    if (abaAtiva === "analise_saidas") void buscarAnalise();
+    // Carrega a análise somente quando sua subaba é aberta ou o período muda.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [analiseDe, analiseAte]);
+  }, [abaAtiva, analiseDe, analiseAte]);
 
 
   const gruposPorDia = useMemo(() => {
@@ -353,14 +353,18 @@ function MovimentacaoPage() {
 
   return (
     <AppShell title="Movimentação">
-      <div className="mb-4 grid grid-cols-2 gap-2 rounded-xl border border-border bg-card p-1.5 shadow-sm">
+      <div className="mb-4 grid grid-cols-3 gap-2 rounded-xl border border-border bg-card p-1.5 shadow-sm">
         <button onClick={() => setAbaAtiva("enderecamento")} className={cn("flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold transition-colors", abaAtiva === "enderecamento" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted")}>
           <MapPin className="size-4" /> Central de endereçamento <span className="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px]">{itensParaEnderecar.length}</span>
         </button>
         <button onClick={() => setAbaAtiva("movimentacoes")} className={cn("flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold transition-colors", abaAtiva === "movimentacoes" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted")}>
           <ArrowUpRight className="size-4" /> Movimentações
         </button>
+        <button onClick={() => setAbaAtiva("analise_saidas")} className={cn("flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold transition-colors", abaAtiva === "analise_saidas" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted")}>
+          <ArrowDownRight className="size-4" /> Análise de saídas
+        </button>
       </div>
+      {abaAtiva === "analise_saidas" && (
       <section className="mt-4 rounded-xl border border-border bg-card p-3 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div><h2 className="text-sm font-bold">Análise de saídas</h2><p className="text-xs text-muted-foreground">Ranking calculado pelas reduções registradas entre importações da Base Geral.</p></div>
@@ -403,6 +407,7 @@ function MovimentacaoPage() {
         {produtosAnaliseVisiveis.length > limiteAnalise && <Button variant="outline" size="sm" className="mt-3 w-full" onClick={() => setLimiteAnalise((limite) => limite + 100)}>Carregar mais 100 produtos</Button>}
         <p className="mt-2 text-[10px] text-muted-foreground">As reduções são calculadas comparando snapshots completos consecutivos da Base Geral. SKUs sem comparação possível ficam em “Sem histórico”; ajustes e outras movimentações também podem gerar reduções. O estoque atual vem da última Base Geral confirmada.</p>
       </section>
+      )}
 
       {abaAtiva === "movimentacoes" && (
       <>
