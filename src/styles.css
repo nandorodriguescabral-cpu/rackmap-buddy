@@ -2379,3 +2379,20 @@ button:not(:disabled):active,
     overscroll-behavior: contain;
   }
 }
+
+
+/* Mapa — vigas laterais dimensionadas pela largura real das colunas.
+   A grade deixa de ocupar artificialmente 100% da tela no desktop.
+   O montante esquerdo respeita a coluna de identificação das linhas. */
+@media (min-width: 641px) {
+  .rack-visual-grid {
+    width: max-content !important;
+    min-width: max-content !important;
+  }
+  .rack-visual-grid::before {
+    left: 3.75rem !important;
+  }
+  .rack-visual-grid::after {
+    right: -.1rem !important;
+  }
+}
