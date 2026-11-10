@@ -249,7 +249,8 @@ export function itensFolhaEnderecamento(
     }
   }
   return [...itens.values()].sort((a, b) =>
-    a.tipo.localeCompare(b.tipo) || a.sku.localeCompare(b.sku),
+    (a.tipo === "NOVO SKU" ? 0 : 1) - (b.tipo === "NOVO SKU" ? 0 : 1) ||
+    a.sku.localeCompare(b.sku),
   );
 }
 
