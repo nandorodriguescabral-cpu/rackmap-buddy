@@ -165,7 +165,9 @@ function MovimentacaoPage() {
                     </p>
                   </div>
                   <p className="text-muted-foreground">
-                    {h.validos.toLocaleString("pt-BR")} válidos · {h.novos.toLocaleString("pt-BR")} novos · {h.alteracoes.toLocaleString("pt-BR")} alterados
+                    {h.status === "snapshot"
+                      ? `${h.total_registros.toLocaleString("pt-BR")} SKUs no snapshot histórico`
+                      : `${h.validos.toLocaleString("pt-BR")} válidos · ${h.novos.toLocaleString("pt-BR")} novos · ${h.alteracoes.toLocaleString("pt-BR")} alterados`}
                   </p>
                 </div>
               ))}
