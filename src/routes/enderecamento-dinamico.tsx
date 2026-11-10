@@ -428,12 +428,7 @@ function RackDinamicoView({ rack, destaque, descPorSku, onSalvarPosicao }: {
   onSalvarPosicao: (posicao: PosicaoDinamica) => Promise<boolean>;
 }) {
   const ordem = useMemo(() => sequenciaPosicoes(rack), [rack]);
-  const primeiraLivre =
-    ordem.find((id) => {
-      const p = rack.posicoes.find((posicao) => posicao.id === id);
-      return p ? statusPosicao(p) === "livre" : false;
-    }) ?? ordem[0] ?? null;
-  const [atual, setAtual] = useState<string | null>(primeiraLivre);
+  const [atual, setAtual] = useState<string | null>(null);
   const [anterior, setAnterior] = useState<string | null>(null);
   const [valor, setValor] = useState("");
   const input = useRef<HTMLInputElement>(null);
@@ -441,7 +436,7 @@ function RackDinamicoView({ rack, destaque, descPorSku, onSalvarPosicao }: {
   const posicaoAtual = rack.posicoes.find((p) => p.id === atual) ?? null;
 
   useEffect(() => {
-    setAtual(destaque && rack.posicoes.some((posicao) => posicao.id === destaque) ? destaque : primeiraLivre);
+    setAtual(destaque && rack.posicoes.some((posicao) => posicao.id === destaque) ? destaque : null);
     setAnterior(null);
     setValor("");
   }, [rack.id, destaque]);
@@ -547,10 +542,9 @@ function RackDinamicoView({ rack, destaque, descPorSku, onSalvarPosicao }: {
 
   return (
     <div className="p-3">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md bg-muted px-3 py-2 sm:flex sm:justify-between">
+      <div className="flex items-center justify-between gap-3 border-b border-border/60 px-1 pb-2">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold text-muted-foreground uppercase">Endereçamento por posição</p>
-          <p className="truncate text-lg font-bold">{atual ? `Linha ${rack.posicoes.find((p) => p.id === atual)?.linha} — Coluna ${rotuloColuna(rack.posicoes.find((p) => p.id === atual)?.coluna ?? 0)}` : "Selecione uma posição"}</p>
+          <p className="text-xs font-semibold text-foreground">{atual ? `Linha ${rack.posicoes.find((p) => p.id === atual)?.linha} — Coluna ${rotuloColuna(rack.posicoes.find((p) => p.id === atual)?.coluna ?? 0)}` : "Selecione uma posição"}</p>
         </div>
         <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-primary">
           {rack.direcao === "horizontal" ? <ArrowRight className="size-4" /> : <ArrowDown className="size-4" />}
@@ -558,11 +552,11 @@ function RackDinamicoView({ rack, destaque, descPorSku, onSalvarPosicao }: {
         </span>
       </div>
 
-      <div className="mt-3 max-h-[62vh] overflow-auto overscroll-contain [scrollbar-gutter:stable]">
-        <div className="grid w-max min-w-full gap-1.5" style={{ gridTemplateColumns: `3.5rem repeat(${rack.colunas}, minmax(9rem,1fr))` }}>
+      <div className="mt-3 max-h-[72vh] overflow-auto overscroll-contain [scrollbar-gutter:stable]">
+        <div className="grid w-max min-w-full gap-2" style={{ gridTemplateColumns: `3.5rem repeat(${rack.colunas}, minmax(8.5rem, 1fr))` }}>
           <span className="sticky top-0 left-0 z-20 rounded-md bg-card" />
           {Array.from({ length: rack.colunas }, (_, coluna) => (
-            <span key={coluna} className="sticky top-0 z-10 rounded-md bg-secondary py-2 text-center font-bold shadow-sm">
+            <span key={coluna} className="sticky top-0 z-10 rounded-md bg-background py-2 text-center text-xs font-bold text-muted-foreground">
               {rotuloColuna(coluna)}
             </span>
           ))}
@@ -664,7 +658,7 @@ function RackDinamicoLinha({ linha, rack, atual, anterior, destaque, onSeleciona
 }) {
   return (
     <>
-      <span className="sticky left-0 z-10 grid min-h-28 place-content-center rounded-md bg-secondary text-center shadow-sm">
+      <span className="sticky left-0 z-10 grid min-h-24 place-content-center rounded-md bg-background text-center">
         <span className="text-[10px] font-semibold text-muted-foreground uppercase">Linha</span>
         <span className="text-xl font-bold">{String(linha).padStart(2, "0")}</span>
       </span>
@@ -674,17 +668,14 @@ function RackDinamicoLinha({ linha, rack, atual, anterior, destaque, onSeleciona
         const estado = statusPosicao(posicao);
         return (
           <div id={`din-pos-${rack.id}-${posicao.id}`} key={posicao.id} className={cn(
-            "relative min-h-28 rounded-md border p-2",
-            estado === "cheia"
-              ? "border-destructive/60 bg-destructive/5"
-              : estado === "ocupada"
-                ? "border-success/60 bg-secondary"
-                : "border-dashed border-border bg-background",
+            "relative min-h-24 rounded-md border border-border/80 bg-white p-2 text-foreground shadow-sm transition-colors hover:border-primary/60",
+            estado === "cheia" && "border-amber-400/70",
+            estado === "ocupada" && "border-success/40",
             atual === posicao.id && "border-primary ring-2 ring-primary/40",
             anterior === posicao.id && atual !== posicao.id && "border-warning ring-1 ring-warning/50",
             destaque === posicao.id && "animate-pulse ring-4 ring-primary/60",
           )}>
-            <Button variant="ghost" onClick={() => onSelecionar(posicao.id)} className="h-auto w-full justify-start p-0 text-left hover:bg-transparent">
+            <Button variant="ghost" onClick={() => onSelecionar(posicao.id)} className="h-auto min-h-20 w-full justify-start p-0 text-left text-foreground hover:bg-transparent">
               <span className="block w-full">
                 <span className="block text-xs font-semibold text-muted-foreground">Posição {posicao.id}</span>
                 {posicao.sku ? (
