@@ -7,8 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useApp } from "@/lib/store";
 import { indicadoresProdutos } from "@/lib/indicadores";
-import { listarLayouts } from "@/lib/layout-interno";
-import { carregarCaixas } from "@/lib/caixas";
 import { skusDaPosicao } from "@/lib/sku";
 import { cn } from "@/lib/utils";
 import {
@@ -45,7 +43,6 @@ type Filtro = "todos" | "entrada" | "reducao" | "enderecados" | "nao_enderecados
 
 function MovimentacaoPage() {
   const { pronto, carregar, posicoes, materiais, ultimaSync } = useApp();
-  const [enderecadosExtras, setEnderecadosExtras] = useState<string[]>([]);
   const [itens, setItens] = useState<Movimentacao[]>([]);
   const [movsUltimaImportacao, setMovsUltimaImportacao] = useState<Movimentacao[]>([]);
   const [historico, setHistorico] = useState<HistoricoBaseGeral[]>([]);
@@ -58,20 +55,6 @@ function MovimentacaoPage() {
   useEffect(() => {
     if (!pronto) void carregar();
   }, [pronto, carregar]);
-  useEffect(() => {
-    let ativo = true;
-    void Promise.all([
-      listarLayouts().catch(() => []),
-      carregarCaixas().catch(() => []),
-    ]).then(([layouts, caixas]) => {
-      if (!ativo) return;
-      setEnderecadosExtras([
-        ...layouts.flatMap((layout) => layout.subposicoes.map((sub) => sub.sku)),
-        ...caixas.map((caixa) => caixa.sku).filter(Boolean),
-      ]);
-    });
-    return () => { ativo = false; };
-  }, [ultimaSync]);
 
   const buscar = async () => {
     setCarregando(true);
@@ -97,16 +80,13 @@ function MovimentacaoPage() {
   }, []);
 
   const skusOficiais = useMemo(
-    () => new Set([
-      ...posicoes.flatMap((p) => skusDaPosicao(p.codigo)),
-      ...enderecadosExtras,
-    ]),
-    [posicoes, enderecadosExtras],
+    () => new Set(posicoes.flatMap((p) => skusDaPosicao(p.codigo))),
+    [posicoes],
   );
 
   const indicadores = useMemo(
-    () => indicadoresProdutos(materiais, posicoes, [], enderecadosExtras),
-    [materiais, posicoes, enderecadosExtras],
+    () => indicadoresProdutos(materiais, posicoes),
+    [materiais, posicoes],
   );
 
   const lista = useMemo(() => {
@@ -136,8 +116,8 @@ function MovimentacaoPage() {
   }, [lista, indicadores]);
 
   const itensFolha = useMemo(
-    () => itensFolhaEnderecamento(movsUltimaImportacao, posicoes, materiais, enderecadosExtras),
-    [movsUltimaImportacao, posicoes, materiais, enderecadosExtras],
+    () => itensFolhaEnderecamento(movsUltimaImportacao, posicoes, materiais),
+    [movsUltimaImportacao, posicoes, materiais],
   );
 
   const exportar = () => {
