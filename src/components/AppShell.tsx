@@ -238,18 +238,23 @@ export function AppShell({ title, children, hideMobileTitle = false }: { title: 
 
         <main className="page-enter mx-auto w-full max-w-[1440px] flex-1 px-3 pb-28 pt-4 sm:px-5 sm:pt-5 lg:px-7 lg:pb-8">
           {!hideMobileTitle && (
-            <section className="relative mb-4 overflow-hidden rounded-2xl border border-border/70 bg-gradient-to-r from-card via-card to-primary/[0.055] px-3.5 py-3.5 shadow-[0_4px_18px_rgba(15,35,65,0.045)] sm:mb-5 sm:px-5 sm:py-4">
-              <div className="pointer-events-none absolute -right-5 -top-8 opacity-[0.055]" aria-hidden="true">
-                <PageIcon className="size-32 text-primary sm:size-36" strokeWidth={1.15} />
+            <section className="relative isolate mb-5 overflow-hidden py-3 sm:mb-6 sm:py-4">
+              <div
+                className="pointer-events-none absolute inset-y-0 left-[-1rem] right-[-1rem] -z-10 bg-gradient-to-r from-primary/[0.075] via-primary/[0.035] to-transparent sm:left-[-1.25rem] sm:right-[-1.25rem] lg:left-[-1.75rem] lg:right-[-1.75rem]"
+                aria-hidden="true"
+              />
+              <div className="pointer-events-none absolute -right-2 top-1/2 -z-0 -translate-y-1/2 text-primary/[0.14]" aria-hidden="true">
+                <PageIcon className="size-28 sm:size-36 lg:size-40" strokeWidth={0.9} />
               </div>
-              <div className="relative flex items-center gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-primary/10 bg-primary/10 text-primary shadow-sm sm:size-11 sm:rounded-2xl">
-                  <PageIcon className="size-[19px] sm:size-5" strokeWidth={1.9} />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-primary sm:text-[10px]">VD AMS · {pageMeta.section}</p>
-                  <h1 className="mt-0.5 truncate text-lg font-extrabold tracking-tight text-foreground sm:text-xl">{title}</h1>
-                  <p className="mt-0.5 hidden text-xs text-muted-foreground sm:block">{pageMeta.description}</p>
+              <div className="relative flex min-h-[4.5rem] items-center">
+                <div className="min-w-0 border-l-[3px] border-primary/55 py-1 pl-3.5 sm:pl-4">
+                  <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.18em] text-primary sm:text-[10px]">
+                    <span>VD AMS</span>
+                    <span className="text-primary/45">/</span>
+                    <span>{pageMeta.section}</span>
+                  </p>
+                  <h1 className="mt-1 truncate text-xl font-bold tracking-tight text-foreground sm:text-2xl">{title}</h1>
+                  <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-muted-foreground sm:text-xs">{pageMeta.description}</p>
                 </div>
               </div>
             </section>
