@@ -9,6 +9,8 @@ import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./auth";
 import type { Material, PreviaImportacao } from "./materiais";
+import type { Position } from "./types";
+import { skusDaPosicao } from "./sku";
 
 export type Movimentacao = {
   id: string;
@@ -120,14 +122,16 @@ export async function registrarMovimentacoes(previa: PreviaImportacao, loteImpor
 }
 
 /** Últimas movimentações registradas no banco central. */
-export async function listarMovimentacoes(limite = 1000): Promise<Movimentacao[]> {
-  const { data, error } = await supabase
+export async function listarMovimentacoes(limite = 1000, loteId?: string): Promise<Movimentacao[]> {
+  let consulta = supabase
     .from("movimentacoes")
     .select(
       "id, lote_id, sku, descricao, tipo, quantidade_anterior, quantidade_atual, quantidade, data_movimentacao, nome_arquivo, usuario_nome, created_at",
     )
     .order("created_at", { ascending: false })
     .limit(limite);
+  if (loteId) consulta = consulta.eq("lote_id", loteId);
+  const { data, error } = await consulta;
   if (error) throw new Error(error.message);
   return (data ?? []).map((r) => ({
     ...r,
@@ -136,6 +140,132 @@ export async function listarMovimentacoes(limite = 1000): Promise<Movimentacao[]
     quantidade_atual: Number(r.quantidade_atual),
     quantidade: Number(r.quantidade),
   })) as Movimentacao[];
+}
+
+export type HistoricoBaseGeral = {
+  id: string;
+  nome_arquivo: string;
+  total_registros: number;
+  validos: number;
+  novos: number;
+  alteracoes: number;
+  removidos: number;
+  erros: number;
+  status: string;
+  usuario_nome: string;
+  created_at: string;
+};
+
+/** Histórico real das importações da Base Geral, separado das demais fontes. */
+export async function listarHistoricoBaseGeral(): Promise<HistoricoBaseGeral[]> {
+  const { data, error } = await supabase
+    .from("importacoes")
+    .select("id, nome_arquivo, total_registros, validos, novos, alteracoes, removidos, erros, status, usuario_nome, created_at")
+    .eq("tipo_base", "base_geral")
+    .order("created_at", { ascending: false })
+    .limit(30);
+  if (error) throw new Error(`Falha ao carregar histórico de importações: ${error.message}`);
+  return (data ?? []) as HistoricoBaseGeral[];
+}
+
+export type ItemFolhaEnderecamento = {
+  tipo: "NOVO SKU" | "AUMENTO NO PDV";
+  sku: string;
+  descricao: string;
+  anterior: number;
+  atual: number;
+  quantidade: number;
+  enderecoPdv: string;
+};
+
+/** Novos SKUs (zero → positivo) e aumentos de estoque de SKUs já no PDV. */
+export function itensFolhaEnderecamento(
+  movimentacoes: Movimentacao[],
+  posicoes: Position[],
+): ItemFolhaEnderecamento[] {
+  const enderecosPdv = new Map<string, string[]>();
+  for (const p of posicoes) {
+    const rua = p.estacao.trim().replace(/^rua\\s*/i, "").toUpperCase();
+    if (rua !== "PDV") continue;
+    const endereco = `Rack ${p.rack} · Linha ${p.linha} · Coluna ${p.coluna}`;
+    for (const sku of skusDaPosicao(p.codigo)) {
+      const atuais = enderecosPdv.get(sku) ?? [];
+      atuais.push(endereco);
+      enderecosPdv.set(sku, atuais);
+    }
+  }
+
+  const itens = new Map<string, ItemFolhaEnderecamento>();
+  for (const mov of movimentacoes) {
+    if (mov.tipo !== "entrada" || mov.quantidade_atual <= mov.quantidade_anterior) continue;
+    if (mov.quantidade_anterior <= 0 && mov.quantidade_atual > 0) {
+      itens.set(mov.sku, {
+        tipo: "NOVO SKU",
+        sku: mov.sku,
+        descricao: mov.descricao,
+        anterior: mov.quantidade_anterior,
+        atual: mov.quantidade_atual,
+        quantidade: mov.quantidade_atual,
+        enderecoPdv: enderecosPdv.get(mov.sku)?.join(" / ") ?? "",
+      });
+      continue;
+    }
+    const enderecos = enderecosPdv.get(mov.sku);
+    if (mov.quantidade_anterior > 0 && enderecos?.length) {
+      itens.set(mov.sku, {
+        tipo: "AUMENTO NO PDV",
+        sku: mov.sku,
+        descricao: mov.descricao,
+        anterior: mov.quantidade_anterior,
+        atual: mov.quantidade_atual,
+        quantidade: mov.quantidade_atual - mov.quantidade_anterior,
+        enderecoPdv: enderecos.join(" / "),
+      });
+    }
+  }
+  return [...itens.values()].sort((a, b) =>
+    a.tipo.localeCompare(b.tipo) || a.sku.localeCompare(b.sku),
+  );
+}
+
+/** Folha operacional com os itens da última importação e campos para novo endereço. */
+export function planilhaEnderecamento(
+  itens: ItemFolhaEnderecamento[],
+  nomeArquivo: string,
+  dataImportacao: string,
+): Blob {
+  const linhas = [
+    ["VD AMS — FOLHA DE ENDEREÇAMENTO"],
+    ["BASE GERAL", nomeArquivo, "IMPORTAÇÃO", new Date(dataImportacao).toLocaleString("pt-BR")],
+    [],
+    ["CLASSIFICAÇÃO", "SKU", "DESCRIÇÃO", "ESTOQUE ANTERIOR", "ESTOQUE ATUAL", "UNIDADES A ENDEREÇAR", "ENDEREÇO PDV", "RUA", "RACK", "LINHA", "COLUNA"],
+    ...itens.map((i) => [
+      i.tipo,
+      i.sku,
+      i.descricao,
+      i.anterior,
+      i.atual,
+      i.quantidade,
+      i.enderecoPdv || "—",
+      "",
+      "",
+      "",
+      "",
+    ]),
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(linhas);
+  ws["!cols"] = [
+    { wch: 19 }, { wch: 10 }, { wch: 48 }, { wch: 17 }, { wch: 15 },
+    { wch: 22 }, { wch: 34 }, { wch: 16 }, { wch: 12 }, { wch: 12 }, { wch: 12 },
+  ];
+  ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 10 } }];
+  ws["!autofilter"] = { ref: `A4:K${Math.max(4, linhas.length)}` };
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Endereçamento");
+  const bytes = XLSX.write(wb, { bookType: "xlsx", type: "array" }) as ArrayBuffer;
+  return new Blob([bytes], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
 }
 
 /**
