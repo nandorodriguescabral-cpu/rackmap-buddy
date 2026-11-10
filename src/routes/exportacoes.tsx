@@ -8,6 +8,8 @@ import { useApp } from "@/lib/store";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { carregarCaixas } from "@/lib/caixas";
 import { gerarPlanilhaOperacional } from "@/lib/export-caixas-operacional";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/exportacoes")({
   head: () => ({
@@ -72,11 +74,19 @@ function Exportacoes() {
       }
       const { nome, blob } = await gerarPlanilhaOperacional(espacos);
       const url = URL.createObjectURL(blob);
-      registrarAuditoria({
-        tipo: "exportacao",
-        acao: "Exportação da planilha de Caixas Fechadas",
-        detalhes: { arquivo: nome, registros: espacos.length },
-      });
+      // Aguarda o registro para que o Dashboard reconheça a exportação
+      // assim que o usuário voltar e possa liberar o registro da entrega.
+      const { usuario, perfil } = useAuth.getState();
+      if (usuario) {
+        const { error } = await supabase.from("historico").insert({
+          user_id: usuario.id,
+          usuario_nome: perfil?.nome || perfil?.email || usuario.email || "",
+          tipo: "exportacao",
+          acao: "Exportação da planilha de Caixas Fechadas",
+          detalhes: { arquivo: nome, registros: espacos.length },
+        });
+        if (error) throw error;
+      }
       baixar({ nome, url });
       toast.success("Planilha de Caixas Fechadas atualizada com as alterações do sistema.");
     } catch (e) {
