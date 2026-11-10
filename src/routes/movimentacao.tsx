@@ -13,7 +13,7 @@ import {
   itensFolhaEnderecamento,
   listarHistoricoBaseGeral,
   listarMovimentacoes,
-  planilhaEnderecamento,
+  folhaEnderecamentoHtml,
   type HistoricoBaseGeral,
   type Movimentacao,
 } from "@/lib/movimentacao";
@@ -128,14 +128,14 @@ function MovimentacaoPage() {
     const ultimaImportacao = historico[0];
     const nomeArquivo = ultimaImportacao?.nome_arquivo || "Base Geral atual";
     const dataImportacao = ultimaImportacao?.created_at || new Date().toISOString();
-    const blob = planilhaEnderecamento(itensFolha, nomeArquivo, dataImportacao);
+    const blob = folhaEnderecamentoHtml(itensFolha, nomeArquivo, dataImportacao);
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `VD-AMS-Enderecamento-${new Date(dataImportacao).toISOString().slice(0, 10)}.xlsx`;
+    a.download = `VD-AMS-Folha-Enderecamento-${new Date(dataImportacao).toISOString().slice(0, 10)}.html`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success(`Folha gerada com ${itensFolha.length} SKU(s) para endereçamento.`);
+    toast.success("Folha baixada. Abra o arquivo para imprimir ou salvar em PDF.");
   };
 
   const filtros: { id: Filtro; rotulo: string }[] = [
