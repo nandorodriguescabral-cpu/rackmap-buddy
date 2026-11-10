@@ -312,44 +312,66 @@ export function itensFolhaEnderecamento(
   );
 }
 
-/** Folha operacional com os itens da última importação e campos para novo endereço. */
-export function planilhaEnderecamento(
+/** Gera uma folha operacional imprimível, no padrão visual da Folha de Reposição. */
+export function folhaEnderecamentoHtml(
   itens: ItemFolhaEnderecamento[],
   nomeArquivo: string,
   dataImportacao: string,
 ): Blob {
-  const linhas = [
-    ["VD AMS — FOLHA DE ENDEREÇAMENTO"],
-    ["BASE GERAL", nomeArquivo, "IMPORTAÇÃO", new Date(dataImportacao).toLocaleString("pt-BR")],
-    [],
-    ["CLASSIFICAÇÃO", "SKU", "DESCRIÇÃO", "ESTOQUE ANTERIOR", "ESTOQUE ATUAL", "UNIDADES A ENDEREÇAR", "ENDEREÇO PDV", "RUA", "RACK", "LINHA", "COLUNA"],
-    ...itens.map((i) => [
-      i.tipo,
-      i.sku,
-      i.descricao,
-      i.anterior ?? "—",
-      i.atual,
-      i.quantidade,
-      i.enderecoPdv || "—",
-      "",
-      "",
-      "",
-      "",
-    ]),
-  ];
-  const ws = XLSX.utils.aoa_to_sheet(linhas);
-  ws["!cols"] = [
-    { wch: 19 }, { wch: 10 }, { wch: 48 }, { wch: 17 }, { wch: 15 },
-    { wch: 22 }, { wch: 34 }, { wch: 16 }, { wch: 12 }, { wch: 12 }, { wch: 12 },
-  ];
-  ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 10 } }];
-  ws["!autofilter"] = { ref: `A4:K${Math.max(4, linhas.length)}` };
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Endereçamento");
-  const bytes = XLSX.write(wb, { bookType: "xlsx", type: "array" }) as ArrayBuffer;
-  return new Blob([bytes], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  });
+  const escapar = (valor: unknown) => String(valor ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[char] ?? char);
+  const categorias: ItemFolhaEnderecamento["tipo"][] = ["NOVO SKU", "AUMENTO NO PDV", "SEM ENDEREÇO"];
+  const estilos: Record<ItemFolhaEnderecamento["tipo"], string> = {
+    "NOVO SKU": "novo", "AUMENTO NO PDV": "pdv", "SEM ENDEREÇO": "pendente",
+  };
+  const rotulos: Record<ItemFolhaEnderecamento["tipo"], string> = {
+    "NOVO SKU": "Novo SKU", "AUMENTO NO PDV": "Aumento no PDV", "SEM ENDEREÇO": "Não endereçado",
+  };
+  const secoes = categorias.map((tipo) => {
+    const grupo = itens.filter((item) => item.tipo === tipo);
+    if (!grupo.length) return "";
+    const cards = grupo.map((item) =>
+      '<article class="item"><div class="item-topo"><span class="categoria ' + estilos[tipo] + '">' + rotulos[tipo] +
+      '</span><span class="sku">SKU ' + escapar(item.sku) + '</span></div><div class="descricao">' +
+      escapar(item.descricao || "Descrição não cadastrada") + '</div><div class="detalhes"><span>Estoque atual: <b>' +
+      escapar(item.atual) + '</b></span>' +
+      (tipo === "AUMENTO NO PDV" ? '<span>Aumento: <b>' + escapar(item.quantidade) + '</b></span>' : '') +
+      (item.enderecoPdv ? '<span class="pdv-info">Referência PDV: ' + escapar(item.enderecoPdv) + '</span>' : '') +
+      '</div><div class="endereco"><div class="endereco-titulo">Endereço para preenchimento</div><div class="campos">' +
+      '<span>Rua <i></i></span><span>Rack <i></i></span><span>Linha <i></i></span><span>Coluna <i></i></span>' +
+      '</div><div class="observacao">Observação: <i></i></div></div></article>'
+    ).join("");
+    return '<section class="grupo"><div class="grupo-titulo ' + estilos[tipo] + '"><h2>' + rotulos[tipo] +
+      '</h2><span>' + grupo.length + ' SKU(s)</span></div><div class="lista">' + cards + '</div></section>';
+  }).join("");
+  const data = new Date();
+  const documento = '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VD AMS — Folha de Endereçamento</title>' +
+  '<style>*{box-sizing:border-box}body{margin:0;padding:28px;color:#172033;background:#fff;font:13px Arial,sans-serif}main{max-width:900px;margin:auto}' +
+  '.topo{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-bottom:15px;border-bottom:3px solid #1e4f91}.marca{display:flex;align-items:center;gap:11px}' +
+  '.icone{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:#1e4f91;color:white;font-size:23px;font-weight:bold}.marca strong{display:block;font-size:19px}' +
+  '.marca small{display:block;margin-top:3px;color:#64748b;font-size:9px;letter-spacing:2.5px}.titulo{text-align:right}h1{margin:0;font-size:25px}.sub{margin:4px 0 0;color:#64748b;font-size:11px}' +
+  '.meta{display:flex;flex-wrap:wrap;gap:10px 22px;margin:15px 0 12px;padding:10px 12px;background:#f1f5f9;border:1px solid #dbe3ed;border-radius:7px;font-size:10px}' +
+  '.legenda{display:flex;flex-wrap:wrap;gap:7px 16px;margin:0 0 16px;padding:0 2px}.legenda span{display:flex;align-items:center;gap:6px;font-size:10px;color:#475569}.ponto{width:9px;height:9px;border-radius:3px;display:inline-block}' +
+  '.ponto.novo{background:#2563eb}.ponto.pdv{background:#d97706}.ponto.pendente{background:#dc2626}.grupo{margin:0 0 14px}.grupo-titulo{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:5px 5px 0 0;color:#fff}' +
+  '.grupo-titulo h2{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.5px}.grupo-titulo span{font-size:10px}.grupo-titulo.novo{background:#1e4f91}.grupo-titulo.pdv{background:#a85d0a}.grupo-titulo.pendente{background:#a83232}' +
+  '.lista{display:grid;grid-template-columns:1fr;gap:7px}.item{border:1px solid #cbd5e1;border-left:3px solid #94a3b8;border-radius:5px;padding:9px 11px;break-inside:avoid;page-break-inside:avoid}' +
+  '.item:has(.categoria.novo){border-left-color:#2563eb}.item:has(.categoria.pdv){border-left-color:#d97706}.item:has(.categoria.pendente){border-left-color:#dc2626}.item-topo{display:flex;align-items:center;gap:9px;flex-wrap:wrap}' +
+  '.categoria{padding:3px 7px;border-radius:4px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}.categoria.novo{background:#dbeafe;color:#1e40af}.categoria.pdv{background:#ffedd5;color:#9a3412}.categoria.pendente{background:#fee2e2;color:#991b1b}' +
+  '.sku{font-family:monospace;font-size:15px;font-weight:700;letter-spacing:.5px}.descricao{margin-top:4px;font-size:11px;font-weight:600;color:#334155}.detalhes{display:flex;flex-wrap:wrap;gap:5px 16px;margin-top:5px;color:#64748b;font-size:9px}.detalhes b{color:#334155}.pdv-info{width:100%}' +
+  '.endereco{margin-top:9px;padding-top:7px;border-top:1px dashed #cbd5e1}.endereco-titulo{margin-bottom:7px;color:#334155;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}.campos{display:grid;grid-template-columns:1.2fr 1.2fr 1fr 1fr;gap:12px}' +
+  '.campos span,.observacao{display:flex;align-items:flex-end;gap:5px;color:#64748b;font-size:9px}.campos i,.observacao i{display:block;height:17px;flex:1;border-bottom:1px solid #64748b}.observacao{margin-top:6px}.observacao i{height:14px}' +
+  '.acoes{display:flex;justify-content:flex-end;margin-bottom:12px}.acoes button{padding:9px 14px;border:0;border-radius:6px;background:#1e4f91;color:white;font-weight:bold;cursor:pointer}.vazio{padding:25px;text-align:center;color:#64748b;border:1px dashed #cbd5e1;border-radius:7px}' +
+  '@media print{body{padding:0}.acoes{display:none}@page{size:A4 portrait;margin:10mm}.grupo{break-inside:auto}.item{break-inside:avoid}}@media(max-width:600px){body{padding:14px}.topo{gap:8px}.icone{width:36px;height:36px}.marca strong{font-size:15px}h1{font-size:20px}.meta{gap:8px}.campos{gap:7px}}</style></head><body><main>' +
+  '<div class="acoes"><button onclick="window.print()">Imprimir / Salvar em PDF</button></div><header class="topo"><div class="marca"><span class="icone">▦</span><div><strong>VD AMS</strong><small>GESTÃO DE ENDEREÇAMENTO</small></div></div>' +
+  '<div class="titulo"><h1>Folha de Endereçamento</h1><p class="sub">Identificação e registro manual de posições</p></div></header>' +
+  '<div class="meta"><span><b>Data:</b> ' + escapar(data.toLocaleDateString("pt-BR")) + '</span><span><b>Base Geral:</b> ' + escapar(nomeArquivo) +
+  '</span><span><b>Importação:</b> ' + escapar(new Date(dataImportacao).toLocaleString("pt-BR")) + '</span><span><b>Total:</b> ' + itens.length +
+  ' SKU(s)</span><span><b>Colaborador:</b> _______________________</span></div><div class="legenda"><span><i class="ponto novo"></i>Novo SKU</span>' +
+  '<span><i class="ponto pdv"></i>Aumento no PDV</span><span><i class="ponto pendente"></i>Não endereçado</span></div>' +
+  (secoes || '<div class="vazio">Nenhum SKU para endereçamento nesta importação.</div>') +
+  '<footer style="margin-top:18px;padding-top:8px;border-top:1px solid #dbe3ed;text-align:center;color:#64748b;font-size:9px">VD AMS · Folha operacional para preenchimento manual do endereço</footer></main></body></html>';
+  return new Blob([documento], { type: "text/html;charset=utf-8" });
 }
 
 /**
