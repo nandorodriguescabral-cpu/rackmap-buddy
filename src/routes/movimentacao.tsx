@@ -51,7 +51,10 @@ function MovimentacaoPage() {
   const [de, setDe] = useState("");
   const [ate, setAte] = useState("");
   const [itemAberto, setItemAberto] = useState<string | null>(null);
-  const [ruaSelecionada, setRuaSelecionada] = useState<string | null>(null);
+  const [ruaSelecionada, setRuaSelecionada] = useState<string>("");
+  const [rackSelecionado, setRackSelecionado] = useState<string>("");
+  const [linhaSelecionada, setLinhaSelecionada] = useState<string>("");
+  const [colunaSelecionada, setColunaSelecionada] = useState<string>("");
 
   useEffect(() => {
     if (!pronto) void carregar();
@@ -133,19 +136,55 @@ function MovimentacaoPage() {
     [posicoes],
   );
 
+  const ordenar = (valores: string[]) =>
+    valores.sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true }));
+
   const ruasDisponiveis = useMemo(
-    () => [...new Set(posicoesDisponiveis.map((p) => p.estacao))].sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true })),
+    () => ordenar([...new Set(posicoesDisponiveis.map((p) => p.estacao))]),
     [posicoesDisponiveis],
   );
+
+  const posicoesDaRua = useMemo(
+    () => posicoesDisponiveis.filter((p) => p.estacao === ruaSelecionada),
+    [posicoesDisponiveis, ruaSelecionada],
+  );
+  const racksDisponiveis = useMemo(
+    () => ordenar([...new Set(posicoesDaRua.map((p) => String(p.rack)))]),
+    [posicoesDaRua],
+  );
+  const posicoesDoRack = useMemo(
+    () => posicoesDaRua.filter((p) => String(p.rack) === rackSelecionado),
+    [posicoesDaRua, rackSelecionado],
+  );
+  const linhasDisponiveis = useMemo(
+    () => ordenar([...new Set(posicoesDoRack.map((p) => p.linha))]),
+    [posicoesDoRack],
+  );
+  const posicoesDaLinha = useMemo(
+    () => posicoesDoRack.filter((p) => p.linha === linhaSelecionada),
+    [posicoesDoRack, linhaSelecionada],
+  );
+  const colunasDisponiveis = useMemo(
+    () => ordenar([...new Set(posicoesDaLinha.map((p) => p.coluna))]),
+    [posicoesDaLinha],
+  );
+  const posicaoSelecionada = posicoesDaLinha.find((p) => p.coluna === colunaSelecionada) ?? null;
+
+  const limparSelecao = () => {
+    setRuaSelecionada("");
+    setRackSelecionado("");
+    setLinhaSelecionada("");
+    setColunaSelecionada("");
+  };
 
   const abrirSelecao = (sku: string) => {
     if (itemAberto === sku) {
       setItemAberto(null);
-      setRuaSelecionada(null);
+      limparSelecao();
       return;
     }
     setItemAberto(sku);
-    setRuaSelecionada(ruasDisponiveis[0] ?? null);
+    limparSelecao();
   };
 
   const enderecarSku = (sku: string, posId: string) => {
@@ -160,7 +199,7 @@ function MovimentacaoPage() {
       : "";
     toast.success(sku + " endereçado" + endereco + ".");
     setItemAberto(null);
-    setRuaSelecionada(null);
+    limparSelecao();
   };
 
   const gruposEnderecamento = [
@@ -309,42 +348,49 @@ function MovimentacaoPage() {
 
                         {aberto && (
                           <div className="mt-3 rounded-lg border border-border bg-muted/30 p-3">
-                            <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">1. Selecione a rua</p>
-                            {ruasDisponiveis.length ? (
-                              <div className="flex flex-wrap gap-2">
-                                {ruasDisponiveis.map((rua) => (
-                                  <button key={rua} type="button" onClick={() => setRuaSelecionada(rua)} className={cn("rounded-lg border px-3 py-2 text-xs font-bold transition-colors", ruaSelecionada === rua ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-primary/50")}>
-                                    {/^rua\s*/i.test(rua) ? rua : "Rua " + rua}
-                                  </button>
-                                ))}
-                              </div>
-                            ) : (
-                              <p className="text-xs text-muted-foreground">Não há posições disponíveis na estrutura atual.</p>
-                            )}
-
-                            <div className="mt-4">
-                              <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">2. Escolha a posição</p>
-                              {ruaSelecionada && posicoesDaRua.length ? (
-                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                                  {posicoesDaRua.map((posicao) => {
-                                    const ocupados = skusDaPosicao(posicao.codigo).length;
-                                    return (
-                                      <button key={posicao.id} type="button" onClick={() => enderecarSku(item.sku, posicao.id)} className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2.5 text-left transition-colors hover:border-primary hover:bg-primary/5">
-                                        <span className="min-w-0">
-                                          <span className="block text-xs font-bold">Rack {posicao.rack} · Linha {posicao.linha} · Coluna {posicao.coluna}</span>
-                                          <span className="mt-0.5 block text-[10px] text-muted-foreground">{ocupados ? ocupados + "/6 SKUs na posição" : "Posição vazia"}</span>
-                                        </span>
-                                        <MapPin className="size-4 shrink-0 text-primary" />
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                              ) : ruaSelecionada ? (
-                                <p className="text-xs text-muted-foreground">Esta rua não possui posições disponíveis no momento.</p>
-                              ) : (
-                                <p className="text-xs text-muted-foreground">Selecione uma rua para visualizar as posições.</p>
-                              )}
+                            <p className="mb-3 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Defina o endereço de destino</p>
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                              <label className="block min-w-0">
+                                <span className="mb-1 block text-[10px] font-semibold text-muted-foreground">1. Rua</span>
+                                <select value={ruaSelecionada} onChange={(e) => { setRuaSelecionada(e.target.value); setRackSelecionado(""); setLinhaSelecionada(""); setColunaSelecionada(""); }} className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm">
+                                  <option value="">Selecione a rua</option>
+                                  {ruasDisponiveis.map((rua) => <option key={rua} value={rua}>{/^rua\\s*/i.test(rua) ? rua : "Rua " + rua}</option>)}
+                                </select>
+                              </label>
+                              <label className="block min-w-0">
+                                <span className="mb-1 block text-[10px] font-semibold text-muted-foreground">2. Rack</span>
+                                <select value={rackSelecionado} disabled={!ruaSelecionada} onChange={(e) => { setRackSelecionado(e.target.value); setLinhaSelecionada(""); setColunaSelecionada(""); }} className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm disabled:opacity-50">
+                                  <option value="">Selecione o rack</option>
+                                  {racksDisponiveis.map((rack) => <option key={rack} value={rack}>Rack {rack}</option>)}
+                                </select>
+                              </label>
+                              <label className="block min-w-0">
+                                <span className="mb-1 block text-[10px] font-semibold text-muted-foreground">3. Linha</span>
+                                <select value={linhaSelecionada} disabled={!rackSelecionado} onChange={(e) => { setLinhaSelecionada(e.target.value); setColunaSelecionada(""); }} className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm disabled:opacity-50">
+                                  <option value="">Selecione a linha</option>
+                                  {linhasDisponiveis.map((linha) => <option key={linha} value={linha}>Linha {linha}</option>)}
+                                </select>
+                              </label>
+                              <label className="block min-w-0">
+                                <span className="mb-1 block text-[10px] font-semibold text-muted-foreground">4. Coluna</span>
+                                <select value={colunaSelecionada} disabled={!linhaSelecionada} onChange={(e) => setColunaSelecionada(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm disabled:opacity-50">
+                                  <option value="">Selecione a coluna</option>
+                                  {colunasDisponiveis.map((coluna) => <option key={coluna} value={coluna}>Coluna {coluna}</option>)}
+                                </select>
+                              </label>
                             </div>
+                            {posicaoSelecionada && (
+                              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/5 p-3">
+                                <div className="min-w-0">
+                                  <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Endereço selecionado</p>
+                                  <p className="mt-0.5 text-sm font-bold">Rua {posicaoSelecionada.estacao.replace(/^rua\\s*/i, "")} · Rack {posicaoSelecionada.rack} · Linha {posicaoSelecionada.linha} · Coluna {posicaoSelecionada.coluna}</p>
+                                  <p className="text-[10px] text-muted-foreground">{skusDaPosicao(posicaoSelecionada.codigo).length}/6 SKUs nesta posição</p>
+                                </div>
+                                <Button size="sm" className="h-9" onClick={() => enderecarSku(item.sku, posicaoSelecionada.id)}>Confirmar endereço</Button>
+                              </div>
+                            )}
+                            {!posicoes.length && <p className="mt-3 text-xs text-muted-foreground">A estrutura de endereçamento ainda não foi carregada.</p>}
+                            {ruaSelecionada && !racksDisponiveis.length && <p className="mt-3 text-xs text-muted-foreground">Não há racks com posições disponíveis nesta rua.</p>}
                           </div>
                         )}
                       </article>
