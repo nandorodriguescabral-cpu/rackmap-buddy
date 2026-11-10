@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { useApp } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { historicoImportacoes, type RegistroImportacao } from "@/lib/materiais";
-import { indicadoresProdutos, pct, fmtPct } from "@/lib/indicadores";
+import { indicadoresProdutos } from "@/lib/indicadores";
 import { itensFolhaEnderecamento, listarMovimentacoes, type Movimentacao } from "@/lib/movimentacao";
 import { carregarCaixas, resumoCaixas } from "@/lib/caixas";
 import { supabase } from "@/integrations/supabase/client";
@@ -315,7 +315,7 @@ function Painel() {
         <Kpi
           icone={TriangleAlert}
           tom="destructive"
-          valor={carregandoMovs ? 0 : pendentesOperacionais}
+          valor={carregandoMovs ? s.emEstoqueSemEndereco : pendentesOperacionais}
           rotulo="Pendentes de Endereço"
           nota="Produtos com estoque sem posição"
         />
