@@ -1,7 +1,5 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { ouvirRacksDinamicosCloud } from "@/lib/enderecamento-dinamico-cloud";
-import { statusPosicao } from "@/lib/enderecamento-dinamico";
 import {
   Download,
   FileSpreadsheet,
@@ -10,24 +8,20 @@ import {
   History,
   Undo2,
   Share2,
-  LayoutGrid,
   CheckCircle2,
   Package,
-  Tag,
-  Database,
   TriangleAlert,
   CalendarClock,
   Info,
 } from "lucide-react";
 import { toast } from "sonner";
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useApp } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { historicoImportacoes, type RegistroImportacao } from "@/lib/materiais";
-import { indicadoresPorRua, indicadoresPosicoes, indicadoresProdutos } from "@/lib/indicadores";
+import { indicadoresProdutos } from "@/lib/indicadores";
 import { listarLayouts } from "@/lib/layout-interno";
 import { carregarCaixas, resumoCaixas } from "@/lib/caixas";
 
@@ -43,7 +37,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Painel com indicadores reais de endereçamento: posições totais, ocupadas, livres, percentual por rua e alertas operacionais do estoque.",
+          "Painel operacional com produtos em estoque, pendências de endereçamento, validade e sincronização.",
       },
       { property: "og:title", content: "VD ROCCO — Painel de endereçamento" },
       {
@@ -90,8 +84,6 @@ function Painel() {
   const [outrosEnderecados, setOutrosEnderecados] = useState<string[]>([]);
   /** Resumo das Caixas Fechadas (planilha online): ocupação e validade. */
   const [caixas, setCaixas] = useState({ total: 0, ocupados: 0, vencidos: 0, criticos: 0, atencao: 0 });
-  /** Posições do Endereçamento Dinâmico — contadas à parte do oficial. */
-  const [dinamico, setDinamico] = useState({ total: 0, livres: 0, ocupadas: 0, cheias: 0 });
 
   useEffect(() => {
     if (!pronto) void carregar();
@@ -100,19 +92,6 @@ function Painel() {
   useEffect(() => {
     void historicoImportacoes().then(setImportacoes);
   }, []);
-
-  useEffect(() =>
-    ouvirRacksDinamicosCloud((racks) => {
-      let livres = 0, ocupadas = 0, cheias = 0;
-      for (const rack of racks)
-        for (const posicao of rack.posicoes) {
-          const estado = statusPosicao(posicao);
-          if (estado === "cheia") cheias += 1;
-          else if (estado === "ocupada") ocupadas += 1;
-          else livres += 1;
-        }
-      setDinamico({ total: livres + ocupadas + cheias, livres, ocupadas, cheias });
-    }), []);
 
   // Subposições e caixas fechadas contam como endereçamento real.
   useEffect(() => {
@@ -128,13 +107,10 @@ function Painel() {
     });
   }, [ultimaSync]);
 
-  const s = useMemo(() => {
-    // Regra fundamental: cadastro ≠ estoque. Estoque vem só da Base Geral de Produtos.
-    const pos = indicadoresPosicoes(posicoes);
-    const prod = indicadoresProdutos(materiais, posicoes, produtos, outrosEnderecados);
-    const porRua = indicadoresPorRua(posicoes, materiais).map((r) => ({ ...r, perc: r.percOcupadas }));
-    return { ...pos, ...prod, porRua };
-  }, [posicoes, produtos, materiais, outrosEnderecados]);
+  const s = useMemo(
+    () => indicadoresProdutos(materiais, posicoes, produtos, outrosEnderecados),
+    [posicoes, produtos, materiais, outrosEnderecados],
+  );
 
   const alertas = useMemo(() => {
     const out: { tom: "erro" | "atencao" | "info"; titulo: string; detalhe: string }[] = [];
@@ -145,15 +121,6 @@ function Painel() {
         titulo: `${fmt(s.emEstoqueSemEndereco)} produtos em estoque sem endereço.`,
         detalhe: `${fmtPct(pct(s.emEstoqueSemEndereco, Math.max(s.emEstoque, 1)))} dos produtos com estoque`,
       });
-    const fraca = [...s.porRua].sort((a, b) => a.perc - b.perc)[0];
-    if (fraca && fraca.perc < 50)
-      out.push({
-        tom: "atencao",
-        titulo: `${fraca.rua} com baixo índice de endereçamento.`,
-        detalhe: `${fmtPct(fraca.perc)} de ocupação`,
-      });
-    if (s.livres > 0)
-      out.push({ tom: "info", titulo: `${fmt(s.livres)} posições livres.`, detalhe: "Disponíveis para endereçamento" });
     if (pendentes > 0)
       out.push({
         tom: "atencao",
@@ -181,12 +148,6 @@ function Painel() {
       });
     return out;
   }, [s, pendentes, importacoes, caixas]);
-
-  const donut = [
-    { nome: "Ocupadas", valor: s.ocupadas, cor: "var(--color-success)" },
-    { nome: "Livres", valor: s.livres, cor: "var(--color-primary)" },
-    { nome: "Em estoque sem endereço", valor: s.emEstoqueSemEndereco, cor: "var(--color-destructive)" },
-  ].filter((d) => d.valor > 0);
 
   const onExportar = async () => {
     setExportando(true);
@@ -262,148 +223,51 @@ function Painel() {
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Kpi icone={Database} tom="primary" valor={s.cadastrados} rotulo="Produtos Cadastrados" nota="Base geral de produtos" />
+      <section className="mt-5 rounded-xl border border-border/80 bg-card p-4 shadow-[0_1px_3px_rgba(15,35,65,0.04)] sm:p-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Acompanhamento do estoque</p>
+            <h3 className="mt-1 text-base font-semibold tracking-tight">Endereçamento dos produtos em estoque</h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {fmt(s.emEstoqueEnderecados)} de {fmt(s.emEstoque)} produtos com estoque já possuem endereço.
+            </p>
+          </div>
+          <p className="font-mono text-2xl font-bold tracking-tight text-primary sm:text-3xl">{fmtPct(s.percEnderecamento)}</p>
+        </div>
+        <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Percentual de produtos em estoque endereçados" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0, Math.min(100, s.percEnderecamento))}>
+          <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${Math.max(0, Math.min(100, s.percEnderecamento))}%` }} />
+        </div>
+      </section>
+
+      <div className="mt-3 grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Kpi
           icone={Package}
-          tom="success"
+          tom="primary"
           valor={s.emEstoque}
           rotulo="Produtos em Estoque"
-          nota="Quantidade maior que zero"
-        />
-        <Kpi
-          icone={Tag}
-          tom="accent"
-          valor={s.semEstoque}
-          rotulo="Produtos sem Estoque"
-          nota="Não geram pendência"
-        />
-        <Kpi
-          icone={CheckCircle2}
-          tom="success"
-          valor={s.emEstoqueEnderecados}
-          rotulo="Em Estoque Endereçados"
-          nota={`${fmtPct(s.percEnderecamento)} dos produtos com estoque`}
-          progresso={s.percEnderecamento}
+          nota="SKUs com quantidade maior que zero"
         />
         <Kpi
           icone={TriangleAlert}
           tom="destructive"
           valor={s.emEstoqueSemEndereco}
-          rotulo="Em Estoque sem Endereço"
-          nota="Pendência real de endereçamento"
-        />
-        <Kpi icone={LayoutGrid} tom="primary" valor={s.totais} rotulo="Posições Totais" nota="Todas as ruas" />
-        <Kpi
-          icone={CheckCircle2}
-          tom="success"
-          valor={s.ocupadas}
-          rotulo="Posições Ocupadas"
-          nota={`${fmtPct(pct(s.ocupadas, s.totais))} do total`}
-        />
-        <Kpi
-          icone={LayoutGrid}
-          tom="warning"
-          valor={s.livres}
-          rotulo="Posições Livres"
-          nota={`${fmtPct(pct(s.livres, s.totais))} do total${s.cheias ? ` • ${fmt(s.cheias)} cheias` : ""}`}
-        />
-        <Kpi
-          icone={LayoutGrid}
-          tom="success"
-          valor={dinamico.livres}
-          rotulo="Livres no Dinâmico"
-          nota={`${fmt(dinamico.ocupadas)} ocupadas • ${fmt(dinamico.cheias)} cheias`}
+          rotulo="Pendentes de Endereço"
+          nota="Produtos com estoque sem posição"
         />
         <Kpi
           icone={Package}
-          tom="primary"
+          tom="success"
           valor={caixas.ocupados}
           rotulo="Caixas Fechadas Ocupadas"
-          nota={`${fmt(caixas.total)} espaços na planilha online`}
+          nota={`${fmt(caixas.total)} espaços cadastrados na planilha`}
         />
         <Kpi
           icone={CalendarClock}
-          tom="destructive"
+          tom={caixas.vencidos + caixas.criticos > 0 ? "destructive" : "success"}
           valor={caixas.vencidos + caixas.criticos}
           rotulo="Validade Crítica"
           nota={`${fmt(caixas.vencidos)} vencidas • ${fmt(caixas.criticos)} em até 3 meses`}
         />
-      </div>
-
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
-        <Painelzinho titulo="Percentual de Endereçamento por Rua" className="xl:col-span-2">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-[11px] tracking-wide text-muted-foreground uppercase">
-                  <th className="pb-2 font-medium">Rua</th>
-                  <th className="pb-2 text-right font-medium">Ocupadas</th>
-                  <th className="pb-2 text-right font-medium">Livres</th>
-                  <th className="pb-2 text-right font-medium">Total</th>
-                  <th className="pb-2 pl-4 font-medium">% Endereçado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {s.porRua.map((r) => (
-                  <tr key={r.rua} className="border-t border-border/70">
-                    <td className="py-2 font-medium">{r.rua}</td>
-                    <td className="py-2 text-right font-mono">{fmt(r.ocupadas)}</td>
-                    <td className="py-2 text-right font-mono">{fmt(r.livres)}</td>
-                    <td className="py-2 text-right font-mono">{fmt(r.total)}</td>
-                    <td className="py-2 pl-4">
-                      <div className="flex items-center gap-2">
-                        <div className="h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-muted">
-                          <div className="h-full rounded-full bg-primary" style={{ width: `${r.perc}%` }} />
-                        </div>
-                        <span className="w-14 shrink-0 text-right font-mono text-xs">{fmtPct(r.perc)}</span>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-                <tr className="border-t border-border bg-muted/40 font-semibold">
-                  <td className="py-2">Total Geral</td>
-                  <td className="py-2 text-right font-mono">{fmt(s.ocupadas)}</td>
-                  <td className="py-2 text-right font-mono">{fmt(s.livres)}</td>
-                  <td className="py-2 text-right font-mono">{fmt(s.totais)}</td>
-                  <td className="py-2 pl-4 text-primary">{fmtPct(pct(s.ocupadas, s.totais))}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </Painelzinho>
-
-        <Painelzinho titulo="Distribuição por Status">
-          {donut.length ? (
-            <div className="flex items-center gap-4">
-              <div className="h-40 w-40 shrink-0">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={donut} dataKey="valor" nameKey="nome" innerRadius={38} outerRadius={62} strokeWidth={0}>
-                      {donut.map((d) => (
-                        <Cell key={d.nome} fill={d.cor} />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(v: number) => fmt(v)} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <ul className="space-y-2 text-sm">
-                {donut.map((d) => (
-                  <li key={d.nome}>
-                    <span className="flex items-center gap-2 font-medium">
-                      <span className="size-2 rounded-full" style={{ background: d.cor }} />
-                      {d.nome}
-                    </span>
-                    <span className="pl-4 font-mono text-xs text-muted-foreground">{fmt(d.valor)}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">Sem dados suficientes ainda.</p>
-          )}
-        </Painelzinho>
       </div>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
