@@ -176,8 +176,10 @@ export function AppShell({ title, children, hideMobileTitle = false }: { title: 
     { to: "/", label: "Painel", icon: LayoutDashboard },
   ] as const;
 
-  const pageMeta = path.startsWith("/pesquisa")
-    ? { icon: Search, section: "CONSULTA E LOCALIZAÇÃO", description: "Encontre produtos, SKUs e endereços com rapidez." }
+  const pageMeta = path.startsWith("/mapa")
+    ? { icon: Map, section: "OPERAÇÃO", description: "Navegue por área, rua e rack para visualizar e editar os endereçamentos." }
+    : path.startsWith("/pesquisa")
+      ? { icon: Search, section: "CONSULTA E LOCALIZAÇÃO", description: "Encontre produtos, SKUs e endereços com rapidez." }
     : path.startsWith("/caixas-fechadas")
       ? { icon: PackageCheck, section: "GESTÃO DE ARMAZENAGEM", description: "Consulte e organize os volumes armazenados no porta-palete." }
       : path.startsWith("/enderecamento-dinamico")
