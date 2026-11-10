@@ -626,7 +626,9 @@ function Pesquisa() {
               const alocacoes = sgi.get(r.codigo) ?? [];
               const enderecosDoSku = posicoesPorSku.get(r.codigo) ?? (r.posicao ? [r.posicao] : []);
               const enderecosDinamicos = indiceDinamico.porSku.get(r.codigo) ?? [];
-              const grupos = agruparPorEndereco(espacosCaixas);
+              const caixasDisponiveis = espacosCaixas.filter((e) => !estaRetirada(e.status));
+              const caixasRetiradas = espacosCaixas.filter((e) => estaRetirada(e.status));
+              const grupos = agruparPorEndereco(caixasDisponiveis);
               return (
 <li
                     key={r.codigo}
@@ -697,7 +699,7 @@ function Pesquisa() {
                               className="min-w-0 text-left text-xs font-semibold text-foreground transition-colors hover:text-primary"
                               title="Abrir endereço no mapa"
                             >
-                              {rotuloRua(p.estacao).toUpperCase()} <span className="text-muted-foreground">›</span> RACK {String(p.rack).padStart(2, "0")} <span className="text-muted-foreground">›</span> LINHA {p.linha} <span className="text-muted-foreground">›</span> COLUNA {String(p.coluna).toUpperCase()}
+                              <span className="font-extrabold tracking-wide text-primary">{rotuloRua(p.estacao).toUpperCase()}</span> <span className="text-muted-foreground/70">›</span> <span className="font-medium text-foreground/85">RACK {String(p.rack).padStart(2, "0")}</span> <span className="text-muted-foreground/70">›</span> <span className="font-medium text-foreground/85">LINHA {p.linha}</span> <span className="text-muted-foreground/70">›</span> <span className="font-medium text-foreground/85">COLUNA {String(p.coluna).toUpperCase()}</span>
                             </button>
                           ))}
                         </div>
@@ -764,28 +766,40 @@ function Pesquisa() {
                           </button>
                         )}
 
-                        {!!grupos.length && (
+                        {estadoCaixas === "carregando" ? (
+                          <span className="text-[10px] text-muted-foreground">Verificando caixas fechadas…</span>
+                        ) : espacosCaixas.length === 0 ? (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-2 py-1 text-[10px] font-semibold text-muted-foreground">
+                            <Boxes className="size-3" /> Não contém caixa fechada
+                          </span>
+                        ) : (
                           <div className="flex min-w-0 flex-wrap items-center gap-1">
-                            <span className="text-[10px] font-bold uppercase text-warning">
-                              Caixa fechada
-                            </span>
-                            {grupos.map((g) => (
-                              <button
-                                key={g.endereco}
-                                onClick={() =>
-                                  navigate({
-                                    to: "/caixas-fechadas",
-                                    search: { endereco: g.endereco, sku: r.codigo, edicao: true },
-                                  })
-                                }
-                                className="inline-flex items-center gap-1 rounded-md bg-warning/10 px-1.5 py-0.5 text-[10px] font-semibold text-warning hover:bg-warning/15"
-                              >
-                                <Boxes className="size-3 shrink-0" />
-                                <span className="truncate">
-                                  {g.endereco} · {g.espacos.length}CX
-                                </span>
-                              </button>
-                            ))}
+                            {!!grupos.length && (
+                              <>
+                                <span className="text-[10px] font-bold uppercase text-warning">Caixa fechada disponível</span>
+                                {grupos.map((g) => (
+                                  <button
+                                    key={g.endereco}
+                                    onClick={() =>
+                                      navigate({
+                                        to: "/caixas-fechadas",
+                                        search: { endereco: g.endereco, sku: r.codigo, edicao: true },
+                                      })
+                                    }
+                                    className="inline-flex items-center gap-1 rounded-md bg-warning/10 px-1.5 py-0.5 text-[10px] font-semibold text-warning hover:bg-warning/15"
+                                  >
+                                    <Boxes className="size-3 shrink-0" />
+                                    <span className="truncate">{g.endereco} · {g.espacos.length}CX</span>
+                                  </button>
+                                ))}
+                              </>
+                            )}
+                            {!!caixasRetiradas.length && (
+                              <span className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-2 py-1 text-[10px] font-semibold text-muted-foreground">
+                                <Boxes className="size-3" />
+                                {grupos.length ? `${caixasRetiradas.length} caixa(s) retirada(s)` : `Caixa fechada retirada · ${caixasRetiradas.length}CX`}
+                              </span>
+                            )}
                           </div>
                         )}
 
