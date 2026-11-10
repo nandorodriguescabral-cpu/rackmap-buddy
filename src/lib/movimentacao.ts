@@ -215,7 +215,7 @@ export function itensFolhaEnderecamento(
   for (const sku of enderecadosExtras) if (sku) skusEnderecados.add(sku);
 
   for (const p of posicoes) {
-    const rua = p.estacao.trim().replace(/^rua\\s*/i, "").toUpperCase();
+    const rua = p.estacao.trim().replace(/^rua\s*/i, "").toUpperCase();
     if (rua !== "PDV") continue;
     const endereco = `Rack ${p.rack} · Linha ${p.linha} · Coluna ${p.coluna}`;
     for (const sku of skusDaPosicao(p.codigo)) {
