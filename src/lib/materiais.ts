@@ -8,6 +8,7 @@
 import * as XLSX from "xlsx";
 import { get as idbGet, set as idbSet } from "idb-keyval";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "./auth";
 import { normalizarSku } from "./sku";
 import { fonteAtiva, garantirFontes, registrarFonte } from "./fontes";
 
@@ -147,7 +148,7 @@ const pedacos = <T,>(arr: T[], n: number): T[][] => {
 export async function confirmarImportacao(
   previa: PreviaImportacao,
   onProgresso?: (feitos: number, total: number) => void,
-): Promise<void> {
+): Promise<string> {
   let feitos = 0;
   for (const lote of pedacos(previa.validos, 500)) {
     const { error } = await supabase.from("produtos").upsert(
@@ -164,7 +165,12 @@ export async function confirmarImportacao(
     onProgresso?.(feitos, previa.validos.length);
   }
 
-  await supabase.from("importacoes").insert({
+  const importacaoId = crypto.randomUUID();
+  const { usuario, perfil } = useAuth.getState();
+  const { error: erroHistorico } = await supabase.from("importacoes").insert({
+    id: importacaoId,
+    user_id: usuario?.id ?? null,
+    usuario_nome: perfil?.nome || perfil?.email || usuario?.email || "",
     tipo_base: "base_geral",
     nome_arquivo: previa.nomeArquivo,
     total_registros: previa.total,
@@ -175,6 +181,7 @@ export async function confirmarImportacao(
     erros: previa.erros.length,
     status: "confirmada",
   });
+  if (erroHistorico) throw new Error(`Falha ao registrar a importação: ${erroHistorico.message}`);
 
   await idbSet(K_MATERIAIS, previa.validos);
   await registrarFonte("base_geral", {
@@ -186,6 +193,7 @@ export async function confirmarImportacao(
       erros: previa.erros.length,
     },
   });
+  return importacaoId;
 }
 
 /** Cache offline primeiro; em seguida tenta atualizar a partir do banco. */
