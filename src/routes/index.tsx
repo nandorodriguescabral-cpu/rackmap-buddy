@@ -1,13 +1,6 @@
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import {
-  Download,
-  FileSpreadsheet,
-  Map as MapIcon,
-  Pencil,
-  History,
-  Undo2,
-  Share2,
   Package,
   TriangleAlert,
   CalendarClock,
@@ -16,7 +9,6 @@ import {
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { useApp } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { historicoImportacoes, type RegistroImportacao } from "@/lib/materiais";
@@ -55,29 +47,20 @@ const fmt = (n: number) => n.toLocaleString("pt-BR");
 const fmtPct = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 1, minimumFractionDigits: 1 })}%`;
 
 function Painel() {
-  const navigate = useNavigate();
   const perfil = useAuth((s) => s.perfil);
   const {
     pronto,
     carregar,
-    base,
     posicoes,
     produtos,
     materiais,
-    alteracoes,
-    config,
-    setConfig,
-    desfazer,
-    exportar,
     sincronizando,
     pendentes,
     ultimaSync,
     sincronizarDaNuvem,
     recarregarMateriais,
   } = useApp();
-  const [exportando, setExportando] = useState(false);
   const [atualizando, setAtualizando] = useState(false);
-  const [arquivo, setArquivo] = useState<{ nome: string; url: string } | null>(null);
   const [importacoes, setImportacoes] = useState<RegistroImportacao[]>([]);
   /** SKUs endereçados fora da Linha de Separação (Porta-Palete e Layout Interno). */
   const [outrosEnderecados, setOutrosEnderecados] = useState<string[]>([]);
@@ -147,30 +130,6 @@ function Painel() {
       });
     return out;
   }, [s, pendentes, importacoes, caixas]);
-
-  const onExportar = async () => {
-    setExportando(true);
-    try {
-      const r = await exportar();
-      if (!r) toast.error("Nenhuma planilha base encontrada no banco central.");
-      else {
-        setArquivo(r);
-        toast.success("Planilha exportada com sucesso");
-      }
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Falha ao exportar");
-    } finally {
-      setExportando(false);
-    }
-  };
-
-  const compartilhar = async () => {
-    if (!arquivo) return;
-    const blob = await fetch(arquivo.url).then((r) => r.blob());
-    const file = new File([blob], arquivo.nome, { type: blob.type });
-    if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: arquivo.nome });
-    else window.open(arquivo.url, "_blank");
-  };
 
   const primeiroNome = (perfil?.nome || perfil?.email || "").split(/[\s@]/)[0];
 
@@ -269,8 +228,8 @@ function Painel() {
         />
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
-        <Painelzinho titulo="Alertas" className="xl:col-span-2">
+      <div className="mt-4">
+        <Painelzinho titulo="Alertas">
           {alertas.length ? (
             <ul className="space-y-2">
               {alertas.map((a) => (
@@ -298,118 +257,8 @@ function Painel() {
           )}
         </Painelzinho>
 
-        <Painelzinho titulo="Importações Recentes">
-          {importacoes.length ? (
-            <ul className="space-y-2">
-              {importacoes.slice(0, 4).map((i) => (
-                <li key={i.id} className="flex items-center justify-between gap-2 rounded-lg border border-border/70 p-2.5">
-                  <span className="min-w-0">
-                    <p className="truncate text-sm font-medium">{i.nome_arquivo}</p>
-                    <p className="text-[11px] text-muted-foreground">
-                      {new Date(i.created_at).toLocaleString("pt-BR")}
-                    </p>
-                  </span>
-                  <span
-                    className={
-                      i.erros > 0
-                        ? "rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] text-destructive"
-                        : "rounded-full bg-success/10 px-2 py-0.5 text-[11px] text-success"
-                    }
-                  >
-                    {i.erros > 0 ? "Com erros" : "Sucesso"}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-muted-foreground">Nenhuma importação registrada.</p>
-          )}
-        </Painelzinho>
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
-        <Painelzinho titulo="Operação">
-          <div className="grid gap-2">
-            <Button className="h-12 justify-start" onClick={() => navigate({ to: "/mapa" })}>
-              <MapIcon className="size-5" /> Mapa
-            </Button>
-            <Button
-              variant="secondary"
-              className="h-12 justify-start"
-              onClick={() => navigate({ to: "/mapa", search: {} })}
-            >
-              <Pencil className="size-5" /> Edição / Bipagem
-            </Button>
-            <Button variant="secondary" className="h-12 justify-start" onClick={() => navigate({ to: "/historico" })}>
-              <History className="size-5" /> Histórico
-            </Button>
-          </div>
-        </Painelzinho>
-
-        <Painelzinho titulo="Planilha base (estrutura oficial)">
-          <div className="flex items-start justify-between gap-3">
-            <p className="min-w-0 truncate text-sm text-muted-foreground">
-              {base ? base.nomeArquivoOriginal : "Nenhuma planilha confirmada"}
-            </p>
-            <Button variant="outline" size="sm" onClick={() => navigate({ to: "/importacoes" })}>
-              <FileSpreadsheet className="size-4" /> {base ? "Trocar" : "Importar"}
-            </Button>
-          </div>
-          <p className="mt-2 text-[11px] text-muted-foreground">
-            A troca da planilha passa pela pré-visualização da nova estrutura (ruas, racks e posições) antes de ser
-            confirmada.
-          </p>
-          <p className="mt-2 text-[11px] text-muted-foreground">
-            A planilha original fica guardada no banco central: qualquer dispositivo autorizado exporta preservando a
-            formatação.
-          </p>
-          <div className="mt-3 flex items-center justify-between">
-            <p className="text-sm">
-              <span className="font-semibold">{alteracoes.length}</span> alterações pendentes
-            </p>
-            <Button variant="ghost" size="sm" disabled={!alteracoes.length} onClick={desfazer}>
-              <Undo2 className="size-4" /> Desfazer
-            </Button>
-          </div>
-          <Button className="mt-2 h-12 w-full" disabled={exportando} onClick={() => void onExportar()}>
-            <Download className="size-5" /> Exportar Excel
-          </Button>
-          {arquivo && (
-            <div className="mt-3 rounded-lg border border-success/40 bg-success/10 p-3">
-              <p className="text-sm font-medium">Última exportação</p>
-              <p className="truncate text-[11px] text-muted-foreground">{arquivo.nome}</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <Button asChild size="sm">
-                  <a href={arquivo.url} download={arquivo.nome}>
-                    Baixar
-                  </a>
-                </Button>
-                <Button size="sm" variant="secondary" onClick={() => void compartilhar()}>
-                  <Share2 className="size-4" /> Compartilhar
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setArquivo(null)}>
-                  Fechar
-                </Button>
-              </div>
-            </div>
-          )}
-        </Painelzinho>
-
-        <Painelzinho titulo="Configurações rápidas">
-          <div className="flex items-start justify-between gap-3">
-            <div className="pr-3">
-              <p className="text-sm font-medium">Aceitar códigos fora da base</p>
-              <p className="text-[11px] text-muted-foreground">
-                Desligado: só é possível endereçar códigos existentes na base.
-              </p>
-            </div>
-            <Switch
-              checked={config.permitirCodigosNovos}
-              onCheckedChange={(v) => setConfig({ permitirCodigosNovos: v })}
-            />
-          </div>
-        </Painelzinho>
-      </div>
     </AppShell>
   );
 }
