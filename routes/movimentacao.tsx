@@ -121,10 +121,10 @@ function MovimentacaoPage() {
   }, []);
 
   useEffect(() => {
-    if (abaAtiva === "movimentacoes") void buscarAnalise();
-    // A consulta só é refeita ao abrir a seção ou alterar o período.
+    void buscarAnalise();
+    // A análise fica visível na página principal, então carrega ao abrir a aba.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [abaAtiva, analiseDe, analiseAte]);
+  }, [analiseDe, analiseAte]);
 
 
   const gruposPorDia = useMemo(() => {
@@ -402,7 +402,7 @@ function MovimentacaoPage() {
         </div>
         {produtosAnaliseVisiveis.length > limiteAnalise && <Button variant="outline" size="sm" className="mt-3 w-full" onClick={() => setLimiteAnalise((limite) => limite + 100)}>Carregar mais 100 produtos</Button>}
         <p className="mt-2 text-[10px] text-muted-foreground">As reduções são calculadas comparando snapshots completos consecutivos da Base Geral. SKUs sem comparação possível ficam em “Sem histórico”; ajustes e outras movimentações também podem gerar reduções. O estoque atual vem da última Base Geral confirmada.</p>
-      </section
+      </section>
 
       {abaAtiva === "movimentacoes" && (
       <>
@@ -413,10 +413,7 @@ function MovimentacaoPage() {
         <Kpi rotulo="Com endereço oficial" valor={kpis.com} />
       </div>
 
-      
->
-
-<section className="mt-4 rounded-xl border border-border bg-card p-3 shadow-sm">
+      <section className="mt-4 rounded-xl border border-border bg-card p-3 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-bold">Importações da Base Geral</h2>
