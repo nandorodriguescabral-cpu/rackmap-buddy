@@ -191,9 +191,7 @@ export function RackView({
       </header>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-2 pb-3 text-[10px] font-semibold text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded-sm bg-[#DCA66D]" /> Ocupada · caixa</span>
         <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded-sm border border-dashed border-slate-400 bg-transparent" /> Livre · estrutura vazia</span>
-        <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded-sm bg-amber-400" /> Bloqueada / cheia</span>
         <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded-sm bg-sky-500" /> Selecionada</span>
       </div>
 
