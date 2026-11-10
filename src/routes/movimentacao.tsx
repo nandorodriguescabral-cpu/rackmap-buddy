@@ -354,7 +354,7 @@ function MovimentacaoPage() {
                                 <span className="mb-1 block text-[10px] font-semibold text-muted-foreground">1. Rua</span>
                                 <select value={ruaSelecionada} onChange={(e) => { setRuaSelecionada(e.target.value); setRackSelecionado(""); setLinhaSelecionada(""); setColunaSelecionada(""); }} className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm">
                                   <option value="">Selecione a rua</option>
-                                  {ruasDisponiveis.map((rua) => <option key={rua} value={rua}>{/^rua\\s*/i.test(rua) ? rua : "Rua " + rua}</option>)}
+                                  {ruasDisponiveis.map((rua) => <option key={rua} value={rua}>{/^rua\s*/i.test(rua) ? rua : "Rua " + rua}</option>)}
                                 </select>
                               </label>
                               <label className="block min-w-0">
@@ -383,7 +383,7 @@ function MovimentacaoPage() {
                               <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/5 p-3">
                                 <div className="min-w-0">
                                   <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Endereço selecionado</p>
-                                  <p className="mt-0.5 text-sm font-bold">Rua {posicaoSelecionada.estacao.replace(/^rua\\s*/i, "")} · Rack {posicaoSelecionada.rack} · Linha {posicaoSelecionada.linha} · Coluna {posicaoSelecionada.coluna}</p>
+                                  <p className="mt-0.5 text-sm font-bold">Rua {posicaoSelecionada.estacao.replace(/^rua\s*/i, "")} · Rack {posicaoSelecionada.rack} · Linha {posicaoSelecionada.linha} · Coluna {posicaoSelecionada.coluna}</p>
                                   <p className="text-[10px] text-muted-foreground">{skusDaPosicao(posicaoSelecionada.codigo).length}/6 SKUs nesta posição</p>
                                 </div>
                                 <Button size="sm" className="h-9" onClick={() => enderecarSku(item.sku, posicaoSelecionada.id)}>Confirmar endereço</Button>
