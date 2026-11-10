@@ -24,12 +24,12 @@ export const Route = createFileRoute("/movimentacao")({
       {
         name: "description",
         content:
-          "Entradas e reduções da Base Geral, histórico de importações e folha operacional de endereçamento.",
+          "Entradas, reduções e endereçamento operacional de SKUs diretamente no VD AMS.",
       },
       { property: "og:title", content: "Movimentação — VD AMS" },
       {
         property: "og:description",
-        content: "Acompanhe entradas, reduções e SKUs que precisam de endereçamento.",
+        content: "Acompanhe movimentações e enderece SKUs diretamente no sistema.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -156,7 +156,7 @@ function MovimentacaoPage() {
     }
     const destino = posicoes.find((p) => p.id === posId);
     const endereco = destino
-      ? " em Rua " + destino.estacao.replace(/^rua\\s*/i, "") + " · Rack " + destino.rack + " · Linha " + destino.linha + " · Coluna " + destino.coluna
+      ? " em Rua " + destino.estacao.replace(/^rua\s*/i, "") + " · Rack " + destino.rack + " · Linha " + destino.linha + " · Coluna " + destino.coluna
       : "";
     toast.success(sku + " endereçado" + endereco + ".");
     setItemAberto(null);
