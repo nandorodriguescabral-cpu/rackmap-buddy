@@ -42,7 +42,7 @@ export const Route = createFileRoute("/movimentacao")({
 type Filtro = "todos" | "entrada" | "reducao" | "enderecados" | "nao_enderecados";
 
 function MovimentacaoPage() {
-  const { pronto, carregar, posicoes, materiais, ultimaSync } = useApp();
+  const { pronto, carregar, posicoes, materiais } = useApp();
   const [itens, setItens] = useState<Movimentacao[]>([]);
   const [movsUltimaImportacao, setMovsUltimaImportacao] = useState<Movimentacao[]>([]);
   const [historico, setHistorico] = useState<HistoricoBaseGeral[]>([]);
