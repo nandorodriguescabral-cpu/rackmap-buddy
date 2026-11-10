@@ -339,7 +339,7 @@ function Painel() {
                   </Button>
                   <Button
                     size="sm"
-                    disabled={!ocorreuHoje(rotinas.exportacao) || ocorreuHoje(rotinas.entrega) || salvandoRotina !== null}
+                    disabled={carregandoRotinas || !ocorreuHoje(rotinas.exportacao) || ocorreuHoje(rotinas.entrega) || salvandoRotina !== null}
                     onClick={() => void registrarConclusaoRotina(
                       "Entrega diária da planilha de Caixas Fechadas à gerente",
                       "Entrega diária registrada.",
@@ -362,7 +362,7 @@ function Painel() {
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={ocorreuHoje(rotinas.conferenciaCaixas) || salvandoRotina !== null}
+                  disabled={carregandoRotinas || ocorreuHoje(rotinas.conferenciaCaixas) || salvandoRotina !== null}
                   onClick={() => void registrarConclusaoRotina(
                     "Conferência diária de Caixas Fechadas",
                     "Conferência diária registrada.",
@@ -400,7 +400,7 @@ function Painel() {
                     <Button
                       size="sm"
                       variant="outline"
-                      disabled={salvandoRotina !== null}
+                      disabled={carregandoRotinas || salvandoRotina !== null}
                       onClick={() => void registrarConclusaoRotina(
                         "Auditoria geral de endereçamento concluída",
                         "Auditoria geral registrada. Próximo ciclo em 14 dias.",
