@@ -29,6 +29,30 @@ const norm = (s: string) =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]/g, "");
+const valorExtra = (extra: Record<string, string>, chave: string) => {
+  const alvo = norm(chave);
+  const entrada = Object.entries(extra).find(([k]) => norm(k) === alvo);
+  return entrada?.[1]?.trim() ?? "";
+};
+
+const numeroPlanilha = (valor: string): number | null => {
+  if (!valor.trim()) return null;
+  const normalizado = valor.trim().replace(/\./g, "").replace(",", ".");
+  const numero = Number(normalizado);
+  return Number.isFinite(numero) ? numero : null;
+};
+
+/** Total físico da Base Geral prevalece sobre qualquer saldo antigo do cadastro. */
+export function estoqueFisicoBase(material: Material): number | null {
+  const fisico = numeroPlanilha(valorExtra(material.extra ?? {}, "Total físico"));
+  return fisico ?? material.estoque;
+};
+
+const normalizarMaterialCarregado = (material: Material): Material => ({
+  ...material,
+  extra: material.extra ?? {},
+  estoque: estoqueFisicoBase(material),
+});
 
 const acharCol = (header: string[], candidatos: string[]) => {
   const hs = header.map(norm);
@@ -208,7 +232,8 @@ export async function carregarMateriais(
     aoLerCache?.([]);
     return [];
   }
-  const local = ((await idbGet(K_MATERIAIS)) as Material[] | undefined) ?? [];
+  const localBruto = ((await idbGet(K_MATERIAIS)) as Material[] | undefined) ?? [];
+  const local = localBruto.map(normalizarMaterialCarregado);
   // Publica o cache antes de consultar todas as páginas do banco central.
   aoLerCache?.(local);
   if (typeof navigator !== "undefined" && !navigator.onLine) return local;
@@ -233,7 +258,7 @@ export async function carregarMateriais(
       { length: Math.ceil(total / passo) },
       (_, i) => i * passo,
     );
-    const linhas: { sku: string; descricao: string | null; estoque: number | null }[] = [];
+    const linhas: { sku: string; descricao: string | null; estoque: number | null; dados_extra: Record<string, string> | null }[] = [];
 
     // No máximo cinco consultas simultâneas: reduz o tempo sem sobrecarregar
     // o Supabase nem disparar dezenas de requisições de uma só vez.
@@ -243,7 +268,7 @@ export async function carregarMateriais(
         lote.map((de) =>
           supabase
             .from("produtos")
-            .select("sku, descricao, estoque")
+            .select("sku, descricao, estoque, dados_extra")
             .order("sku")
             .range(de, de + passo - 1),
         ),
@@ -254,12 +279,14 @@ export async function carregarMateriais(
       }
     }
 
-    const out: Material[] = linhas.map((r) => ({
-      sku: r.sku,
-      descricao: r.descricao ?? "",
-      estoque: r.estoque == null ? null : Number(r.estoque),
-      extra: {},
-    }));
+    const out: Material[] = linhas.map((r) =>
+      normalizarMaterialCarregado({
+        sku: r.sku,
+        descricao: r.descricao ?? "",
+        estoque: r.estoque == null ? null : Number(r.estoque),
+        extra: (r.dados_extra ?? {}) as Record<string, string>,
+      }),
+    );
 
     // Não publica uma carga incompleta: se houver divergência de paginação,
     // preserva o cache anterior e deixa a próxima abertura tentar novamente.
