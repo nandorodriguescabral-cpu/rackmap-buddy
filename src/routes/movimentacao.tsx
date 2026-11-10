@@ -61,7 +61,7 @@ function MovimentacaoPage() {
       const imports = await listarHistoricoBaseGeral();
       const [todas, ultima] = await Promise.all([
         listarMovimentacoes(),
-        imports[0] ? listarMovimentacoes(1000, imports[0].id) : Promise.resolve([]),
+        imports[0]?.loteId ? listarMovimentacoes(1000, imports[0].loteId) : Promise.resolve([]),
       ]);
       setHistorico(imports);
       setItens(todas);
