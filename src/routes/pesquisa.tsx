@@ -630,14 +630,14 @@ function Pesquisa() {
               return (
 <li
                     key={r.codigo}
-                    className="overflow-hidden rounded-2xl border border-border/75 bg-card p-3 shadow-[0_2px_8px_rgba(15,35,65,0.035)] transition-[border-color,box-shadow] duration-150 hover:border-primary/25 hover:shadow-[0_5px_16px_rgba(15,35,65,0.06)] sm:p-4"
+                    className="overflow-hidden rounded-xl border border-border/70 bg-card p-2.5 shadow-[0_1px_5px_rgba(15,35,65,0.035)] transition-colors duration-150 hover:border-primary/25 sm:p-3"
                   >
-                    <div className="flex min-w-0 flex-col gap-3">
+                    <div className="flex min-w-0 flex-col gap-2">
                       {/* Identificação compacta do produto */}
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div className="grid size-[68px] shrink-0 place-items-center overflow-hidden rounded-xl border border-border/60 bg-muted/25 p-1.5 sm:size-[76px]">
+                      <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+                        <div className="grid size-[92px] shrink-0 place-items-center overflow-hidden rounded-xl border border-border/70 bg-white p-1 sm:size-[104px]">
                           {img?.urlImagem ? (
-                            <img src={img.urlThumb || img.urlImagem} alt={`Foto do produto ${r.codigo}`} loading="lazy" decoding="async" className="h-full w-full object-contain" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+                            <img src={img.urlImagem} alt={`Foto do produto ${r.codigo}`} loading="lazy" decoding="async" className="h-full w-full object-contain" onError={(e) => { e.currentTarget.style.display = "none"; }} />
                           ) : <ImageOff className="size-7 text-muted-foreground/40" aria-hidden />}
                         </div>
                         <div className="min-w-0 flex-1">
@@ -686,41 +686,27 @@ function Pesquisa() {
                         />
                       )}
 
-                      {/* LOCALIZAÇÕES OFICIAIS E DINÂMICAS — fontes sempre separadas */}
+                      {/* ENDEREÇO OFICIAL — uma única representação, clicável */}
                       {enderecosDoSku.length ? (
-                        <div className="mt-1 min-w-0 rounded-xl border border-primary/10 border-l-2 border-l-primary/45 bg-primary/[0.025] p-2.5">
-                          <p className="mb-1.5 flex items-center gap-1.5 text-[9px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
-                            <Building2 className="size-3" /> Endereço oficial
-                          </p>
+                        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-muted/45 px-2.5 py-2">
+                          <MapPin className="size-3.5 shrink-0 text-primary" />
                           {enderecosDoSku.map((p) => (
-                            <div key={p.id} className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
-                                <span className="font-bold text-foreground">
-                                  {rotuloRua(p.estacao).toUpperCase()}
-                                </span>
-                                <span className="text-muted-foreground">›</span>
-                                <span className="font-bold text-foreground">
-                                  RACK {String(p.rack).padStart(2, "0")}
-                                </span>
-                                <span className="text-muted-foreground">›</span>
-                                <span className="font-bold text-foreground">LINHA {p.linha}</span>
-                                <span className="text-muted-foreground">›</span>
-                                <span className="font-bold text-foreground">
-                                  COLUNA {String(p.coluna).toUpperCase()}
-                                </span>
-                              </div>
-                              <p className="mt-1 font-mono text-[11px] font-bold tracking-wide text-primary">
-                                {enderecoCurto(p)}
-                              </p>
-                            </div>
+                            <button
+                              key={p.id}
+                              onClick={() => navigate({ to: "/mapa", search: { pos: p.id } })}
+                              className="min-w-0 text-left text-xs font-semibold text-foreground transition-colors hover:text-primary"
+                              title="Abrir endereço no mapa"
+                            >
+                              {rotuloRua(p.estacao).toUpperCase()} <span className="text-muted-foreground">›</span> RACK {String(p.rack).padStart(2, "0")} <span className="text-muted-foreground">›</span> LINHA {p.linha} <span className="text-muted-foreground">›</span> COLUNA {String(p.coluna).toUpperCase()}
+                            </button>
                           ))}
                         </div>
                       ) : (
-                        <p className="mt-2 text-xs text-muted-foreground">Sem endereço oficial.</p>
+                        <p className="mt-1 text-xs text-muted-foreground">Sem endereço oficial.</p>
                       )}
 
                       {sugestaoFefo && (
-                        <div className="mt-1 min-w-0 rounded-xl border border-success/25 bg-success/[0.045] p-3 sm:p-3.5">
+                        <div className="mt-1 min-w-0 rounded-lg border border-success/20 bg-success/[0.035] px-2.5 py-2">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="min-w-0">
                               <p className="text-[9px] font-extrabold uppercase tracking-[0.13em] text-success">Sugestão de retirada · FEFO</p>
@@ -752,7 +738,7 @@ function Pesquisa() {
                       )}
 
                       {/* AÇÕES + STATUS + CAIXA FECHADA + SGI + LAYOUT INTERNO */}
-                      <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-2 border-t border-border/60 pt-2.5">
+                      <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-border/50 pt-2">
                         {enderecosDoSku[0] ? (
                           <button
                             onClick={() =>
