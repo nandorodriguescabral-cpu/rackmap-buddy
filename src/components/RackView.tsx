@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   AlertTriangle,
   ArrowDown,
@@ -45,6 +45,7 @@ import {
 
 type Props = {
   rack: Rack;
+  acoesTopo?: ReactNode;
   edicao: boolean;
   posSelecionada: string | null;
   destaque?: string | null | undefined;
@@ -56,6 +57,7 @@ type Props = {
 
 export function RackView({
   rack,
+  acoesTopo,
   edicao,
   posSelecionada,
   destaque,
@@ -134,9 +136,12 @@ export function RackView({
       <header className="flex items-center justify-between gap-3 px-1 pb-3 pt-1 sm:px-2">
         <div className="min-w-0">
           <p className="text-[10px] font-bold tracking-[0.16em] text-primary uppercase">{rotuloRua(rack.estacao)}</p>
-          <h2 className="mt-0.5 text-xl leading-none font-extrabold tracking-tight text-foreground uppercase sm:text-2xl">
-            RACK {String(rack.rack).padStart(2, "0")}
-          </h2>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <h2 className="text-xl leading-none font-extrabold tracking-tight text-foreground uppercase sm:text-2xl">
+              RACK {String(rack.rack).padStart(2, "0")}
+            </h2>
+            {acoesTopo && <div className="shrink-0 [&_button]:h-8 [&_button]:text-xs">{acoesTopo}</div>}
+          </div>
           <p className="mt-1 font-mono text-[10px] font-medium text-muted-foreground sm:text-[11px]">
             {enderecoCurtoPartes({ rua: rack.estacao, rack: rack.rack, linha: null, coluna: null })} ·{" "}
             {capacidade.ocupadas}/{capacidade.total} ocupadas · {capacidade.livres} livres
