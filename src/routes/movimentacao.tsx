@@ -512,57 +512,6 @@ function MovimentacaoPage() {
       </section>
       )}
 
-      {abaAtiva === "movimentacoes" && (carregando ? (
-        <p className="mt-6 text-sm text-muted-foreground">Carregando movimentações...</p>
-      ) : !lista.length ? (
-        <p className="mt-6 text-sm text-muted-foreground">
-          Nenhuma movimentação encontrada. Elas são geradas ao importar uma nova Base Geral.
-        </p>
-      ) : (
-        <ul className="mt-4 space-y-2">
-          {lista.map((m) => (
-            <li key={m.id} className="rounded-xl border border-border bg-card p-3 shadow-sm">
-              <div className="flex items-start gap-3">
-                <span
-                  className={cn(
-                    "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg",
-                    m.tipo === "entrada" ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive",
-                  )}
-                >
-                  {m.tipo === "entrada" ? (
-                    <ArrowUpRight className="size-5" />
-                  ) : (
-                    <ArrowDownRight className="size-5" />
-                  )}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">
-                    {m.sku} · {m.descricao || "Sem descrição"}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {m.tipo === "entrada" ? "Entrada" : "Redução"} de {m.quantidade.toLocaleString("pt-BR")} un ·{" "}
-                    {m.quantidade_anterior.toLocaleString("pt-BR")} → {m.quantidade_atual.toLocaleString("pt-BR")}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    {new Date(m.data_movimentacao + "T12:00:00").toLocaleDateString("pt-BR")} · {m.nome_arquivo}
-                  </p>
-                </div>
-                <span
-                  className={cn(
-                    "shrink-0 rounded-full px-2 py-1 text-[10px] font-bold uppercase",
-                    skusOficiais.has(m.sku)
-                      ? "bg-success/10 text-success"
-                      : "bg-warning/10 text-warning",
-                  )}
-                >
-                  {skusOficiais.has(m.sku) ? "Endereçado" : "Sem endereço"}
-                </span>
-              </div>
-            </li>
-          ))}
-        </ul>
-      ))}
-      </>)}
     </AppShell>
   );
 }
