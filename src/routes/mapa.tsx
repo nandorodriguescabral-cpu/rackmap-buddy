@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Loader2, MapPinned, SkipForward } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, SkipForward } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { RackView } from "@/components/RackView";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { agruparRacks, ordemNavegacao, useApp } from "@/lib/store";
 import { listarLayouts } from "@/lib/layout-interno";
-import { capacidadePosicoes } from "@/lib/status-posicao";
 import { EnderecamentoMassa } from "@/components/EnderecamentoMassa";
 
 type MapaSearch = { pos?: string };
@@ -82,29 +81,10 @@ function Mapa() {
 
 
 
-  const capacidadeRua = capacidadePosicoes(racksVisiveis.flatMap((r) => r.posicoes));
-  const { ocupadas, cheias, livres } = capacidadeRua;
-  const totalRua = capacidadeRua.total;
-
   return (
-    <AppShell title="Mapa" hideMobileTitle>
-      <section className="map-control-panel relative z-10 mb-3 space-y-2.5">
-        <div className="map-control-hero relative border-b border-border/60 pb-2.5 pt-0.5">
-          <div className="relative flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary sm:size-10">
-                <MapPinned className="size-[18px]" strokeWidth={1.9} />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[8px] font-bold uppercase tracking-[0.17em] text-primary sm:text-[9px]">VD AMS · OPERAÇÃO</p>
-                <h2 className="mt-0.5 text-[15px] font-extrabold tracking-tight text-foreground sm:text-lg">Mapa de Endereçamento</h2>
-                <p className="text-[10px] text-muted-foreground sm:text-[11px]">Navegue por área, rua e rack</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="space-y-2.5 px-0 py-2 sm:space-y-3">
+    <AppShell title="Mapa de Endereçamento">
+      <section className="map-control-panel relative z-10 mb-2 space-y-2">
+        <div className="space-y-2 px-0 py-1 sm:space-y-2.5">
           <div className="flex flex-wrap items-center gap-2">
             {posSelecionada && (
               <Button
@@ -118,8 +98,6 @@ function Mapa() {
               </Button>
             )}
           </div>
-
-          <div className="flex items-center justify-start"><EnderecamentoMassa /></div>
 
           {estacoes.length > 0 && (
             <div className="space-y-1.5">
@@ -183,32 +161,6 @@ function Mapa() {
         </div>
       </section>
 
-      {totalRua > 0 && (
-        <section className="mb-3 rounded-xl border border-border/60 bg-card/80 p-2.5 shadow-[0_2px_8px_rgba(15,35,65,0.025)] sm:p-3">
-          <div className="mb-2.5 flex items-center justify-between gap-2">
-            <p className="text-[9px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{estacaoAtual || "Rua"} · Ocupação da área</p>
-            <span className="text-xs font-extrabold tabular-nums text-primary">{Math.round((ocupadas / totalRua) * 100)}%</span>
-          </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-            <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${Math.min(100, (ocupadas / totalRua) * 100)}%` }} />
-          </div>
-          <div className="mt-2.5 grid grid-cols-3 gap-2">
-            <div className="min-w-0">
-              <p className="text-base font-extrabold leading-none tabular-nums text-foreground">{ocupadas}</p>
-              <p className="mt-1 text-[9px] font-medium text-muted-foreground">Ocupadas</p>
-            </div>
-            <div className="min-w-0 border-x border-border/60 px-2">
-              <p className="text-base font-extrabold leading-none tabular-nums text-foreground">{livres}</p>
-              <p className="mt-1 text-[9px] font-medium text-muted-foreground">Livres</p>
-            </div>
-            <div className="min-w-0 text-right">
-              <p className="text-base font-extrabold leading-none tabular-nums text-foreground">{cheias}</p>
-              <p className="mt-1 text-[9px] font-medium text-muted-foreground">Cheias</p>
-            </div>
-          </div>
-        </section>
-      )}
-
       {!pronto ? (
         <div className="space-y-2">
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -224,6 +176,7 @@ function Mapa() {
         <>
           <RackView
             rack={rack}
+            acoesTopo={<EnderecamentoMassa />}
             edicao={true}
             posSelecionada={posSelecionada}
             destaque={pos ?? null}
