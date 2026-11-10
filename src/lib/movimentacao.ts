@@ -144,6 +144,7 @@ export async function listarMovimentacoes(limite = 1000, loteId?: string): Promi
 
 export type HistoricoBaseGeral = {
   id: string;
+  loteId: string | null;
   nome_arquivo: string;
   total_registros: number;
   validos: number;
@@ -156,16 +157,40 @@ export type HistoricoBaseGeral = {
   created_at: string;
 };
 
-/** Histórico real das importações da Base Geral, separado das demais fontes. */
+/** Histórico da Base Geral: usa o registro da importação e recupera snapshots antigos. */
 export async function listarHistoricoBaseGeral(): Promise<HistoricoBaseGeral[]> {
-  const { data, error } = await supabase
-    .from("importacoes")
-    .select("id, nome_arquivo, total_registros, validos, novos, alteracoes, removidos, erros, status, usuario_nome, created_at")
-    .eq("tipo_base", "base_geral")
-    .order("created_at", { ascending: false })
-    .limit(30);
-  if (error) throw new Error(`Falha ao carregar histórico de importações: ${error.message}`);
-  return (data ?? []) as HistoricoBaseGeral[];
+  const [imports, snapshots] = await Promise.all([
+    supabase.from("importacoes").select("id, nome_arquivo, total_registros, validos, novos, alteracoes, removidos, erros, status, usuario_nome, created_at").eq("tipo_base", "base_geral").order("created_at", { ascending: false }).limit(30),
+    supabase.from("base_snapshots").select("id, nome_arquivo, total_skus, usuario_nome, created_at").order("created_at", { ascending: false }).limit(30),
+  ]);
+  if (imports.error) throw new Error(`Falha ao carregar histórico de importações: ${imports.error.message}`);
+  if (snapshots.error) throw new Error(`Falha ao recuperar snapshots da Base Geral: ${snapshots.error.message}`);
+
+  const registros: HistoricoBaseGeral[] = (imports.data ?? []).map((r) => ({
+    ...r,
+    loteId: r.id,
+  }));
+  for (const s of snapshots.data ?? []) {
+    const jaRegistrado = registros.some((r) =>
+      r.nome_arquivo === s.nome_arquivo && Math.abs(new Date(r.created_at).getTime() - new Date(s.created_at).getTime()) < 120000,
+    );
+    if (jaRegistrado) continue;
+    registros.push({
+      id: s.id,
+      loteId: null,
+      nome_arquivo: s.nome_arquivo,
+      total_registros: s.total_skus,
+      validos: s.total_skus,
+      novos: 0,
+      alteracoes: 0,
+      removidos: 0,
+      erros: 0,
+      status: "snapshot",
+      usuario_nome: s.usuario_nome,
+      created_at: s.created_at,
+    });
+  }
+  return registros.sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 30);
 }
 
 export type ItemFolhaEnderecamento = {
