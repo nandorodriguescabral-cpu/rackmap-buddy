@@ -5,8 +5,6 @@ import {
   CalendarClock,
   Camera,
   ScanLine,
-  ChevronLeft,
-  ChevronRight,
   Loader2,
   RefreshCw,
   Search,
