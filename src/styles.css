@@ -2559,3 +2559,15 @@ button:not(:disabled):active,
     font-size: 1.1rem !important;
   }
 }
+
+
+/* Os racks compartilham o montante lateral: elimina a faixa vazia inicial
+   de cada estrutura seguinte, aproximando fisicamente uma da outra. */
+.rack3-rack-unit + .rack3-rack-unit .rack3-scene {
+  margin-left: -3.8rem !important;
+}
+@media (max-width: 640px) {
+  .rack3-rack-unit + .rack3-rack-unit .rack3-scene {
+    margin-left: -3rem !important;
+  }
+}
