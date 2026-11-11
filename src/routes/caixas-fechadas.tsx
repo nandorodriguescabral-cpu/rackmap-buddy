@@ -227,6 +227,23 @@ function CaixasFechadas() {
     return valor.startsWith("RACK") ? valor : `RACK ${valor}`;
   };
   const indice = blocos.findIndex((b) => b.rack === bloco?.rack);
+
+  const trilhoRacksRef = useRef<HTMLDivElement>(null);
+
+  // Identifica automaticamente o rack que ocupa a maior parte da área visível.
+  useEffect(() => {
+    const trilho = trilhoRacksRef.current;
+    if (!trilho || typeof IntersectionObserver === "undefined") return;
+    const observador = new IntersectionObserver((entradas) => {
+      const maisVisivel = entradas
+        .filter((entrada) => entrada.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      const rack = (maisVisivel?.target as HTMLElement | undefined)?.dataset.rackSlide;
+      if (rack) setRackAtual((atual) => atual === rack ? atual : rack);
+    }, { root: trilho, threshold: [0.35, 0.55, 0.75] });
+    trilho.querySelectorAll<HTMLElement>("[data-rack-slide]").forEach((slide) => observador.observe(slide));
+    return () => observador.disconnect();
+  }, [blocos]);
   const statusDisponivel =
     espacos.find((e) => e.status.trim().toLowerCase().startsWith("dispon"))?.status ||
     STATUS_DISPONIVEL;
@@ -465,37 +482,12 @@ function CaixasFechadas() {
 
 
         {blocos.length > 0 && (
-          <div className="mt-2 border-t border-border/50 pt-2">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Rack</p>
-              <span className="text-[10px] font-medium tabular-nums text-muted-foreground">{indice + 1} de {blocos.length}</span>
+          <div className="mt-2 flex items-center justify-between gap-3 border-t border-border/50 pt-2">
+            <div className="min-w-0">
+              <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Rack em foco</p>
+              <p className="font-mono text-sm font-extrabold text-foreground">RACK {String(bloco?.rack ?? blocos[0]?.rack).padStart(2, "0")}</p>
             </div>
-            <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
-              {blocos.map((b) => {
-                const ativo = b.rack === bloco?.rack;
-                return (
-                  <button
-                    key={b.rack}
-                    type="button"
-                    aria-pressed={ativo}
-                    onClick={() => {
-                      setRackAtual(b.rack);
-                      setSelecionada(null);
-                      setAberta(null);
-                    }}
-                    className={cn(
-                      "flex min-h-11 min-w-[66px] shrink-0 flex-col items-center justify-center rounded-xl border px-3 py-1.5 transition-all",
-                      ativo
-                        ? "border-primary bg-primary text-primary-foreground shadow-[0_3px_10px_rgba(37,99,235,0.18)]"
-                        : "border-border/75 bg-background text-foreground hover:border-primary/30 hover:bg-primary/[0.04]",
-                    )}
-                  >
-                    <span className={cn("text-[8px] font-semibold uppercase tracking-[0.12em]", ativo ? "text-primary-foreground/75" : "text-muted-foreground")}>Rack</span>
-                    <span className="font-mono text-sm font-extrabold tabular-nums">{String(b.rack).padStart(2, "0")}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <span className="shrink-0 text-[10px] font-semibold tabular-nums text-muted-foreground">{indice + 1} de {blocos.length} racks</span>
           </div>
         )}
       </section>
@@ -568,41 +560,28 @@ function CaixasFechadas() {
         <>
 
 
-          {bloco && (
-            <>
-              <RackCaixas
-                bloco={bloco}
-                selecionada={selecionada}
-                onSelecionar={tocar}
-                statusEspacos={statusEspacos}
-                edicao={edicao}
-                onLimparRack={() => setRackParaExcluir(bloco.rack)}
-              />
-              <div className="mt-3 flex flex-wrap justify-between gap-2">
-                <Button
-                  variant="secondary"
-                  disabled={indice <= 0}
-                  onClick={() => {
-                    setRackAtual(blocos[indice - 1]!.rack);
-                    setSelecionada(null);
-                    setAberta(null);
-                  }}
+          {blocos.length > 0 && (
+            <div ref={trilhoRacksRef} className="rack3-rack-track" aria-label="Navegação horizontal entre racks">
+              {blocos.map((rackBloco) => (
+                <div
+                  key={rackBloco.rack}
+                  data-rack-slide={rackBloco.rack}
+                  className="rack3-rack-slide"
                 >
-                  <ChevronLeft className="size-4" /> Anterior
-                </Button>
-                <Button
-                  variant="secondary"
-                  disabled={indice >= blocos.length - 1}
-                  onClick={() => {
-                    setRackAtual(blocos[indice + 1]!.rack);
-                    setSelecionada(null);
-                    setAberta(null);
-                  }}
-                >
-                  Próximo <ChevronRight className="size-4" />
-                </Button>
-              </div>
-            </>
+                  <RackCaixas
+                    bloco={rackBloco}
+                    selecionada={selecionada}
+                    onSelecionar={tocar}
+                    statusEspacos={statusEspacos}
+                    edicao={edicao}
+                    onLimparRack={() => {
+                      setRackAtual(rackBloco.rack);
+                      setRackParaExcluir(rackBloco.rack);
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
           )}
         </>
       )}
