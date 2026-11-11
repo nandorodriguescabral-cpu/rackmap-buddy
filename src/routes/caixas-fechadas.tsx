@@ -228,19 +228,26 @@ function CaixasFechadas() {
 
   const trilhoRacksRef = useRef<HTMLDivElement>(null);
 
-  // Identifica automaticamente o rack que ocupa a maior parte da área visível.
+  // Mantém o indicador sincronizado com o rack mais próximo do centro da área visível.
   useEffect(() => {
     const trilho = trilhoRacksRef.current;
-    if (!trilho || typeof IntersectionObserver === "undefined") return;
-    const observador = new IntersectionObserver((entradas) => {
-      const maisVisivel = entradas
-        .filter((entrada) => entrada.isIntersecting)
-        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-      const rack = (maisVisivel?.target as HTMLElement | undefined)?.dataset.rackSlide;
+    if (!trilho) return;
+    const atualizarRackEmFoco = () => {
+      const centro = trilho.getBoundingClientRect().left + trilho.clientWidth / 2;
+      const racks = Array.from(trilho.querySelectorAll<HTMLElement>("[data-rack-continuo]"));
+      const maisProximo = racks
+        .map((elemento) => ({ elemento, distancia: Math.abs(elemento.getBoundingClientRect().left + elemento.offsetWidth / 2 - centro) }))
+        .sort((a, b) => a.distancia - b.distancia)[0]?.elemento;
+      const rack = maisProximo?.dataset.rackContinuo;
       if (rack) setRackAtual((atual) => atual === rack ? atual : rack);
-    }, { root: trilho, threshold: [0.35, 0.55, 0.75] });
-    trilho.querySelectorAll<HTMLElement>("[data-rack-slide]").forEach((slide) => observador.observe(slide));
-    return () => observador.disconnect();
+    };
+    trilho.addEventListener("scroll", atualizarRackEmFoco, { passive: true });
+    window.addEventListener("resize", atualizarRackEmFoco);
+    atualizarRackEmFoco();
+    return () => {
+      trilho.removeEventListener("scroll", atualizarRackEmFoco);
+      window.removeEventListener("resize", atualizarRackEmFoco);
+    };
   }, [blocos]);
   const statusDisponivel =
     espacos.find((e) => e.status.trim().toLowerCase().startsWith("dispon"))?.status ||
@@ -559,13 +566,9 @@ function CaixasFechadas() {
 
 
           {blocos.length > 0 && (
-            <div ref={trilhoRacksRef} className="rack3-rack-track" aria-label="Navegação horizontal entre racks">
+            <div ref={trilhoRacksRef} className="rack3-rack-track" aria-label="Fileira contínua de racks; deslize para os lados">
               {blocos.map((rackBloco) => (
-                <div
-                  key={rackBloco.rack}
-                  data-rack-slide={rackBloco.rack}
-                  className="rack3-rack-slide"
-                >
+                <div key={rackBloco.rack} data-rack-continuo={rackBloco.rack} className="rack3-rack-unit">
                   <RackCaixas
                     bloco={rackBloco}
                     selecionada={selecionada}
