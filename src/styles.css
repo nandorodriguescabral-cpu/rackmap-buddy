@@ -2500,3 +2500,62 @@ button:not(:disabled):active,
     right: -.1rem !important;
   }
 }
+
+
+/* VD AMS — refinamento visual da fileira contínua do Porta-Palete. */
+.rack3-line-rail {
+  /* Compensa cabeçalho, legenda e respiro do viewport antes da primeira linha. */
+  padding-top: 7.5rem !important;
+}
+.rack3-line-marker {
+  flex: 0 0 12rem !important;
+  width: 2.2rem !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0 !important;
+  color: #244b68 !important;
+  text-shadow: 0 1px 3px rgba(255,255,255,.95) !important;
+}
+.rack3-line-marker small {
+  display: none !important;
+}
+.rack3-line-marker strong {
+  display: block !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  font-size: 1.25rem !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  font-variant-numeric: tabular-nums;
+}
+/* Remove o respiro lateral interno de cada módulo: os montantes ficam encostados. */
+.rack3-rack-unit .rack3-viewport {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+.rack3-rack-unit + .rack3-rack-unit {
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+}
+.rack3-rack-unit + .rack3-rack-unit .rack3-stage,
+.rack3-rack-unit + .rack3-rack-unit .rack3-scene {
+  margin-left: 0 !important;
+}
+@media (max-width: 640px) {
+  .rack3-line-rail {
+    padding-top: 7rem !important;
+  }
+  .rack3-line-marker {
+    flex-basis: 10.5rem !important;
+    width: 2rem !important;
+  }
+  .rack3-line-marker strong {
+    font-size: 1.1rem !important;
+  }
+}
