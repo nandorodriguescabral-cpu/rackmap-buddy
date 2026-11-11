@@ -2571,3 +2571,33 @@ button:not(:disabled):active,
     margin-left: -3rem !important;
   }
 }
+
+
+/* Porta-Palete — identificar explicitamente cada nível e centralizar melhor
+   o indicador na altura da respectiva linha. */
+.rack3-line-rail {
+  padding-top: 8.1rem !important;
+}
+.rack3-line-marker {
+  align-items: center !important;
+  justify-content: center !important;
+  gap: .12rem !important;
+}
+.rack3-line-marker small {
+  display: block !important;
+  margin: 0 !important;
+  color: #64748b !important;
+  font-size: .58rem !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  letter-spacing: .08em !important;
+  text-transform: uppercase !important;
+}
+@media (max-width: 640px) {
+  .rack3-line-rail {
+    padding-top: 7.6rem !important;
+  }
+  .rack3-line-marker small {
+    font-size: .54rem !important;
+  }
+}
