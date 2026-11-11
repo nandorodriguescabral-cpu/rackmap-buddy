@@ -228,6 +228,19 @@ function CaixasFechadas() {
 
   const trilhoRacksRef = useRef<HTMLDivElement>(null);
 
+  const navegarParaRack = (rack: string) => {
+    const trilho = trilhoRacksRef.current;
+    const alvo = trilho?.querySelector<HTMLElement>(`[data-rack-continuo="${CSS.escape(rack)}"]`);
+    if (!trilho || !alvo) return;
+    const trilhoRect = trilho.getBoundingClientRect();
+    const alvoRect = alvo.getBoundingClientRect();
+    trilho.scrollTo({
+      left: trilho.scrollLeft + alvoRect.left - trilhoRect.left,
+      behavior: "smooth",
+    });
+    setRackAtual(rack);
+  };
+
   // Mantém o indicador sincronizado com o rack mais próximo do centro da área visível.
   useEffect(() => {
     const trilho = trilhoRacksRef.current;
@@ -487,12 +500,29 @@ function CaixasFechadas() {
 
 
         {blocos.length > 0 && (
-          <div className="mt-2 flex items-center justify-between gap-3 border-t border-border/50 pt-2">
-            <div className="min-w-0">
-              <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Rack em foco</p>
-              <p className="font-mono text-sm font-extrabold text-foreground">RACK {String(bloco?.rack ?? blocos[0]?.rack).padStart(2, "0")}</p>
+          <div className="mt-2 border-t border-border/50 pt-2">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Rack em foco</p>
+                <p className="font-mono text-sm font-extrabold text-foreground">RACK {String(bloco?.rack ?? blocos[0]?.rack).padStart(2, "0")}</p>
+              </div>
+              <span className="shrink-0 text-[10px] font-semibold tabular-nums text-muted-foreground">{indice + 1} de {blocos.length} racks</span>
             </div>
-            <span className="shrink-0 text-[10px] font-semibold tabular-nums text-muted-foreground">{indice + 1} de {blocos.length} racks</span>
+            <div className="rack3-rack-nav mt-2" aria-label="Ir diretamente para um rack">
+              {blocos.map((rackBloco, rackIndex) => (
+                <Button
+                  key={rackBloco.rack}
+                  type="button"
+                  size="sm"
+                  variant={rackBloco.rack === bloco?.rack ? "default" : "outline"}
+                  aria-current={rackBloco.rack === bloco?.rack ? "true" : undefined}
+                  onClick={() => navegarParaRack(rackBloco.rack)}
+                  className="h-8 shrink-0 rounded-md px-3 text-[11px] font-bold"
+                >
+                  Rack {rackIndex + 1}
+                </Button>
+              ))}
+            </div>
           </div>
         )}
       </section>
@@ -567,6 +597,14 @@ function CaixasFechadas() {
 
           {blocos.length > 0 && (
             <div ref={trilhoRacksRef} className="rack3-rack-track" aria-label="Fileira contínua de racks; deslize para os lados">
+              <div className="rack3-line-rail" aria-hidden="true">
+                {blocos[0]?.linhas.map((linha) => (
+                  <div className="rack3-line-marker" key={linha.linha}>
+                    <small>NÍVEL</small>
+                    <strong>{String(linha.linha).padStart(2, "0")}</strong>
+                  </div>
+                ))}
+              </div>
               {blocos.map((rackBloco, rackIndex) => (
                 <div key={rackBloco.rack} data-rack-continuo={rackBloco.rack} data-rack-index={rackIndex} className="rack3-rack-unit">
                   <RackCaixas
