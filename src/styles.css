@@ -1048,26 +1048,44 @@ button:not(:disabled):active,
 
 
 /* Navegação contínua: cada rack permanece uma estrutura independente. */
+/* Fileira única de racks independentes, encostados lado a lado. */
 .rack3-rack-track {
   display:flex;
+  align-items:stretch;
   width:100%;
-  gap:1.25rem;
+  gap:0;
   overflow-x:auto;
-  overflow-y:visible;
+  overflow-y:hidden;
   padding:0 0 .85rem;
-  scroll-snap-type:x mandatory;
-  scroll-padding-inline:0;
+  scroll-snap-type:none;
   overscroll-behavior-x:contain;
   -webkit-overflow-scrolling:touch;
+  touch-action:pan-x pan-y;
   scrollbar-width:thin;
 }
-.rack3-rack-slide {
-  flex:0 0 100%;
-  min-width:0;
-  scroll-snap-align:start;
-  scroll-snap-stop:always;
+.rack3-rack-unit {
+  flex:0 0 max-content;
+  min-width:max-content;
+  margin:0;
+  padding:0;
 }
-.rack3-rack-slide .rack3-stage { width:100%; }
+.rack3-rack-unit + .rack3-rack-unit .rack3-stage {
+  margin-left:0;
+}
+.rack3-rack-unit .rack3-stage {
+  width:max-content;
+  min-width:max-content;
+}
+.rack3-rack-unit .rack3-info,
+.rack3-rack-unit .rack3-legend,
+.rack3-rack-unit .rack3-viewport,
+.rack3-rack-unit .rack3-hint {
+  width:100%;
+}
+.rack3-rack-unit .rack3-viewport {
+  max-height:none;
+  overflow:visible;
+}
 
 /* Cena livre de porta-palete: estrutura contínua, sem moldura de mapa/cartões. */
 .rack3-stage {
