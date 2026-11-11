@@ -567,8 +567,8 @@ function CaixasFechadas() {
 
           {blocos.length > 0 && (
             <div ref={trilhoRacksRef} className="rack3-rack-track" aria-label="Fileira contínua de racks; deslize para os lados">
-              {blocos.map((rackBloco) => (
-                <div key={rackBloco.rack} data-rack-continuo={rackBloco.rack} className="rack3-rack-unit">
+              {blocos.map((rackBloco, rackIndex) => (
+                <div key={rackBloco.rack} data-rack-continuo={rackBloco.rack} data-rack-index={rackIndex} className="rack3-rack-unit">
                   <RackCaixas
                     bloco={rackBloco}
                     selecionada={selecionada}
