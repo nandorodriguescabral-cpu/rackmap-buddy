@@ -18,6 +18,9 @@ const K_VER = K.VER;
 const K_FILE = K.ORIGINAL;
 const K_CFG = K.CFG;
 
+// Impede que uma consulta antiga de materiais sobrescreva uma atualização mais recente.
+let requisicaoMateriaisAtiva = 0;
+
 export type Config = {
   /** aceita códigos que não existem na base */
   permitirCodigosNovos: boolean;
@@ -161,8 +164,11 @@ export const useApp = create<State>((set, get) => ({
   fontes: fontesEmMemoria(),
 
   recarregarMateriais: async () => {
+    const requisicao = ++requisicaoMateriaisAtiva;
     set({ carregandoMateriais: true });
     const publicar = (materiais: Material[], cache = false) => {
+      // Uma resposta/cache de uma chamada anterior nunca pode sobrescrever a mais recente.
+      if (requisicao !== requisicaoMateriaisAtiva) return;
       // A Base Geral de Produtos é a origem dos SKUs e descrições.
       const porSku = new Map(get().posicoes.flatMap((p) => skusDaPosicao(p.codigo).map((sku) => [sku, p.id] as const)));
       const produtos: Produto[] = materiais.map((m) => ({
@@ -180,7 +186,7 @@ export const useApp = create<State>((set, get) => ({
       const materiais = await carregarMateriais((cache) => publicar(cache, true));
       publicar(materiais);
     } finally {
-      set({ carregandoMateriais: false });
+      if (requisicao === requisicaoMateriaisAtiva) set({ carregandoMateriais: false });
     }
   },
 
