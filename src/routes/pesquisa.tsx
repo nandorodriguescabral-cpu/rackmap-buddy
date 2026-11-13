@@ -819,7 +819,10 @@ function Pesquisa() {
                             {!!grupos.length && (
                               <>
                                 <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wide text-success">
-                                  <Boxes className="size-3.5" /> Caixa disponível
+                                  <Boxes className="size-3.5" /> Caixas disponíveis
+                                </span>
+                                <span className="inline-flex items-center rounded-md bg-success/10 px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums text-success">
+                                  {caixasDisponiveis.length} CX NO TOTAL
                                 </span>
                                 {grupos.map((g) => (
                                   <button
