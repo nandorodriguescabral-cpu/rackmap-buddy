@@ -16,7 +16,6 @@ import { useApp } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { historicoImportacoes, type RegistroImportacao } from "@/lib/materiais";
 import { indicadoresProdutos } from "@/lib/indicadores";
-import { itensFolhaEnderecamento, listarMovimentacoes, type Movimentacao } from "@/lib/movimentacao";
 import { carregarCaixas, resumoCaixas } from "@/lib/caixas";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -83,8 +82,6 @@ function Painel() {
   } = useApp();
   const [atualizando, setAtualizando] = useState(false);
   const [importacoes, setImportacoes] = useState<RegistroImportacao[]>([]);
-  const [movsUltimaImportacao, setMovsUltimaImportacao] = useState<Movimentacao[]>([]);
-  const [carregandoMovs, setCarregandoMovs] = useState(true);
   /** Resumo das Caixas Fechadas (planilha online): ocupação e validade. */
   const [caixas, setCaixas] = useState({ total: 0, ocupados: 0, vencidos: 0, criticos: 0, atencao: 0 });
   const [rotinas, setRotinas] = useState<{
@@ -161,24 +158,9 @@ function Painel() {
 
   useEffect(() => {
     let ativo = true;
-    const carregarUltimasMovimentacoes = async () => {
-      setCarregandoMovs(true);
-      try {
-        const registros = await historicoImportacoes();
-        if (!ativo) return;
-        setImportacoes(registros);
-        const ultimaBase = registros.find((registro) => registro.tipo_base === "base_geral");
-        const movimentos = ultimaBase?.id
-          ? await listarMovimentacoes(1000, ultimaBase.id)
-          : [];
-        if (ativo) setMovsUltimaImportacao(movimentos);
-      } catch (erro) {
-        console.warn("[pendências do dashboard]", erro);
-      } finally {
-        if (ativo) setCarregandoMovs(false);
-      }
-    };
-    void carregarUltimasMovimentacoes();
+    void historicoImportacoes()
+      .then((registros) => { if (ativo) setImportacoes(registros); })
+      .catch((erro) => console.warn("[histórico do dashboard]", erro));
     return () => { ativo = false; };
   }, []);
 
@@ -192,14 +174,11 @@ function Painel() {
     [posicoes, produtos, materiais],
   );
 
-  // O dashboard usa exatamente a mesma classificação da Folha de Endereçamento.
-  // Novo SKU e Aumento no PDV ficam em grupos próprios, fora da pendência SEM ENDEREÇO.
-  const pendentesOperacionais = useMemo(() => {
-    const folha = itensFolhaEnderecamento(movsUltimaImportacao, posicoes, materiais);
-    return folha.filter((item) => item.tipo === "SEM ENDEREÇO").length;
-  }, [movsUltimaImportacao, posicoes, materiais]);
-  const totalAcompanhado = s.emEstoqueEnderecados + pendentesOperacionais;
-  const percentualAcompanhado = pct(s.emEstoqueEnderecados, totalAcompanhado);
+  // Indicadores de estoque usam a Base Geral atual e os endereços oficiais.
+  // O histórico de movimentações não pode excluir SKUs da contagem de pendências.
+  const pendentesOperacionais = s.emEstoqueSemEndereco;
+  const totalAcompanhado = s.emEstoque;
+  const percentualAcompanhado = s.percEnderecamento;
 
   const alertas = useMemo(() => {
     const out: { tom: "erro" | "atencao" | "info"; titulo: string; detalhe: string }[] = [];
@@ -297,7 +276,7 @@ function Painel() {
               {fmt(s.emEstoqueEnderecados)} de {fmt(totalAcompanhado)} produtos acompanhados já possuem endereço.
             </p>
           </div>
-          <p className="font-mono text-2xl font-bold tracking-tight text-primary sm:text-3xl">{carregandoMovs ? "—" : fmtPct(percentualAcompanhado)}</p>
+          <p className="font-mono text-2xl font-bold tracking-tight text-primary sm:text-3xl">{fmtPct(percentualAcompanhado)}</p>
         </div>
         <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Percentual de produtos em estoque endereçados" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0, Math.min(100, percentualAcompanhado))}>
           <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${Math.max(0, Math.min(100, percentualAcompanhado))}%` }} />
@@ -315,7 +294,7 @@ function Painel() {
         <Kpi
           icone={TriangleAlert}
           tom="destructive"
-          valor={carregandoMovs ? s.emEstoqueSemEndereco : pendentesOperacionais}
+          valor={pendentesOperacionais}
           rotulo="Pendentes de Endereço"
           nota="Produtos com estoque sem posição"
         />
