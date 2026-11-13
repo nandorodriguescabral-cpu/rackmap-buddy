@@ -151,15 +151,34 @@ function Pesquisa() {
     return m;
   }, [caixas]);
 
-  /** Sugestão FEFO por SKU: primeira caixa disponível com validade cadastrada. */
+  /**
+   * Sugestão FEFO por SKU:
+   * 1) menor validade primeiro;
+   * 2) em validades iguais, linha mais fácil (1 → 5);
+   * 3) rack, coluna e slot como desempate estável.
+   */
   const sugestoesFefoPorSku = useMemo(() => {
     const m = new Map<string, EspacoCaixa>();
+    const compararFacilidade = (a: EspacoCaixa, b: EspacoCaixa) => {
+      const validade = (a.validade ?? "").localeCompare(b.validade ?? "");
+      if (validade !== 0) return validade;
+
+      const linhaA = Number.parseInt(a.linha, 10);
+      const linhaB = Number.parseInt(b.linha, 10);
+      const ordemA = Number.isFinite(linhaA) ? linhaA : Number.MAX_SAFE_INTEGER;
+      const ordemB = Number.isFinite(linhaB) ? linhaB : Number.MAX_SAFE_INTEGER;
+      return (
+        ordemA - ordemB ||
+        a.rack.localeCompare(b.rack, "pt-BR", { numeric: true, sensitivity: "base" }) ||
+        a.coluna.localeCompare(b.coluna, "pt-BR", { numeric: true, sensitivity: "base" }) ||
+        a.slot - b.slot
+      );
+    };
+
     for (const e of caixas) {
       if (!e.sku || !e.validade || estaRetirada(e.status)) continue;
       const atual = m.get(e.sku);
-      if (!atual || (e.validade ?? "").localeCompare(atual.validade ?? "") < 0) {
-        m.set(e.sku, e);
-      }
+      if (!atual || compararFacilidade(e, atual) < 0) m.set(e.sku, e);
     }
     return m;
   }, [caixas]);
@@ -733,11 +752,12 @@ function Pesquisa() {
                         <div className="mt-1 min-w-0 rounded-lg border border-success/20 bg-success/[0.035] px-2.5 py-2">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="min-w-0">
-                              <p className="text-[9px] font-extrabold uppercase tracking-[0.13em] text-success">Sugestão de retirada · FEFO</p>
+                              <p className="text-[9px] font-extrabold uppercase tracking-[0.13em] text-success">Sugestão de retirada · FEFO + facilidade</p>
                               <p className="mt-1 text-sm font-extrabold tracking-tight text-foreground">
                                 RACK {String(sugestaoFefo.rack).replace(/^RACK\s*/i, "").padStart(1, "0")} - LINHA {sugestaoFefo.linha} - COLUNA {String(sugestaoFefo.coluna).toUpperCase()}
                               </p>
                               <p className="mt-0.5 text-xs text-muted-foreground">Validade mais próxima: {rotuloValidade(sugestaoFefo.validade)}</p>
+                              <p className="mt-0.5 text-[10px] text-muted-foreground">Em validades iguais, prioriza a linha mais fácil (1 → 5).</p>
                             </div>
                             <button
                               onClick={() => navigate({ to: "/caixas-fechadas", search: { endereco: sugestaoFefo.endereco, sku: r.codigo, edicao: true } })}
