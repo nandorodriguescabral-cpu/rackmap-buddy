@@ -244,51 +244,6 @@ function CaixasFechadas() {
   const blocos = useMemo(() => agruparCaixas(espacos), [espacos]);
   const bloco = blocos.find((b) => b.rack === rackAtual) ?? blocos[0];
 
-  const relatorioProdutos = useMemo(() => {
-    const porSku = new Map<string, { sku: string; descricao: string; caixas: number; saidas: number; unidadesSaida: number }>();
-    // Considera apenas caixas que continuam disponíveis fisicamente no Porta-Palete.
-    for (const espaco of espacos) {
-      const sku = espaco.sku.trim();
-      if (!sku || estaRetirada(espaco.status)) continue;
-      const atual = porSku.get(sku) ?? {
-        sku,
-        descricao: espaco.descricao || descricoesPorSku.get(sku) || "",
-        caixas: 0,
-        saidas: 0,
-        unidadesSaida: 0,
-      };
-      atual.caixas += 1;
-      if (!atual.descricao) atual.descricao = espaco.descricao || descricoesPorSku.get(sku) || "";
-      porSku.set(sku, atual);
-    }
-    // Reduções da Base Geral: cada registro representa uma ocorrência de saída;
-    // quantidade é o total de unidades reduzidas naquele registro.
-    for (const mov of movimentacoes) {
-      if (mov.tipo !== "reducao") continue;
-      const atual = porSku.get(mov.sku);
-      if (!atual) continue;
-      atual.saidas += 1;
-      atual.unidadesSaida += Math.max(0, mov.quantidade);
-    }
-    return [...porSku.values()].sort((a, b) =>
-      b.caixas - a.caixas || a.sku.localeCompare(b.sku),
-    );
-  }, [espacos, movimentacoes, descricoesPorSku]);
-
-  const relatorioFiltrado = useMemo(() => {
-    const termo = buscaRelatorio.trim().toLocaleLowerCase("pt-BR");
-    const lista = relatorioProdutos.filter((item) =>
-      !termo || item.sku.toLocaleLowerCase("pt-BR").includes(termo) ||
-      item.descricao.toLocaleLowerCase("pt-BR").includes(termo),
-    );
-    if (filtroRelatorio === "mais") {
-      return lista.sort((a, b) => b.unidadesSaida - a.unidadesSaida || b.saidas - a.saidas || a.sku.localeCompare(b.sku));
-    }
-    if (filtroRelatorio === "menos") {
-      return lista.sort((a, b) => a.unidadesSaida - b.unidadesSaida || a.saidas - b.saidas || a.sku.localeCompare(b.sku));
-    }
-    return lista;
-  }, [relatorioProdutos, buscaRelatorio, filtroRelatorio]);
   const etiquetaRack = (rack: string) => {
     const valor = rack.trim().toUpperCase();
     return valor.startsWith("RACK") ? valor : `RACK ${valor}`;
@@ -346,6 +301,53 @@ function CaixasFechadas() {
     }
     return mapa;
   }, [espacos, produtos]);
+
+  const relatorioProdutos = useMemo(() => {
+    const porSku = new Map<string, { sku: string; descricao: string; caixas: number; saidas: number; unidadesSaida: number }>();
+    // Considera apenas caixas que continuam disponíveis fisicamente no Porta-Palete.
+    for (const espaco of espacos) {
+      const sku = espaco.sku.trim();
+      if (!sku || estaRetirada(espaco.status)) continue;
+      const atual = porSku.get(sku) ?? {
+        sku,
+        descricao: espaco.descricao || descricoesPorSku.get(sku) || "",
+        caixas: 0,
+        saidas: 0,
+        unidadesSaida: 0,
+      };
+      atual.caixas += 1;
+      if (!atual.descricao) atual.descricao = espaco.descricao || descricoesPorSku.get(sku) || "";
+      porSku.set(sku, atual);
+    }
+    // Reduções da Base Geral: cada registro representa uma ocorrência de saída;
+    // quantidade é o total de unidades reduzidas naquele registro.
+    for (const mov of movimentacoes) {
+      if (mov.tipo !== "reducao") continue;
+      const atual = porSku.get(mov.sku);
+      if (!atual) continue;
+      atual.saidas += 1;
+      atual.unidadesSaida += Math.max(0, mov.quantidade);
+    }
+    return [...porSku.values()].sort((a, b) =>
+      b.caixas - a.caixas || a.sku.localeCompare(b.sku),
+    );
+  }, [espacos, movimentacoes, descricoesPorSku]);
+
+  const relatorioFiltrado = useMemo(() => {
+    const termo = buscaRelatorio.trim().toLocaleLowerCase("pt-BR");
+    const lista = relatorioProdutos.filter((item) =>
+      !termo || item.sku.toLocaleLowerCase("pt-BR").includes(termo) ||
+      item.descricao.toLocaleLowerCase("pt-BR").includes(termo),
+    );
+    if (filtroRelatorio === "mais") {
+      return lista.sort((a, b) => b.unidadesSaida - a.unidadesSaida || b.saidas - a.saidas || a.sku.localeCompare(b.sku));
+    }
+    if (filtroRelatorio === "menos") {
+      return lista.sort((a, b) => a.unidadesSaida - b.unidadesSaida || a.saidas - b.saidas || a.sku.localeCompare(b.sku));
+    }
+    return lista;
+  }, [relatorioProdutos, buscaRelatorio, filtroRelatorio]);
+
 
   /** Capacidade física de CADA espaço; carrega uma vez e depois só recebe deltas. */
   const totalEspacos = espacos.length;
