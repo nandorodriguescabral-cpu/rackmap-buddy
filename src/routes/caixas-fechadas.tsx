@@ -45,6 +45,7 @@ import {
   type PosicaoCaixa,
 } from "@/lib/caixas";
 import { COLABORADORES } from "@/lib/colaboradores";
+import { listarMovimentacoes, type Movimentacao } from "@/lib/movimentacao";
 import {
   carregarStatusEspacosCaixas,
   ouvirStatusEspacosCaixas,
@@ -149,6 +150,10 @@ function CaixasFechadas() {
   const { pronto, carregar } = useApp();
   const produtos = useApp((s) => s.produtos);
   const [espacos, setEspacos] = useState<EspacoCaixa[]>([]);
+  const [movimentacoes, setMovimentacoes] = useState<Movimentacao[]>([]);
+  const [carregandoMovimentacoes, setCarregandoMovimentacoes] = useState(true);
+  const [filtroRelatorio, setFiltroRelatorio] = useState<"todos" | "mais" | "menos">("todos");
+  const [buscaRelatorio, setBuscaRelatorio] = useState("");
   const [carregando, setCarregando] = useState(true);
   const [sincronizando, setSincronizando] = useState(false);
   const [termo, setTermo] = useState("");
@@ -171,6 +176,24 @@ function CaixasFechadas() {
   }, [pronto, carregar]);
 
   useEffect(() => aoMudarSyncCaixas(setSync), []);
+
+  const atualizarMovimentacoes = useCallback(async () => {
+    setCarregandoMovimentacoes(true);
+    try {
+      // O histórico é o mesmo registro central usado em Análise de Saídas.
+      const lista = await listarMovimentacoes(1000);
+      setMovimentacoes(lista);
+    } catch (erro) {
+      console.warn("[relatório do Porta-Palete] Falha ao carregar movimentações", erro);
+      toast.error("Não foi possível atualizar o histórico de saídas do relatório.");
+    } finally {
+      setCarregandoMovimentacoes(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void atualizarMovimentacoes();
+  }, [atualizarMovimentacoes]);
 
   useEffect(() => {
     iniciarSyncCaixas();
@@ -220,6 +243,52 @@ function CaixasFechadas() {
 
   const blocos = useMemo(() => agruparCaixas(espacos), [espacos]);
   const bloco = blocos.find((b) => b.rack === rackAtual) ?? blocos[0];
+
+  const relatorioProdutos = useMemo(() => {
+    const porSku = new Map<string, { sku: string; descricao: string; caixas: number; saidas: number; unidadesSaida: number }>();
+    // Considera apenas caixas que continuam disponíveis fisicamente no Porta-Palete.
+    for (const espaco of espacos) {
+      const sku = espaco.sku.trim();
+      if (!sku || estaRetirada(espaco.status)) continue;
+      const atual = porSku.get(sku) ?? {
+        sku,
+        descricao: espaco.descricao || descricoesPorSku.get(sku) || "",
+        caixas: 0,
+        saidas: 0,
+        unidadesSaida: 0,
+      };
+      atual.caixas += 1;
+      if (!atual.descricao) atual.descricao = espaco.descricao || descricoesPorSku.get(sku) || "";
+      porSku.set(sku, atual);
+    }
+    // Reduções da Base Geral: cada registro representa uma ocorrência de saída;
+    // quantidade é o total de unidades reduzidas naquele registro.
+    for (const mov of movimentacoes) {
+      if (mov.tipo !== "reducao") continue;
+      const atual = porSku.get(mov.sku);
+      if (!atual) continue;
+      atual.saidas += 1;
+      atual.unidadesSaida += Math.max(0, mov.quantidade);
+    }
+    return [...porSku.values()].sort((a, b) =>
+      b.caixas - a.caixas || a.sku.localeCompare(b.sku),
+    );
+  }, [espacos, movimentacoes, descricoesPorSku]);
+
+  const relatorioFiltrado = useMemo(() => {
+    const termo = buscaRelatorio.trim().toLocaleLowerCase("pt-BR");
+    const lista = relatorioProdutos.filter((item) =>
+      !termo || item.sku.toLocaleLowerCase("pt-BR").includes(termo) ||
+      item.descricao.toLocaleLowerCase("pt-BR").includes(termo),
+    );
+    if (filtroRelatorio === "mais") {
+      return lista.sort((a, b) => b.unidadesSaida - a.unidadesSaida || b.saidas - a.saidas || a.sku.localeCompare(b.sku));
+    }
+    if (filtroRelatorio === "menos") {
+      return lista.sort((a, b) => a.unidadesSaida - b.unidadesSaida || a.saidas - b.saidas || a.sku.localeCompare(b.sku));
+    }
+    return lista;
+  }, [relatorioProdutos, buscaRelatorio, filtroRelatorio]);
   const etiquetaRack = (rack: string) => {
     const valor = rack.trim().toUpperCase();
     return valor.startsWith("RACK") ? valor : `RACK ${valor}`;
@@ -352,9 +421,9 @@ function CaixasFechadas() {
   const sincronizar = async () => {
     setSincronizando(true);
     try {
-      const lista = await carregarCaixas();
+      const [lista] = await Promise.all([carregarCaixas(), atualizarMovimentacoes()]);
       setEspacos(lista);
-      toast.success(`Atualizado — ${lista.length} espaços.`);
+      toast.success(`Atualizado — ${lista.length} espaços e histórico de saídas.`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Falha ao atualizar os dados");
     } finally {
@@ -624,6 +693,76 @@ function CaixasFechadas() {
           )}
         </>
       )}
+
+      <section className="mt-5 overflow-hidden rounded-xl border border-border bg-card">
+        <div className="border-b border-border px-3 py-3 sm:px-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">Consolidado do estoque</p>
+              <h2 className="mt-0.5 text-base font-bold">Caixas por produto</h2>
+              <p className="mt-1 text-[11px] text-muted-foreground">Somente caixas disponíveis no Porta-Palete · saídas cruzadas com o histórico da Base Geral.</p>
+            </div>
+            <div className="text-right">
+              <p className="font-mono text-xl font-bold tabular-nums">{relatorioProdutos.reduce((s, item) => s + item.caixas, 0)}</p>
+              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Caixas disponíveis</p>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <Input
+              value={buscaRelatorio}
+              onChange={(evento) => setBuscaRelatorio(evento.target.value)}
+              placeholder="Pesquisar SKU ou descrição..."
+              aria-label="Pesquisar no relatório de caixas por produto"
+              className="h-9 min-w-0 flex-1 text-xs"
+            />
+            <div className="flex flex-wrap gap-1.5">
+              <Button type="button" size="sm" variant={filtroRelatorio === "todos" ? "default" : "outline"} className="h-9 flex-1 text-[11px] sm:flex-none" onClick={() => setFiltroRelatorio("todos")}>Todos</Button>
+              <Button type="button" size="sm" variant={filtroRelatorio === "mais" ? "default" : "outline"} className="h-9 flex-1 text-[11px] sm:flex-none" onClick={() => setFiltroRelatorio("mais")}>Mais saem</Button>
+              <Button type="button" size="sm" variant={filtroRelatorio === "menos" ? "default" : "outline"} className="h-9 flex-1 text-[11px] sm:flex-none" onClick={() => setFiltroRelatorio("menos")}>Menos saem</Button>
+            </div>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted-foreground">
+            <span>Saídas: ocorrências de redução registradas</span>
+            <span>Unidades: soma das quantidades reduzidas</span>
+          </div>
+        </div>
+        {carregandoMovimentacoes && (
+          <div className="flex items-center justify-center gap-2 px-3 py-5 text-xs text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" /> Atualizando histórico de saídas...
+          </div>
+        )}
+        {!carregandoMovimentacoes && !relatorioProdutos.length ? (
+          <p className="px-4 py-8 text-center text-xs text-muted-foreground">Nenhuma caixa disponível cadastrada no Porta-Palete.</p>
+        ) : relatorioProdutos.length > 0 && !relatorioFiltrado.length ? (
+          <p className="px-4 py-6 text-center text-xs text-muted-foreground">Nenhum produto encontrado para esse filtro.</p>
+        ) : (
+          <div className="max-h-[520px] overflow-auto">
+            <table className="w-full min-w-[560px] text-left text-xs">
+              <thead className="sticky top-0 z-10 bg-muted/90 text-[10px] uppercase tracking-wide text-muted-foreground backdrop-blur">
+                <tr>
+                  <th className="px-3 py-2.5 font-semibold">Produto</th>
+                  <th className="px-3 py-2.5 text-right font-semibold">Caixas</th>
+                  <th className="px-3 py-2.5 text-right font-semibold">Saídas</th>
+                  <th className="px-3 py-2.5 text-right font-semibold">Unid. saída</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/70">
+                {relatorioFiltrado.map((item) => (
+                  <tr key={item.sku} className="hover:bg-accent/40">
+                    <td className="max-w-[360px] px-3 py-2.5">
+                      <p className="font-mono font-bold">{item.sku}</p>
+                      <p className="truncate text-[10px] text-muted-foreground">{item.descricao || "Descrição não cadastrada"}</p>
+                    </td>
+                    <td className="px-3 py-2.5 text-right font-mono text-sm font-bold tabular-nums">{item.caixas}</td>
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums">{item.saidas}</td>
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums">{item.unidadesSaida}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       <Dialog
         open={Boolean(posSel)}
