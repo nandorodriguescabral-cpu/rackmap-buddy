@@ -275,7 +275,7 @@ function CaixasFechadas() {
       const maisProximo = racks
         .map((elemento) => ({ elemento, distancia: Math.abs(elemento.getBoundingClientRect().left + elemento.offsetWidth / 2 - centro) }))
         .sort((a, b) => a.distancia - b.distancia)[0]?.elemento;
-      const rack = maisProximo?.dataset.rackContinuo;
+      const rack = maisProximo?.dataset['rackContinuo'];
       if (rack) setRackAtual((atual) => atual === rack ? atual : rack);
     };
     trilho.addEventListener("scroll", atualizarRackEmFoco, { passive: true });
@@ -1399,6 +1399,7 @@ function EditorSku({
       const datasMesAno = [...texto.matchAll(/(?:^|\D)(0?[1-9]|1[0-2])\s*[./-]\s*(20\d{2}|\d{2})(?!\d)/g)]
         .map((item) => ({ mes: item[1], ano: item[2] }));
       const datas = [...datasComDia, ...datasMesAno].map(({ mes, ano: anoBruto }) => {
+        if (!mes || !anoBruto) return "";
         const mesFormatado = mes.padStart(2, "0");
         const ano = anoBruto.length === 2 ? `20${anoBruto}` : anoBruto;
         return `${mesFormatado}/${ano}`;

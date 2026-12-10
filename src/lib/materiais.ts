@@ -8,6 +8,7 @@
 import * as XLSX from "xlsx";
 import { get as idbGet, set as idbSet } from "idb-keyval";
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 import { useAuth } from "./auth";
 import { normalizarSku } from "./sku";
 import { fonteAtiva, garantirFontes, registrarFonte } from "./fontes";
@@ -258,7 +259,7 @@ export async function carregarMateriais(
       { length: Math.ceil(total / passo) },
       (_, i) => i * passo,
     );
-    const linhas: { sku: string; descricao: string | null; estoque: number | null; dados_extra: Record<string, string> | null }[] = [];
+    const linhas: { sku: string; descricao: string | null; estoque: number | null; dados_extra: Json | null }[] = [];
 
     // No máximo cinco consultas simultâneas: reduz o tempo sem sobrecarregar
     // o Supabase nem disparar dezenas de requisições de uma só vez.

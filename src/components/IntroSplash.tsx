@@ -18,7 +18,7 @@ export function IntroSplash() {
 
   return (
     <div className="vd-intro-splash" aria-hidden="true">
-      <style>{\`
+      <style>{`
         .vd-intro-splash {
           position: fixed;
           inset: 0;
@@ -96,7 +96,7 @@ export function IntroSplash() {
             transform: none;
           }
         }
-      \`}</style>
+      `}</style>
       <div className="vd-intro-wordmark">
         <span className="vd-intro-wordmark-main">VD AMS</span>
         <span className="vd-intro-wordmark-sub">ROCCO</span>
