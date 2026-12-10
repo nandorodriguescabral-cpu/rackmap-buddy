@@ -18,16 +18,17 @@ export type Database = {
         Row: {
           created_at: string
           criado_por: string | null
-          estoques: Json
+          estoques: NonNullable<Json>
           id: string
           nome_arquivo: string
           total_skus: number
           usuario_nome: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           criado_por?: string | null
-          estoques?: Json
+          estoques?: NonNullable<Json>
           id?: string
           nome_arquivo?: string
           total_skus?: number
@@ -36,7 +37,7 @@ export type Database = {
         Update: {
           created_at?: string
           criado_por?: string | null
-          estoques?: Json
+          estoques?: NonNullable<Json>
           id?: string
           nome_arquivo?: string
           total_skus?: number
@@ -55,6 +56,7 @@ export type Database = {
           sheet_name: string
           storage_path: string
         }
+        ComputedFields: never
         Insert: {
           codigo_col?: string
           header_row?: number
@@ -93,6 +95,7 @@ export type Database = {
           updated_by: string | null
           validade: string | null
         }
+        ComputedFields: never
         Insert: {
           coluna: string
           descricao?: string
@@ -137,6 +140,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           coluna: string
           endereco: string
@@ -171,6 +175,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           coluna: string
           endereco: string
@@ -200,11 +205,12 @@ export type Database = {
           importado_em: string | null
           importado_por: string | null
           nome_arquivo: string
-          resumo: Json
+          resumo: NonNullable<Json>
           sheet_name: string
           storage_path: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativa?: boolean
           codigo_col?: string
@@ -213,7 +219,7 @@ export type Database = {
           importado_em?: string | null
           importado_por?: string | null
           nome_arquivo?: string
-          resumo?: Json
+          resumo?: NonNullable<Json>
           sheet_name?: string
           storage_path?: string
           updated_at?: string
@@ -226,7 +232,7 @@ export type Database = {
           importado_em?: string | null
           importado_por?: string | null
           nome_arquivo?: string
-          resumo?: Json
+          resumo?: NonNullable<Json>
           sheet_name?: string
           storage_path?: string
           updated_at?: string
@@ -238,7 +244,7 @@ export type Database = {
           acao: string
           created_at: string
           de_valor: string | null
-          detalhes: Json
+          detalhes: NonNullable<Json>
           id: string
           para_valor: string | null
           reverte_id: string | null
@@ -247,11 +253,12 @@ export type Database = {
           user_id: string | null
           usuario_nome: string
         }
+        ComputedFields: never
         Insert: {
           acao: string
           created_at?: string
           de_valor?: string | null
-          detalhes?: Json
+          detalhes?: NonNullable<Json>
           id?: string
           para_valor?: string | null
           reverte_id?: string | null
@@ -264,7 +271,7 @@ export type Database = {
           acao?: string
           created_at?: string
           de_valor?: string | null
-          detalhes?: Json
+          detalhes?: NonNullable<Json>
           id?: string
           para_valor?: string | null
           reverte_id?: string | null
@@ -291,6 +298,7 @@ export type Database = {
           usuario_nome: string
           validos: number
         }
+        ComputedFields: never
         Insert: {
           alteracoes?: number
           created_at?: string
@@ -336,11 +344,12 @@ export type Database = {
           rack: string | null
           rua: string | null
           sincronizar: boolean
-          subposicoes: Json
+          subposicoes: NonNullable<Json>
           updated_at: string
           user_id: string | null
           usuario_nome: string
         }
+        ComputedFields: never
         Insert: {
           coluna?: string | null
           colunas?: number
@@ -353,7 +362,7 @@ export type Database = {
           rack?: string | null
           rua?: string | null
           sincronizar?: boolean
-          subposicoes?: Json
+          subposicoes?: NonNullable<Json>
           updated_at?: string
           user_id?: string | null
           usuario_nome?: string
@@ -370,7 +379,7 @@ export type Database = {
           rack?: string | null
           rua?: string | null
           sincronizar?: boolean
-          subposicoes?: Json
+          subposicoes?: NonNullable<Json>
           updated_at?: string
           user_id?: string | null
           usuario_nome?: string
@@ -389,6 +398,7 @@ export type Database = {
           prefixo: string
           prioridade: number
         }
+        ComputedFields: never
         Insert: {
           ativa?: boolean
           criado_em?: string
@@ -424,6 +434,7 @@ export type Database = {
           selo: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ativa?: boolean
           created_at?: string
@@ -462,6 +473,7 @@ export type Database = {
           tipo: string
           usuario_nome: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -507,6 +519,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           coluna: string
           estacao: string
@@ -545,6 +558,7 @@ export type Database = {
           sku: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           atualizado_por?: string | null
@@ -587,6 +601,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           caixas?: number
           id?: string
@@ -627,6 +642,7 @@ export type Database = {
           sheet_row: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           coluna?: string | null
           estrutura?: string | null
@@ -669,6 +685,7 @@ export type Database = {
           url_thumb: string
           verificado_em: string
         }
+        ComputedFields: never
         Insert: {
           codigo_marca?: string
           confianca?: string
@@ -707,21 +724,22 @@ export type Database = {
       }
       produtos: {
         Row: {
-          dados_extra: Json
+          dados_extra: NonNullable<Json>
           descricao: string
           estoque: number | null
           sku: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          dados_extra?: Json
+          dados_extra?: NonNullable<Json>
           descricao?: string
           estoque?: number | null
           sku: string
           updated_at?: string
         }
         Update: {
-          dados_extra?: Json
+          dados_extra?: NonNullable<Json>
           descricao?: string
           estoque?: number | null
           sku?: string
@@ -740,6 +758,7 @@ export type Database = {
           status: string
           ultimo_acesso: string | null
         }
+        ComputedFields: never
         Insert: {
           aprovado_em?: string | null
           aprovado_por?: string | null
@@ -773,6 +792,7 @@ export type Database = {
           linhas: number
           nome: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           colunas?: number
@@ -798,7 +818,7 @@ export type Database = {
       rascunhos: {
         Row: {
           created_at: string
-          dados: Json
+          dados: NonNullable<Json>
           id: string
           nome: string
           status: string
@@ -806,9 +826,10 @@ export type Database = {
           user_id: string | null
           usuario_nome: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          dados?: Json
+          dados?: NonNullable<Json>
           id?: string
           nome?: string
           status?: string
@@ -818,7 +839,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          dados?: Json
+          dados?: NonNullable<Json>
           id?: string
           nome?: string
           status?: string
@@ -835,7 +856,7 @@ export type Database = {
           endereco: string
           id: string
           nivel: string | null
-          payload: Json
+          payload: NonNullable<Json>
           posicao: string | null
           quantidade: number | null
           rack: string | null
@@ -844,13 +865,14 @@ export type Database = {
           situacao: string | null
           sku: string
         }
+        ComputedFields: never
         Insert: {
           codigo_completo?: string
           descricao?: string
           endereco?: string
           id?: string
           nivel?: string | null
-          payload?: Json
+          payload?: NonNullable<Json>
           posicao?: string | null
           quantidade?: number | null
           rack?: string | null
@@ -865,7 +887,7 @@ export type Database = {
           endereco?: string
           id?: string
           nivel?: string | null
-          payload?: Json
+          payload?: NonNullable<Json>
           posicao?: string | null
           quantidade?: number | null
           rack?: string | null
@@ -893,6 +915,7 @@ export type Database = {
           token_id: string | null
           versao: string
         }
+        ComputedFields: never
         Insert: {
           atualizados?: number
           created_at?: string
@@ -938,6 +961,7 @@ export type Database = {
           token_hash: string
           ultimo_uso_em: string | null
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           criado_em?: string
@@ -973,6 +997,7 @@ export type Database = {
           sku: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           confianca?: string
           created_at?: string
@@ -1013,6 +1038,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -1031,16 +1057,17 @@ export type Database = {
           descricao: string
           id: string
           numero: number
-          snapshot: Json
+          snapshot: NonNullable<Json>
           user_id: string | null
           usuario_nome: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           descricao?: string
           id?: string
           numero: number
-          snapshot: Json
+          snapshot: NonNullable<Json>
           user_id?: string | null
           usuario_nome?: string
         }
@@ -1049,7 +1076,7 @@ export type Database = {
           descricao?: string
           id?: string
           numero?: number
-          snapshot?: Json
+          snapshot?: NonNullable<Json>
           user_id?: string | null
           usuario_nome?: string
         }
@@ -1060,7 +1087,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      registrar_acesso: { Args: never; Returns: undefined }
+      registrar_acesso: { Args: Record<PropertyKey, never>; Returns: undefined }
     }
     Enums: {
       app_role: "admin" | "user"
