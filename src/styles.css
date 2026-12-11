@@ -2788,3 +2788,118 @@ button:not(:disabled):active,
   .rack3-load { height: 6.9rem; min-height: 6.9rem !important; }
   .rack3-carton-label { right: .4rem; width: 50%; }
 }
+
+
+/* Reprodução fiel da caixa operacional fotografada — revisão de proporções e etiqueta */
+.rack3-position { height: 10.6rem !important; }
+.rack3-load {
+  height: 8.15rem !important;
+  min-height: 8.15rem !important;
+  overflow: visible !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: #4c3928 !important;
+}
+.rack3-load::before,.rack3-load::after { display:none !important; }
+.rack3-carton-front {
+  position:absolute; z-index:2;
+  inset:1.62rem 0 .12rem !important;
+  overflow:hidden;
+  border:1px solid #a98a68;
+  border-top:0;
+  border-radius:1px 1px 4px 4px;
+  background:
+    repeating-linear-gradient(0deg,transparent 0 30px,rgba(91,66,42,.025) 31px 32px),
+    linear-gradient(90deg,rgba(105,76,50,.08),transparent 9%,transparent 91%,rgba(105,76,50,.07)),
+    linear-gradient(180deg,#cbb092 0%,#c5a989 100%);
+  box-shadow:inset 0 -4px rgba(89,63,40,.08),0 4px 7px rgba(38,29,20,.16);
+}
+.rack3-carton-front::before {
+  content:""; position:absolute; inset:0 0 auto; height:4px;
+  border-bottom:1px dashed rgba(85,66,47,.32);
+  background:linear-gradient(#ddc7ac,#c6aa88);
+}
+.rack3-carton-lid {
+  position:absolute; z-index:1; top:.02rem; left:1%; width:98%; height:2.12rem;
+  clip-path:polygon(0 12%,50% 0,100% 12%,97% 100%,3% 100%);
+  border:1px solid #a88a68;
+  background:linear-gradient(180deg,#e1cbb0 0%,#d8c0a2 78%,#b99a76 100%);
+  box-shadow:0 2px 3px rgba(50,37,25,.15);
+}
+.rack3-carton-flap {
+  top:1.02rem !important; height:1.78rem !important; width:55% !important;
+  background:linear-gradient(180deg,#d6b997 0%,#c8aa89 100%) !important;
+  border:1px solid #a88a68 !important;
+  box-shadow:0 2px 3px rgba(50,37,25,.13);
+}
+.rack3-carton-flap-left {
+  left:-.08rem !important;
+  clip-path:polygon(0 0,100% 0,86% 100%,5% 88%) !important;
+  transform:skewY(-3deg) !important;
+}
+.rack3-carton-flap-right {
+  right:-.08rem !important;
+  clip-path:polygon(0 0,100% 0,95% 88%,14% 100%) !important;
+  transform:skewY(3deg) !important;
+}
+.rack3-carton-tape {
+  position:absolute; z-index:4; display:block;
+  background:rgba(37,112,98,.88);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);
+}
+.rack3-carton-tape-center {
+  top:.02rem !important; left:42% !important; width:16% !important; height:1.05rem !important;
+  border:0 !important; transform:none !important;
+}
+.rack3-carton-tape-left {
+  top:1.02rem; left:27%; width:2.2%; height:2.12rem;
+  transform:rotate(13deg); transform-origin:top center;
+}
+.rack3-carton-tape-right {
+  top:1.02rem; right:27%; width:2.2%; height:2.12rem;
+  transform:rotate(-13deg); transform-origin:top center;
+}
+.rack3-carton-label {
+  top:2.18rem !important; left:50% !important; right:auto !important;
+  transform:translateX(-50%);
+  width:35% !important; min-width:0; min-height:2.55rem !important;
+  padding:.28rem .34rem .22rem !important;
+  gap:.08rem !important;
+  border:1px solid #d4d8dc !important; border-radius:1px !important;
+  background:#fff !important;
+  box-shadow:0 1px 3px rgba(0,0,0,.17) !important;
+  text-align:left;
+}
+.rack3-carton-label small { font-size:6px !important; letter-spacing:.09em; }
+.rack3-carton-label strong { font-size:clamp(9px,.78rem,12px) !important; }
+.rack3-carton-label > span { font-size:6px !important; }
+.rack3-carton-label i { height:4px !important; margin-top:1px !important; }
+.rack3-carton-mark {
+  left:.55rem !important; bottom:.5rem !important;
+  border:1px solid rgba(40,109,93,.5) !important;
+  color:#286d5d !important; font-size:.95rem !important;
+}
+.rack3-carton-count {
+  left:.35rem; bottom:.18rem; font-size:5.5px;
+  color:rgba(75,56,37,.72);
+}
+.rack3-position-vencido .rack3-carton-front,
+.rack3-position-critico .rack3-carton-front {
+  box-shadow:inset 0 0 0 2px #c94c43,0 4px 7px rgba(38,29,20,.16);
+}
+.rack3-position-atencao .rack3-carton-front {
+  box-shadow:inset 0 0 0 2px #d18a25,0 4px 7px rgba(38,29,20,.16);
+}
+.rack3-position-selected .rack3-carton-front { outline:2px solid #1685d8; outline-offset:2px; }
+@media(max-width:640px) {
+  .rack3-position { height:9.8rem !important; }
+  .rack3-load { height:7.25rem !important; min-height:7.25rem !important; }
+  .rack3-carton-front { inset:1.48rem 0 .12rem !important; }
+  .rack3-carton-lid { height:1.9rem; }
+  .rack3-carton-flap { top:.91rem !important; height:1.58rem !important; }
+  .rack3-carton-tape-center { height:.95rem !important; }
+  .rack3-carton-tape-left,.rack3-carton-tape-right { top:.91rem; height:1.85rem; }
+  .rack3-carton-label { top:1.95rem !important; width:36% !important; min-height:2.4rem !important; }
+}
