@@ -673,12 +673,12 @@ function Pesquisa() {
               return (
 <li
                     key={r.codigo}
-                    className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border/70 bg-card p-3 shadow-[0_4px_18px_rgba(15,35,65,0.045)] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_12px_30px_rgba(15,35,65,0.09)] sm:p-4"
+                    className="group relative flex h-full min-w-0 flex-col overflow-hidden border border-border bg-card p-3 transition-colors duration-200 hover:border-primary/60 sm:p-4"
                   >
                     <div className="flex min-w-0 flex-col gap-2">
                       {/* Foto em destaque no formato de catálogo */}
                       <div className="relative flex min-w-0 flex-col gap-3">
-                        <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-border/70 bg-white p-2">
+                        <div className="relative aspect-square w-full overflow-hidden bg-white p-2">
                           {img?.urlImagem ? (
                             <img src={img.urlImagem} alt={`Foto do produto ${r.codigo}`} loading="lazy" decoding="async" className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]" onError={(e) => { e.currentTarget.style.display = "none"; }} />
                           ) : <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-muted/30 text-muted-foreground/45"><ImageOff className="size-12" aria-hidden /><span className="text-[10px] font-medium uppercase tracking-wider">Imagem indisponível</span></div>}
@@ -687,7 +687,7 @@ function Pesquisa() {
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                             <p className="font-mono text-xl font-extrabold leading-none tracking-wide text-foreground">{r.codigo}</p>
                             {r.estoque != null && (
-                              <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide", r.estoque > 0 ? "bg-success/10 text-success" : "bg-muted text-muted-foreground")}>
+                              <span className={cn("inline-flex items-center px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide", r.estoque > 0 ? "bg-success/10 text-success" : "bg-muted text-muted-foreground")}>
                                 {r.estoque > 0 ? `✓ Em estoque · ${r.estoque.toLocaleString("pt-BR")} un.` : "× Sem estoque"}
                               </span>
                             )}
@@ -699,7 +699,7 @@ function Pesquisa() {
                         {admin && (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <button aria-label="Ações do produto" className="absolute right-2 top-2 z-10 shrink-0 rounded-lg border border-black/5 bg-white/90 p-2 text-slate-700 shadow-sm backdrop-blur hover:bg-white"><MoreVertical className="size-4" /></button>
+                              <button aria-label="Ações do produto" className="absolute right-2 top-2 z-10 shrink-0 border border-black/10 bg-white/95 p-2 text-slate-700 backdrop-blur hover:bg-white"><MoreVertical className="size-4" /></button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-56">
                               {enderecosDoSku[0] && (
@@ -731,7 +731,7 @@ function Pesquisa() {
 
                       {/* ENDEREÇO OFICIAL — uma única representação, clicável */}
                       {enderecosDoSku.length ? (
-                        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-muted/45 px-2.5 py-2">
+                        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 bg-muted/35 px-2.5 py-2">
                           <MapPin className="size-3.5 shrink-0 text-primary" />
                           {enderecosDoSku.map((p) => (
                             <button
@@ -749,7 +749,7 @@ function Pesquisa() {
                       )}
 
                       {sugestaoFefo && (
-                        <div className="mt-1 min-w-0 rounded-lg border border-success/20 bg-success/[0.035] px-2.5 py-2">
+                        <div className="mt-1 min-w-0 border-l-2 border-success/50 bg-success/[0.035] px-2.5 py-2">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="min-w-0">
                               <p className="text-[9px] font-extrabold uppercase tracking-[0.13em] text-success">Sugestão de retirada · FEFO + facilidade</p>
@@ -761,7 +761,7 @@ function Pesquisa() {
                             </div>
                             <button
                               onClick={() => navigate({ to: "/caixas-fechadas", search: { endereco: sugestaoFefo.endereco, sku: r.codigo, edicao: true } })}
-                              className="mt-2 inline-flex min-h-9 items-center justify-center rounded-lg bg-success/10 px-3.5 py-2 text-xs font-bold text-success transition-colors hover:bg-success/15"
+                              className="mt-2 inline-flex min-h-9 items-center justify-center border border-success/35 bg-success/5 px-3.5 py-2 text-xs font-bold text-success transition-colors hover:bg-success/10"
                             >
                               Abrir posição
                             </button>
