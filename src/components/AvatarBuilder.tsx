@@ -18,6 +18,7 @@ const CAMPOS: { key: keyof AvatarConfig; label: string; grupo: string }[] = [
 ];
 
 const TONS_PELE = ["#FEE4C6", "#F4C2A1", "#EDC092", "#D08B5B", "#A66A42", "#8D5524", "#5C3422"];
+const POR_PAGINA = 8;
 
 function tituloPeca(valor: string) {
   if (!valor) return "Nenhum";
@@ -29,6 +30,27 @@ function filtrarGenero(valor: string, genero: "todos" | "masculino" | "feminino"
   if (valor.startsWith("MALE_")) return genero === "masculino";
   if (valor.startsWith("FEMALE_")) return genero === "feminino";
   return true;
+}
+
+function AvatarOpcao({ config, selecionado, titulo, onClick }: {
+  config: Partial<AvatarConfig>;
+  selecionado: boolean;
+  titulo: string;
+  onClick: () => void;
+}) {
+  const configEstavel = useMemo(() => config, [JSON.stringify(config)]);
+  return (
+    <button type="button" onClick={onClick} title={titulo} aria-pressed={selecionado}
+      className={`group min-w-0 rounded-xl border p-2 text-left transition-all hover:-translate-y-0.5 hover:border-primary/60 hover:bg-muted/60 ${selecionado ? "border-primary bg-primary/5 ring-2 ring-primary/20" : "border-border bg-background"}`}>
+      <div className="flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-muted/60">
+        <AvatarColaborador config={configEstavel} tamanho={88} className="!h-full !w-full rounded-lg bg-transparent" />
+      </div>
+      <div className="mt-2 flex items-center justify-between gap-1">
+        <span className="min-w-0 truncate text-[10px] font-medium">{titulo}</span>
+        {selecionado && <span className="size-2 shrink-0 rounded-full bg-primary" />}
+      </div>
+    </button>
+  );
 }
 
 export function AvatarBuilder({
@@ -43,28 +65,24 @@ export function AvatarBuilder({
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [previewConfig, setPreviewConfig] = useState<Partial<AvatarConfig>>({ ...AVATAR_PADRAO, ...value });
-  const grupos = useMemo(() => [...new Set(CAMPOS.map((campo) => campo.grupo))], []);
+  const [campoAtivo, setCampoAtivo] = useState<keyof AvatarConfig>("top");
+  const [pagina, setPagina] = useState(0);
 
   useEffect(() => {
     let ativo = true;
     carregarCatalogoAvatar()
-      .then((catalogoRecebido) => {
-        if (ativo) setCatalogo(catalogoRecebido);
-      })
-      .catch((error) => {
-        if (ativo) setErro(error instanceof Error ? error.message : "Falha ao carregar o catálogo.");
-      })
-      .finally(() => {
-        if (ativo) setCarregando(false);
-      });
+      .then((catalogoRecebido) => { if (ativo) setCatalogo(catalogoRecebido); })
+      .catch((error) => { if (ativo) setErro(error instanceof Error ? error.message : "Falha ao carregar o catálogo."); })
+      .finally(() => { if (ativo) setCarregando(false); });
     return () => { ativo = false; };
   }, []);
 
-  // Atualiza a prévia com pequeno atraso para não disparar uma requisição a cada pixel arrastado.
   useEffect(() => {
     const timer = window.setTimeout(() => setPreviewConfig({ ...AVATAR_PADRAO, ...catalogo?.defaults, ...value }), 260);
     return () => window.clearTimeout(timer);
   }, [value, catalogo]);
+
+  useEffect(() => { setPagina(0); }, [campoAtivo, genero, value.top_kind]);
 
   const opcoes = (campo: keyof AvatarConfig) => {
     if (!catalogo) return [];
@@ -80,16 +98,6 @@ export function AvatarBuilder({
     onChange({ ...AVATAR_PADRAO, ...catalogo?.defaults, ...value, top_kind: tipo, top: "" } as AvatarConfig);
   };
 
-  const selecionarIndice = (campo: keyof AvatarConfig, lista: string[], indice: number) => {
-    atualizar(campo, indice === 0 ? "" : lista[indice - 1] ?? "");
-  };
-
-  const indiceAtual = (campo: keyof AvatarConfig, lista: string[]) => {
-    const atual = (value[campo] as string) || "";
-    const encontrado = lista.indexOf(atual);
-    return atual && encontrado >= 0 ? encontrado + 1 : 0;
-  };
-
   const aleatorio = () => {
     if (!catalogo) return;
     const proximo = { ...catalogo.defaults } as AvatarConfig;
@@ -97,8 +105,7 @@ export function AvatarBuilder({
       const lista = opcoes(campo.key);
       if (lista.length) proximo[campo.key] = lista[Math.floor(Math.random() * lista.length)] as never;
     }
-    const tom = TONS_PELE[Math.floor(Math.random() * TONS_PELE.length)];
-    if (tom) proximo.skin_color = tom;
+    proximo.skin_color = TONS_PELE[Math.floor(Math.random() * TONS_PELE.length)] || AVATAR_PADRAO.skin_color;
     onChange(proximo);
   };
 
@@ -107,10 +114,17 @@ export function AvatarBuilder({
   if (carregando) return <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Carregando peças do avatar…</div>;
   if (!catalogo || erro) return <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm"><p className="font-semibold">Não foi possível abrir o criador</p><p className="mt-1 text-muted-foreground">{erro || "Catálogo indisponível."}</p><Button className="mt-3" size="sm" variant="outline" onClick={() => { setCarregando(true); setErro(""); carregarCatalogoAvatar().then(setCatalogo).catch((e) => setErro(e.message)).finally(() => setCarregando(false)); }}>Tentar novamente</Button></div>;
 
+  const campoSelecionado = CAMPOS.find((campo) => campo.key === campoAtivo) || CAMPOS[5];
+  const lista = opcoes(campoAtivo);
+  const atual = (value[campoAtivo] as string) || "";
+  const totalItens = lista.length + 1;
+  const totalPaginas = Math.max(1, Math.ceil(totalItens / POR_PAGINA));
+  const itensPagina = Array.from({ length: totalItens }, (_, indice) => indice === 0 ? "" : lista[indice - 1]).slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA);
+
   return (
     <div className="space-y-5 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><p className="text-sm font-semibold">Personalize seu personagem</p><p className="text-xs text-muted-foreground">Arraste os controles e veja o resultado na prévia.</p></div>
+        <div><p className="text-sm font-semibold">Personalize seu personagem</p><p className="text-xs text-muted-foreground">Escolha visualmente cada peça no catálogo.</p></div>
         <div className="flex gap-2">
           <Button type="button" size="sm" variant="outline" onClick={aleatorio}><Shuffle className="mr-1 size-3.5" /> Aleatório</Button>
           <Button type="button" size="sm" variant="ghost" onClick={restaurar}><RotateCcw className="mr-1 size-3.5" /> Restaurar</Button>
@@ -127,7 +141,7 @@ export function AvatarBuilder({
             <div className="flex min-h-[250px] items-center justify-center rounded-xl bg-background/70 p-3">
               <AvatarColaborador config={previewConfig} tamanho={230} className="!h-auto !w-full max-w-[230px] bg-transparent" />
             </div>
-            <p className="mt-3 text-center text-[11px] text-muted-foreground">A prévia acompanha suas escolhas sem precisar salvar cada alteração.</p>
+            <p className="mt-3 text-center text-[11px] text-muted-foreground">Clique em uma miniatura para experimentar a peça no personagem.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="w-full text-xs font-medium text-muted-foreground">Filtrar catálogo</span>
@@ -137,40 +151,41 @@ export function AvatarBuilder({
           </div>
         </aside>
 
-        <div className="space-y-3">
-          {grupos.map((grupo) => (
-            <section key={grupo} className="space-y-3 rounded-xl border border-border p-3 sm:p-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{grupo}</h3>
-              <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
-                {CAMPOS.filter((campo) => campo.grupo === grupo).map((campo) => {
-                  const lista = opcoes(campo.key);
-                  const indice = indiceAtual(campo.key, lista);
-                  const atual = indice === 0 ? "Nenhum" : tituloPeca(lista[indice - 1] || "");
-                  const maximo = Math.max(1, lista.length);
-                  return (
-                    <div key={campo.key} className="min-w-0 space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <label htmlFor={`avatar-${campo.key}`} className="text-xs font-medium">{campo.label}</label>
-                        <span className="max-w-[65%] truncate rounded-md bg-muted px-2 py-1 text-[10px] text-muted-foreground" title={atual}>{atual}</span>
-                      </div>
-                      {campo.key === "top" && (
-                        <div className="flex gap-1 rounded-lg bg-muted p-1">
-                          <button type="button" onClick={() => atualizarTipoTopo("hair")} className={`flex-1 rounded-md px-2 py-1.5 text-xs ${(value.top_kind || "hair") === "hair" ? "bg-background font-medium shadow-sm" : "text-muted-foreground"}`}>Cabelo</button>
-                          <button type="button" onClick={() => atualizarTipoTopo("hat")} className={`flex-1 rounded-md px-2 py-1.5 text-xs ${value.top_kind === "hat" ? "bg-background font-medium shadow-sm" : "text-muted-foreground"}`}>Chapéu</button>
-                        </div>
-                      )}
-                      <div className="flex items-center gap-2">
-                        <button type="button" aria-label={`Opção anterior: ${campo.label}`} disabled={indice <= 0} onClick={() => selecionarIndice(campo.key, lista, indice - 1)} className="grid size-8 shrink-0 place-items-center rounded-lg border border-border hover:bg-muted disabled:opacity-30"><ChevronLeft className="size-4" /></button>
-                        <input id={`avatar-${campo.key}`} type="range" min={0} max={maximo} step={1} value={Math.min(indice, maximo)} disabled={!lista.length} onChange={(event) => selecionarIndice(campo.key, lista, Number(event.target.value))} className="h-2 min-w-0 flex-1 cursor-pointer accent-primary disabled:opacity-40" aria-label={`Selecionar ${campo.label}`} />
-                        <button type="button" aria-label={`Próxima opção: ${campo.label}`} disabled={indice >= lista.length} onClick={() => selecionarIndice(campo.key, lista, indice + 1)} className="grid size-8 shrink-0 place-items-center rounded-lg border border-border hover:bg-muted disabled:opacity-30"><ChevronRight className="size-4" /></button>
-                      </div>
-                      <div className="flex justify-between text-[10px] text-muted-foreground"><span>Nenhum</span><span>{indice} / {lista.length}</span></div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {CAMPOS.map((campo) => (
+              <button key={campo.key} type="button" onClick={() => setCampoAtivo(campo.key)}
+                className={`rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${campoAtivo === campo.key ? "border-primary bg-primary text-primary-foreground shadow-sm" : "border-border bg-background hover:bg-muted"}`}>
+                {campo.label}
+              </button>
+            ))}
+          </div>
+
+          {campoAtivo === "top" && (
+            <div className="flex w-fit gap-1 rounded-lg bg-muted p-1">
+              <button type="button" onClick={() => atualizarTipoTopo("hair")} className={`rounded-md px-3 py-1.5 text-xs ${(value.top_kind || "hair") === "hair" ? "bg-background font-medium shadow-sm" : "text-muted-foreground"}`}>Cabelo</button>
+              <button type="button" onClick={() => atualizarTipoTopo("hat")} className={`rounded-md px-3 py-1.5 text-xs ${value.top_kind === "hat" ? "bg-background font-medium shadow-sm" : "text-muted-foreground"}`}>Chapéu</button>
+            </div>
+          )}
+
+          <section className="space-y-3 rounded-xl border border-border p-3 sm:p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div><h3 className="text-sm font-semibold">{campoSelecionado.label}</h3><p className="text-[11px] text-muted-foreground">Selecione uma miniatura para aplicar ao avatar.</p></div>
+              <span className="rounded-full bg-muted px-2.5 py-1 text-[10px] text-muted-foreground">{totalItens} opções</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5">
+              {itensPagina.map((item, indice) => {
+                const configOpcao = { ...AVATAR_PADRAO, ...catalogo.defaults, ...value, [campoAtivo]: item };
+                const escolhido = atual === item;
+                return <AvatarOpcao key={item || "nenhum"} config={configOpcao} selecionado={escolhido} titulo={item ? tituloPeca(item) : "Nenhum"} onClick={() => atualizar(campoAtivo, item)} />;
+              })}
+            </div>
+            <div className="flex items-center justify-between border-t border-border pt-3">
+              <Button type="button" size="sm" variant="outline" disabled={pagina === 0} onClick={() => setPagina((p) => Math.max(0, p - 1))}><ChevronLeft className="mr-1 size-4" /> Anterior</Button>
+              <span className="text-xs tabular-nums text-muted-foreground">Página {pagina + 1} de {totalPaginas}</span>
+              <Button type="button" size="sm" variant="outline" disabled={pagina + 1 >= totalPaginas} onClick={() => setPagina((p) => Math.min(totalPaginas - 1, p + 1))}>Próxima <ChevronRight className="ml-1 size-4" /></Button>
+            </div>
+          </section>
 
           <section className="space-y-3 rounded-xl border border-border p-3 sm:p-4">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Tom de pele</h3>
