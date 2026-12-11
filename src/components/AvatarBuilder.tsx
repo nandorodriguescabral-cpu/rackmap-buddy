@@ -49,7 +49,6 @@ export function AvatarBuilder({
       .then((catalogoRecebido) => {
         if (!ativo) return;
         setCatalogo(catalogoRecebido);
-        onChange({ ...catalogoRecebido.defaults, ...value } as AvatarConfig);
       })
       .catch((error) => {
         if (ativo) setErro(error instanceof Error ? error.message : "Falha ao carregar o catálogo.");
@@ -87,7 +86,7 @@ export function AvatarBuilder({
     onChange(proximo);
   };
 
-  const restaurar = () => onChange({ ...catalogo?.defaults, ...AVATAR_PADRAO } as AvatarConfig);
+  const restaurar = () => onChange({ ...AVATAR_PADRAO, ...catalogo?.defaults } as AvatarConfig);
 
   if (carregando) return <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Carregando peças do avatar…</div>;
   if (!catalogo || erro) return <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm"><p className="font-semibold">Não foi possível abrir o criador</p><p className="mt-1 text-muted-foreground">{erro || "Catálogo indisponível."}</p><Button className="mt-3" size="sm" variant="outline" onClick={() => { setCarregando(true); setErro(""); carregarCatalogoAvatar().then(setCatalogo).catch((e) => setErro(e.message)).finally(() => setCarregando(false)); }}>Tentar novamente</Button></div>;
