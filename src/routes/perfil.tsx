@@ -251,7 +251,7 @@ function Perfil() {
             <div className="sm:col-span-2">
               <p className="mb-2 text-xs font-medium">Penteado</p>
               <div className="grid grid-cols-3 gap-2">
-                {([{valor:"curto",titulo:"Curto"},{valor:"medio",titulo:"Médio"},{valor:"longo",titulo:"Longo"},{valor:"cacheado",titulo:"Cacheado"},{valor:"coque",titulo:"Coque"},{valor:"careca",titulo:"Sem cabelo"}] as const).map(op => (
+                {([{valor:"curto",titulo:"Curto"},{valor:"degradê",titulo:"Degradê"},{valor:"franja",titulo:"Franja"},{valor:"medio",titulo:"Médio"},{valor:"longo",titulo:"Longo"},{valor:"ondulado",titulo:"Ondulado"},{valor:"cacheado",titulo:"Cacheado"},{valor:"crespo",titulo:"Crespo"},{valor:"afro",titulo:"Black"},{valor:"coque",titulo:"Coque"},{valor:"rabo",titulo:"Rabo de cavalo"},{valor:"careca",titulo:"Careca"}] as const).map(op => (
                   <button key={op.valor} type="button" onClick={() => setAvatar(v => ({...v,penteado:op.valor}))} aria-pressed={avatar.penteado===op.valor}
                     className={`flex flex-col items-center gap-1 rounded-xl border-2 p-2 transition-all ${avatar.penteado===op.valor ? "border-primary bg-primary/10" : "border-border bg-background hover:border-primary/50"}`}>
                     <AvatarColaborador config={{...avatar,penteado:op.valor}} tamanho={70} className="rounded-2xl"/>
@@ -285,11 +285,23 @@ function Perfil() {
             <div className="sm:col-span-2">
               <p className="mb-2 text-xs font-medium">Barba e bigode</p>
               <div className="grid grid-cols-4 gap-2">
-                {([{valor:"nenhuma",titulo:"Nenhuma"},{valor:"curta",titulo:"Curta"},{valor:"cheia",titulo:"Cheia"},{valor:"bigode",titulo:"Bigode"}] as const).map(op => (
+                {([{valor:"nenhuma",titulo:"Nenhuma"},{valor:"curta",titulo:"Barba curta"},{valor:"cheia",titulo:"Barba cheia"},{valor:"bigode",titulo:"Bigode"},{valor:"bigode-fino",titulo:"Bigode fino"},{valor:"bigode-chevron",titulo:"Chevron"},{valor:"cavanhaque",titulo:"Cavanhaque"},{valor:"barba-cavanhaque",titulo:"Barba + cavanhaque"}] as const).map(op => (
                   <button key={op.valor} type="button" onClick={() => setAvatar(v => ({...v,barba:op.valor}))} aria-pressed={avatar.barba===op.valor}
                     className={`flex min-w-0 flex-col items-center gap-1 rounded-xl border-2 p-1.5 transition-all ${avatar.barba===op.valor ? "border-primary bg-primary/10" : "border-border bg-background hover:border-primary/50"}`}>
                     <AvatarColaborador config={{...avatar,barba:op.valor}} tamanho={64} className="rounded-xl"/>
                     <span className="text-[10px] font-medium">{op.titulo}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          <div className="sm:col-span-2">
+              <p className="mb-2 text-xs font-medium">Cílios</p>
+              <div className="grid grid-cols-2 gap-2">
+                {[{valor:false,titulo:"Naturais"},{valor:true,titulo:"Cílios destacados"}].map(op => (
+                  <button key={String(op.valor)} type="button" onClick={() => setAvatar(v => ({...v,cilios:op.valor}))} aria-pressed={avatar.cilios===op.valor}
+                    className={`flex flex-col items-center gap-1 rounded-xl border-2 p-2 transition-all ${avatar.cilios===op.valor ? "border-primary bg-primary/10" : "border-border bg-background hover:border-primary/50"}`}>
+                    <AvatarColaborador config={{...avatar,cilios:op.valor}} tamanho={70} className="rounded-2xl"/>
+                    <span className="text-[11px] font-medium">{op.titulo}</span>
                   </button>
                 ))}
               </div>
