@@ -4465,3 +4465,72 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
     font-size: clamp(7px, 2vw, 9px) !important;
   }
 }
+
+
+/* Etiqueta QUADRADA: validade na metade superior e SKU na metade inferior. */
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: stretch !important;
+  gap: 0 !important;
+  box-sizing: border-box !important;
+  width: 40% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  aspect-ratio: 1 / 1 !important;
+  padding: 2px !important;
+  overflow: hidden !important;
+  border: 1px solid #cbd2d9 !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+}
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-label-date,
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-label-sku {
+  display: flex !important;
+  flex: 1 1 50% !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: 50% !important;
+  min-height: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 1px !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-align: center !important;
+  line-height: 1 !important;
+  font-family: Arial, sans-serif !important;
+  font-weight: 900 !important;
+}
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-label-date {
+  order: 1 !important;
+  border: 0 !important;
+  border-bottom: 1px solid #cbd2d9 !important;
+  background: #f1f4f7 !important;
+  color: #172333 !important;
+  font-size: clamp(6px, .48rem, 8px) !important;
+  letter-spacing: -.02em !important;
+}
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-label-sku {
+  order: 2 !important;
+  background: #fff !important;
+  color: #111 !important;
+  font-size: clamp(8px, .68rem, 11px) !important;
+  letter-spacing: -.04em !important;
+}
+@media (max-width: 640px) {
+  html body .rack3-load .rack3-carton-front > span.rack3-carton-label {
+    width: 42% !important;
+    padding: 2px !important;
+  }
+  html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-label-date {
+    font-size: clamp(5px, 1.55vw, 7px) !important;
+  }
+  html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-label-sku {
+    font-size: clamp(7px, 2vw, 10px) !important;
+  }
+}
