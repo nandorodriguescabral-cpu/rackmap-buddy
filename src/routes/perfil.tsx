@@ -27,6 +27,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useApp } from "@/lib/store";
 import { AvatarColaborador, AVATAR_PADRAO, AVATAR_OPCOES, type AvatarConfig } from "@/components/AvatarColaborador";
+import { ForgeEditor } from "humanforge/forge2d/ForgeEditor";
+import type { AvatarConfig as Forge2DConfig } from "humanforge/forge2d";
 
 export const Route = createFileRoute("/perfil")({
   head: () => ({
@@ -104,6 +106,7 @@ function Perfil() {
   const [notif, setNotif] = useState<Notificacoes>(NOTIF_PADRAO);
   const [avatar, setAvatar] = useState<AvatarConfig>(AVATAR_PADRAO);
   const [avatarCarregado, setAvatarCarregado] = useState(false);
+  const [usarHumanForge, setUsarHumanForge] = useState(false);
 
   useEffect(() => {
     setNome(perfil?.nome ?? "");
@@ -235,6 +238,29 @@ function Perfil() {
               <Button className="ml-2 mt-3" size="sm" variant="ghost" onClick={() => setAvatar(AVATAR_PADRAO)}>Restaurar padrão</Button>
             </div>
           </div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 p-3">
+            <div><p className="text-sm font-semibold">Novo editor 2D — HumanForge</p><p className="text-xs text-muted-foreground">Teste o novo estilo sem apagar o avatar anterior.</p></div>
+            <Button type="button" size="sm" variant={usarHumanForge ? "default" : "outline"} onClick={() => setUsarHumanForge(v => !v)}>{usarHumanForge ? "Voltar ao editor antigo" : "Experimentar HumanForge"}</Button>
+          </div>
+          {usarHumanForge ? (
+            <div className="mt-3 overflow-hidden rounded-2xl border border-border" style={{ height: "min(760px, 78vh)", minHeight: 560 }}>
+              <ForgeEditor
+                defaultValue={avatar && "schema" in (avatar as object) ? avatar as unknown as Forge2DConfig : undefined}
+                onSave={async (novo) => {
+                  if (!usuario) return;
+                  setOcupado("avatar");
+                  const { error } = await supabase.from("profiles").update({ avatar_config: novo as unknown as import("@/integrations/supabase/types").Json }).eq("id", usuario.id);
+                  setOcupado(null);
+                  if (error) return void toast.error(error.message);
+                  setAvatar(novo as unknown as AvatarConfig);
+                  await recarregarPerfil();
+                  toast.success("Avatar HumanForge salvo no perfil!");
+                }}
+                style={{ width: "100%", height: "100%" }}
+              />
+            </div>
+          ) : (
+            <>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <p className="mb-2 text-xs font-medium">Formato do personagem</p>
@@ -312,6 +338,9 @@ function Perfil() {
             <div><p className="mb-2 text-xs font-medium">Cor do cabelo</p><div className="flex flex-wrap gap-2">{AVATAR_OPCOES.cabelo.map(c => <button key={c} type="button" aria-label={`Cor de cabelo ${c}`} onClick={() => setAvatar(v => ({...v, cabelo:c}))} className={`size-8 rounded-full border-2 ${avatar.cabelo===c ? "border-primary ring-2 ring-primary/25" : "border-border"}`} style={{backgroundColor:c}} />)}</div></div>
             <div><p className="mb-2 text-xs font-medium">Cor dos olhos</p><div className="flex flex-wrap gap-2">{AVATAR_OPCOES.olhos.map(c => <button key={c} type="button" aria-label={`Cor dos olhos ${c}`} onClick={() => setAvatar(v => ({...v, olhos:c}))} className={`size-8 rounded-full border-2 ${avatar.olhos===c ? "border-primary ring-2 ring-primary/25" : "border-border"}`} style={{backgroundColor:c}} />)}</div></div>
           </div>
+
+            </>
+          )}
         </Secao>
         <Secao icone={User} titulo="Meu perfil" descricao="Dados da sua conta de acesso.">
           <div className="flex items-center gap-3">
