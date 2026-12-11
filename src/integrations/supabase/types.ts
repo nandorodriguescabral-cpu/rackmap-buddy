@@ -775,6 +775,8 @@ export type Database = {
         }
         Update: {
           aprovado_em?: string | null
+          avatar_config?: Json
+          colaborador_nome?: string | null
           aprovado_por?: string | null
           created_at?: string
           email?: string
