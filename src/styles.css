@@ -4362,3 +4362,24 @@ button:not(:disabled):active,
     transform: translateX(-50%) !important;
   }
 }
+
+
+/* CORREÇÃO DEFINITIVA: etiqueta presa à borda inferior da face da caixa.
+   O seletor reforçado vence as regras antigas de top em rem/percentual. */
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label {
+  position: absolute !important;
+  top: auto !important;
+  bottom: 0.10rem !important;
+  left: 50% !important;
+  right: auto !important;
+  margin: 0 !important;
+  transform: translateX(-50%) !important;
+}
+@media (max-width: 640px) {
+  html body .rack3-load .rack3-carton-front > span.rack3-carton-label {
+    top: auto !important;
+    bottom: 0.10rem !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+  }
+}
