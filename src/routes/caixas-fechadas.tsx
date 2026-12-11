@@ -1109,34 +1109,15 @@ function PainelPosicaoCaixa({
 }) {
   const ocupados = pos.espacos.filter((e) => e.sku).length;
   const primeiroSlotVazio = pos.espacos.find((e) => e.slot <= 6 && !e.sku)?.slot ?? null;
-  /** quem fez fisicamente a alteração — escolhido manualmente, nunca a conta logada */
-  const [responsavel, setResponsavel] = useState("");
+  /** A identificação é solicitada somente quando alguém inicia uma retirada. */
+  const [caixaParaRetirar, setCaixaParaRetirar] = useState<EspacoCaixa | null>(null);
+  const [responsavelSelecionado, setResponsavelSelecionado] = useState("");
 
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted-foreground">
         {ocupados}/6 SKUs cadastrados nesta posição
       </p>
-
-      {edicao && (
-        <div className="mt-2">
-          <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
-            <span className="shrink-0 font-semibold uppercase">Quem realizou a retirada?</span>
-            <select
-              value={responsavel}
-              onChange={(ev) => setResponsavel(ev.target.value)}
-              className="h-9 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs"
-            >
-              <option value="">Selecione o colaborador</option>
-              {nomes.map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      )}
 
       <ul className="mt-2 max-h-[45vh] space-y-1.5 overflow-y-auto">
         {pos.espacos.map((e) => {
@@ -1194,15 +1175,8 @@ function PainelPosicaoCaixa({
                         );
                         return;
                       }
-                      if (!responsavel) {
-                        toast.error("Selecione quem realizou a retirada.");
-                        return;
-                      }
-                      onAplicar(
-                        e,
-                        { status: statusRetirado, responsavel },
-                        "Retirada em Caixas Fechadas",
-                      );
+                      setResponsavelSelecionado("");
+                      setCaixaParaRetirar(e);
                     }}
                   >
                     {retirado ? "Repor" : "Retirar"}
@@ -1259,6 +1233,73 @@ function PainelPosicaoCaixa({
         Cada operação altera somente o espaço escolhido. O endereço permanece vinculado à linha
         da planilha importada.
       </p>
+
+      <Dialog
+        open={Boolean(caixaParaRetirar)}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
+            setCaixaParaRetirar(null);
+            setResponsavelSelecionado("");
+          }
+        }}
+      >
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Quem está retirando?</DialogTitle>
+            <DialogDescription>
+              Selecione o colaborador responsável pela retirada da caixa
+              {caixaParaRetirar ? ` SKU ${caixaParaRetirar.sku}` : ""}.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[min(50dvh,360px)] space-y-1 overflow-y-auto py-1">
+            {nomes.map((nome) => (
+              <button
+                key={nome}
+                type="button"
+                onClick={() => setResponsavelSelecionado(nome)}
+                aria-pressed={responsavelSelecionado === nome}
+                className={cn(
+                  "flex min-h-11 w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-sm transition-colors",
+                  responsavelSelecionado === nome
+                    ? "border-primary bg-primary/10 font-semibold text-primary"
+                    : "border-border bg-background hover:bg-accent",
+                )}
+              >
+                <span>{nome}</span>
+                {responsavelSelecionado === nome && <span className="text-xs font-bold">Selecionado</span>}
+              </button>
+            ))}
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setCaixaParaRetirar(null);
+                setResponsavelSelecionado("");
+              }}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              disabled={!responsavelSelecionado || !caixaParaRetirar}
+              onClick={() => {
+                if (!caixaParaRetirar || !responsavelSelecionado) return;
+                onAplicar(
+                  caixaParaRetirar,
+                  { status: statusRetirado, responsavel: responsavelSelecionado },
+                  "Retirada em Caixas Fechadas",
+                );
+                setCaixaParaRetirar(null);
+                setResponsavelSelecionado("");
+              }}
+            >
+              Confirmar retirada
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
