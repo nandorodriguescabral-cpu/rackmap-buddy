@@ -822,6 +822,7 @@ function CaixasFechadas() {
               pos={posSel}
               edicao={edicao}
               nomes={nomesResponsaveis}
+              avatarPorColaborador={avatarPorColaborador}
               descricoesPorSku={descricoesPorSku}
               statusDisponivel={statusDisponivel}
               statusRetirado={statusRetirado}
@@ -1096,6 +1097,7 @@ function PainelPosicaoCaixa({
   pos,
   edicao,
   nomes,
+  avatarPorColaborador,
   descricoesPorSku,
   statusDisponivel,
   statusRetirado,
@@ -1108,6 +1110,7 @@ function PainelPosicaoCaixa({
   edicao: boolean;
   /** lista fixa de colaboradores do sistema */
   nomes: readonly string[];
+  avatarPorColaborador: Readonly<Record<string, Partial<AvatarConfig>>>;
   descricoesPorSku: ReadonlyMap<string, string>;
   statusDisponivel: string;
   statusRetirado: string;
@@ -1274,7 +1277,7 @@ function PainelPosicaoCaixa({
                     : "border-border bg-background hover:bg-accent",
                 )}
               >
-                <span className="flex min-w-0 items-center gap-3"><AvatarColaborador config={avatarPorColaborador[nome]} tamanho={36} className="rounded-xl" /><span>{nome}</span></span>
+                <span className="flex min-w-0 items-center gap-3"><AvatarColaborador config={avatarPorColaborador[nome] ?? null} tamanho={36} className="rounded-xl" /><span>{nome}</span></span>
                 {responsavelSelecionado === nome && <span className="text-xs font-bold">Selecionado</span>}
               </button>
             ))}

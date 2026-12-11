@@ -12,3 +12,4 @@
 - Parse pasted SKU batches in `enderecamento-massa.ts` and commit one final position through the existing offline queue, so validation precedes all writes.
 - Use `skusDaPosicao` for all position-to-product indexes and counts; barcode extraction is only for scanning, never stored SKU lists.
 - Export from an immutable map snapshot without pulling remote state or clearing history, so file generation cannot regress live addressing.
+- Pass collaborator avatar maps from the Caixas Fechadas page into its position panel explicitly, with a null fallback for missing avatars, so the withdrawal dialog never relies on parent-local variables.

@@ -78,6 +78,13 @@
       "when": 1789087223798,
       "tag": "0010_caixas_fechadas_status_por_espaco",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796988165018,
+      "tag": "0011_avatar_perfil_corrigido",
+      "breakpoints": true
     }
   ]
 }
