@@ -4467,7 +4467,7 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
 }
 
 
-/* Etiqueta QUADRADA: validade na metade superior e SKU na metade inferior. */
+/* Etiqueta pequena e quadrada: validade em cima, SKU embaixo. */
 html body .rack3-load .rack3-carton-front > span.rack3-carton-label {
   display: flex !important;
   flex-direction: column !important;
@@ -4475,12 +4475,12 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label {
   justify-content: stretch !important;
   gap: 0 !important;
   box-sizing: border-box !important;
-  width: 40% !important;
+  width: 22% !important;
   height: auto !important;
   min-height: 0 !important;
   max-height: none !important;
   aspect-ratio: 1 / 1 !important;
-  padding: 2px !important;
+  padding: 1px !important;
   overflow: hidden !important;
   border: 1px solid #cbd2d9 !important;
   border-radius: 0 !important;
@@ -4498,7 +4498,7 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
   min-height: 0 !important;
   max-width: 100% !important;
   margin: 0 !important;
-  padding: 1px !important;
+  padding: 0 !important;
   overflow: hidden !important;
   white-space: nowrap !important;
   text-align: center !important;
@@ -4512,25 +4512,25 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
   border-bottom: 1px solid #cbd2d9 !important;
   background: #f1f4f7 !important;
   color: #172333 !important;
-  font-size: clamp(6px, .48rem, 8px) !important;
-  letter-spacing: -.02em !important;
+  font-size: clamp(4px, .34rem, 6px) !important;
+  letter-spacing: -.03em !important;
 }
 html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-label-sku {
   order: 2 !important;
   background: #fff !important;
   color: #111 !important;
-  font-size: clamp(8px, .68rem, 11px) !important;
+  font-size: clamp(5px, .42rem, 7px) !important;
   letter-spacing: -.04em !important;
 }
 @media (max-width: 640px) {
   html body .rack3-load .rack3-carton-front > span.rack3-carton-label {
-    width: 42% !important;
-    padding: 2px !important;
+    width: 25% !important;
+    padding: 1px !important;
   }
   html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-label-date {
-    font-size: clamp(5px, 1.55vw, 7px) !important;
+    font-size: clamp(4px, 1.2vw, 5px) !important;
   }
   html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-label-sku {
-    font-size: clamp(7px, 2vw, 10px) !important;
+    font-size: clamp(5px, 1.5vw, 6px) !important;
   }
 }
