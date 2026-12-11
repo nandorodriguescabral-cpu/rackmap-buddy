@@ -26,10 +26,9 @@ import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useApp } from "@/lib/store";
-import { AvatarColaborador } from "@/components/AvatarColaborador";
-import { ForgeEditor } from "humanforge/forge2d/ForgeEditor";
-import { DEFAULT_CONFIG } from "humanforge/forge2d";
-import type { AvatarConfig as Forge2DConfig } from "humanforge/forge2d";
+import { AvatarColaborador, AVATAR_PADRAO } from "@/components/AvatarColaborador";
+import { AvatarBuilder } from "@/components/humation/avatar-builder";
+import type { HumationAvatarBuilderState } from "@/lib/humation/avatar-state";
 
 export const Route = createFileRoute("/perfil")({
   head: () => ({
@@ -105,15 +104,15 @@ function Perfil() {
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [escuro, setEscuro] = useState(false);
   const [notif, setNotif] = useState<Notificacoes>(NOTIF_PADRAO);
-  const [avatar, setAvatar] = useState<Forge2DConfig>(DEFAULT_CONFIG);
+  const [avatar, setAvatar] = useState<HumationAvatarBuilderState>(AVATAR_PADRAO);
   const [avatarCarregado, setAvatarCarregado] = useState(false);
 
   useEffect(() => {
     setNome(perfil?.nome ?? "");
     setEmail(perfil?.email ?? usuario?.email ?? "");
     if (perfil) {
-      const salvo = perfil.avatar_config as unknown as Partial<Forge2DConfig> | null;
-      setAvatar(salvo?.schema === "humanforge.avatar2d" ? salvo as Forge2DConfig : DEFAULT_CONFIG);
+      const salvo = perfil.avatar_config as unknown as Partial<HumationAvatarBuilderState> | null;
+      setAvatar(salvo?.selections && salvo?.colors ? { ...AVATAR_PADRAO, ...salvo, selections: { ...AVATAR_PADRAO.selections, ...salvo.selections }, colors: { ...AVATAR_PADRAO.colors, ...salvo.colors } } as HumationAvatarBuilderState : AVATAR_PADRAO);
       setAvatarCarregado(true);
     }
   }, [perfil, usuario]);
@@ -230,23 +229,24 @@ function Perfil() {
   return (
     <AppShell title="Configurações do usuário">
       <div className="grid gap-4 lg:grid-cols-2">
-        <Secao icone={UserCog} titulo="Meu avatar" descricao="Personalize seu personagem 2D. As alterações são salvas no seu perfil e aparecem nas telas de colaboradores.">
+        <Secao icone={UserCog} titulo="Meu avatar" descricao="Monte seu personagem com estilos, acessórios e cores. As alterações aparecem nas telas de colaboradores depois de salvar.">
           <div className="mb-3 flex flex-col items-center gap-3 rounded-xl bg-muted/40 p-4 sm:flex-row">
             <AvatarColaborador config={avatar} tamanho={112} className="shadow-lg ring-4 ring-background" />
             <div className="min-w-0 flex-1 text-center sm:text-left">
-              <p className="text-sm font-semibold">HumanForge Forge2D</p>
-              <p className="mt-1 text-xs text-muted-foreground">Novo editor principal de avatares do VD AMS.</p>
+              <p className="text-sm font-semibold">Humation — Avatar Builder</p>
+              <p className="mt-1 text-xs text-muted-foreground">Personalização ilustrada, com combinações de peças e paleta de cores.</p>
               <Button className="mt-3" onClick={() => void salvarAvatar()} disabled={!avatarCarregado || ocupado === "avatar"}>
                 {ocupado === "avatar" && <Loader2 className="size-4 animate-spin" />} Salvar avatar
               </Button>
-              <Button className="ml-2 mt-3" size="sm" variant="ghost" onClick={() => setAvatar(DEFAULT_CONFIG)}>Restaurar padrão</Button>
+              <Button className="ml-2 mt-3" size="sm" variant="ghost" onClick={() => setAvatar(AVATAR_PADRAO)}>Restaurar padrão</Button>
             </div>
           </div>
-          <div className="overflow-hidden rounded-2xl border border-border" style={{ height: "min(820px, 82vh)", minHeight: 600 }}>
-            <ForgeEditor
-              defaultValue={avatar}
+          <div className="overflow-hidden rounded-2xl border border-border">
+            <AvatarBuilder
+              value={avatar}
               onChange={setAvatar}
-              style={{ width: "100%", height: "100%" }}
+              title="Personalize seu personagem"
+              filename="vd-ams-avatar"
             />
           </div>
         </Secao>
