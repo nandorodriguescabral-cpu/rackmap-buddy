@@ -658,7 +658,7 @@ function Pesquisa() {
           {carregandoLista ? (
             <SkeletonCards />
           ) : (
-          <ul className="space-y-3">
+          <ul className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {visiveis.map((r) => {
               const internos = internosPorSku.get(r.codigo) ?? [];
               const espacosCaixas = caixasPorSku.get(r.codigo) ?? [];
@@ -673,17 +673,17 @@ function Pesquisa() {
               return (
 <li
                     key={r.codigo}
-                    className="overflow-hidden rounded-xl border border-border/70 bg-card p-2.5 shadow-[0_1px_5px_rgba(15,35,65,0.035)] transition-colors duration-150 hover:border-primary/25 sm:p-3"
+                    className="relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border/70 bg-card p-3 shadow-[0_4px_18px_rgba(15,35,65,0.045)] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_12px_30px_rgba(15,35,65,0.09)] sm:p-4"
                   >
                     <div className="flex min-w-0 flex-col gap-2">
-                      {/* Identificação compacta do produto */}
-                      <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-                        <div className="grid size-[92px] shrink-0 place-items-center overflow-hidden rounded-xl border border-border/70 bg-white p-1 sm:size-[104px]">
+                      {/* Foto em destaque no formato de catálogo */}
+                      <div className="relative flex min-w-0 flex-col gap-3">
+                        <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-border/70 bg-white p-2">
                           {img?.urlImagem ? (
-                            <img src={img.urlImagem} alt={`Foto do produto ${r.codigo}`} loading="lazy" decoding="async" className="h-full w-full object-contain" onError={(e) => { e.currentTarget.style.display = "none"; }} />
-                          ) : <ImageOff className="size-7 text-muted-foreground/40" aria-hidden />}
+                            <img src={img.urlImagem} alt={`Foto do produto ${r.codigo}`} loading="lazy" decoding="async" className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+                          ) : <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-muted/30 text-muted-foreground/45"><ImageOff className="size-12" aria-hidden /><span className="text-[10px] font-medium uppercase tracking-wider">Imagem indisponível</span></div>}
                         </div>
-                        <div className="min-w-0 flex-1">
+                        <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                             <p className="font-mono text-xl font-extrabold leading-none tracking-wide text-foreground">{r.codigo}</p>
                             {r.estoque != null && (
@@ -699,7 +699,7 @@ function Pesquisa() {
                         {admin && (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <button aria-label="Ações do produto" className="shrink-0 rounded-lg p-1.5 text-muted-foreground hover:bg-muted"><MoreVertical className="size-4" /></button>
+                              <button aria-label="Ações do produto" className="absolute right-2 top-2 z-10 shrink-0 rounded-lg border border-black/5 bg-white/90 p-2 text-slate-700 shadow-sm backdrop-blur hover:bg-white"><MoreVertical className="size-4" /></button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-56">
                               {enderecosDoSku[0] && (
@@ -782,7 +782,7 @@ function Pesquisa() {
                       )}
 
                       {/* AÇÕES + STATUS + CAIXA FECHADA + SGI + LAYOUT INTERNO */}
-                      <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-border/50 pt-2">
+                      <div className="mt-3 flex min-w-0 flex-1 flex-wrap content-start items-center gap-x-2 gap-y-1.5 border-t border-border/50 pt-3">
                         {enderecosDoSku[0] ? (
                           <button
                             onClick={() =>
