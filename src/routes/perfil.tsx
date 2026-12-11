@@ -26,8 +26,9 @@ import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useApp } from "@/lib/store";
-import { AvatarColaborador, AVATAR_PADRAO, AVATAR_OPCOES, type AvatarConfig } from "@/components/AvatarColaborador";
+import { AvatarColaborador } from "@/components/AvatarColaborador";
 import { ForgeEditor } from "humanforge/forge2d/ForgeEditor";
+import { DEFAULT_CONFIG } from "humanforge/forge2d";
 import type { AvatarConfig as Forge2DConfig } from "humanforge/forge2d";
 
 export const Route = createFileRoute("/perfil")({
@@ -104,14 +105,17 @@ function Perfil() {
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [escuro, setEscuro] = useState(false);
   const [notif, setNotif] = useState<Notificacoes>(NOTIF_PADRAO);
-  const [avatar, setAvatar] = useState<AvatarConfig>(AVATAR_PADRAO);
+  const [avatar, setAvatar] = useState<Forge2DConfig>(DEFAULT_CONFIG);
   const [avatarCarregado, setAvatarCarregado] = useState(false);
-  const [usarHumanForge, setUsarHumanForge] = useState(false);
 
   useEffect(() => {
     setNome(perfil?.nome ?? "");
     setEmail(perfil?.email ?? usuario?.email ?? "");
-    if (perfil) { setAvatar({ ...AVATAR_PADRAO, ...(perfil.avatar_config ?? {}) } as AvatarConfig); setAvatarCarregado(true); }
+    if (perfil) {
+      const salvo = perfil.avatar_config as unknown as Partial<Forge2DConfig> | null;
+      setAvatar(salvo?.schema === "humanforge.avatar2d" ? salvo as Forge2DConfig : DEFAULT_CONFIG);
+      setAvatarCarregado(true);
+    }
   }, [perfil, usuario]);
 
   useEffect(() => {
@@ -140,7 +144,7 @@ function Perfil() {
   const salvarAvatar = async () => {
     if (!usuario) return;
     setOcupado("avatar");
-    const { error } = await supabase.from("profiles").update({ avatar_config: avatar }).eq("id", usuario.id);
+    const { error } = await supabase.from("profiles").update({ avatar_config: avatar as unknown as import("@/integrations/supabase/types").Json }).eq("id", usuario.id);
     setOcupado(null);
     if (error) return void toast.error(error.message);
     await recarregarPerfil();
@@ -226,121 +230,25 @@ function Perfil() {
   return (
     <AppShell title="Configurações do usuário">
       <div className="grid gap-4 lg:grid-cols-2">
-        <Secao icone={UserCog} titulo="Meu avatar" descricao="Monte seu personagem. A administração associa sua conta ao nome na lista de colaboradores.">
-          <div className="flex flex-col items-center gap-4 rounded-xl bg-muted/40 p-4 sm:flex-row sm:items-start">
-            <AvatarColaborador config={avatar} tamanho={164} className="shadow-lg ring-4 ring-background" />
+        <Secao icone={UserCog} titulo="Meu avatar" descricao="Personalize seu personagem 2D. As alterações são salvas no seu perfil e aparecem nas telas de colaboradores.">
+          <div className="mb-3 flex flex-col items-center gap-3 rounded-xl bg-muted/40 p-4 sm:flex-row">
+            <AvatarColaborador config={avatar} tamanho={112} className="shadow-lg ring-4 ring-background" />
             <div className="min-w-0 flex-1 text-center sm:text-left">
-              <p className="text-sm font-semibold">Seu personagem</p>
-              <p className="mt-1 text-xs text-muted-foreground">A prévia muda na hora. Salve para guardar seu avatar no perfil.</p>
+              <p className="text-sm font-semibold">HumanForge Forge2D</p>
+              <p className="mt-1 text-xs text-muted-foreground">Novo editor principal de avatares do VD AMS.</p>
               <Button className="mt-3" onClick={() => void salvarAvatar()} disabled={!avatarCarregado || ocupado === "avatar"}>
                 {ocupado === "avatar" && <Loader2 className="size-4 animate-spin" />} Salvar avatar
               </Button>
-              <Button className="ml-2 mt-3" size="sm" variant="ghost" onClick={() => setAvatar(AVATAR_PADRAO)}>Restaurar padrão</Button>
+              <Button className="ml-2 mt-3" size="sm" variant="ghost" onClick={() => setAvatar(DEFAULT_CONFIG)}>Restaurar padrão</Button>
             </div>
           </div>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 p-3">
-            <div><p className="text-sm font-semibold">Novo editor 2D — HumanForge</p><p className="text-xs text-muted-foreground">Teste o novo estilo sem apagar o avatar anterior.</p></div>
-            <Button type="button" size="sm" variant={usarHumanForge ? "default" : "outline"} onClick={() => setUsarHumanForge(v => !v)}>{usarHumanForge ? "Voltar ao editor antigo" : "Experimentar HumanForge"}</Button>
+          <div className="overflow-hidden rounded-2xl border border-border" style={{ height: "min(820px, 82vh)", minHeight: 600 }}>
+            <ForgeEditor
+              defaultValue={avatar}
+              onChange={setAvatar}
+              style={{ width: "100%", height: "100%" }}
+            />
           </div>
-          {usarHumanForge ? (
-            <div className="mt-3 overflow-hidden rounded-2xl border border-border" style={{ height: "min(760px, 78vh)", minHeight: 560 }}>
-              <ForgeEditor
-                defaultValue={avatar && "schema" in (avatar as object) ? avatar as unknown as Forge2DConfig : undefined}
-                onSave={async (novo) => {
-                  if (!usuario) return;
-                  setOcupado("avatar");
-                  const { error } = await supabase.from("profiles").update({ avatar_config: novo as unknown as import("@/integrations/supabase/types").Json }).eq("id", usuario.id);
-                  setOcupado(null);
-                  if (error) return void toast.error(error.message);
-                  setAvatar(novo as unknown as AvatarConfig);
-                  await recarregarPerfil();
-                  toast.success("Avatar HumanForge salvo no perfil!");
-                }}
-                style={{ width: "100%", height: "100%" }}
-              />
-            </div>
-          ) : (
-            <>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <p className="mb-2 text-xs font-medium">Formato do personagem</p>
-              <div className="grid grid-cols-3 gap-2">
-                {([{valor:"feminino",titulo:"Feminino"},{valor:"masculino",titulo:"Masculino"},{valor:"neutro",titulo:"Neutro"}] as const).map(op => (
-                  <button key={op.valor} type="button" onClick={() => setAvatar(v => ({...v,genero:op.valor}))} aria-pressed={avatar.genero===op.valor}
-                    className={`flex flex-col items-center gap-1 rounded-xl border-2 p-2 transition-all ${avatar.genero===op.valor ? "border-primary bg-primary/10" : "border-border bg-background hover:border-primary/50"}`}>
-                    <AvatarColaborador config={{...avatar,genero:op.valor}} tamanho={70} className="rounded-2xl"/>
-                    <span className="text-[11px] font-medium">{op.titulo}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="sm:col-span-2">
-              <p className="mb-2 text-xs font-medium">Penteado</p>
-              <div className="grid grid-cols-3 gap-2">
-                {([{valor:"curto",titulo:"Curto"},{valor:"degradê",titulo:"Degradê"},{valor:"franja",titulo:"Franja"},{valor:"medio",titulo:"Médio"},{valor:"longo",titulo:"Longo"},{valor:"ondulado",titulo:"Ondulado"},{valor:"cacheado",titulo:"Cacheado"},{valor:"crespo",titulo:"Crespo"},{valor:"afro",titulo:"Black"},{valor:"coque",titulo:"Coque"},{valor:"rabo",titulo:"Rabo de cavalo"},{valor:"careca",titulo:"Careca"}] as const).map(op => (
-                  <button key={op.valor} type="button" onClick={() => setAvatar(v => ({...v,penteado:op.valor}))} aria-pressed={avatar.penteado===op.valor}
-                    className={`flex flex-col items-center gap-1 rounded-xl border-2 p-2 transition-all ${avatar.penteado===op.valor ? "border-primary bg-primary/10" : "border-border bg-background hover:border-primary/50"}`}>
-                    <AvatarColaborador config={{...avatar,penteado:op.valor}} tamanho={70} className="rounded-2xl"/>
-                    <span className="text-[11px] font-medium">{op.titulo}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="sm:col-span-2">
-              <p className="mb-2 text-xs font-medium">Acessórios de rosto</p>
-              <div className="grid grid-cols-3 gap-2">
-                {([
-                  { valor: "nenhum", titulo: "Sem acessório" },
-                  { valor: "oculos", titulo: "Óculos clássico" },
-                  { valor: "oculos-redondo", titulo: "Óculos redondo" },
-                ] as const).map((opcao) => (
-                  <button
-                    key={opcao.valor}
-                    type="button"
-                    onClick={() => setAvatar(v => ({ ...v, acessorio: opcao.valor }))}
-                    aria-pressed={avatar.acessorio === opcao.valor}
-                    className={`group flex min-w-0 flex-col items-center gap-2 rounded-xl border-2 p-2 transition-all hover:-translate-y-0.5 hover:border-primary/60 hover:bg-primary/5 ${avatar.acessorio === opcao.valor ? "border-primary bg-primary/10 shadow-sm" : "border-border bg-background"}`}
-                  >
-                    <AvatarColaborador config={{ ...avatar, acessorio: opcao.valor }} tamanho={76} className="rounded-2xl shadow-sm ring-1 ring-black/5" />
-                    <span className="text-center text-[11px] font-medium leading-tight">{opcao.titulo}</span>
-                    {avatar.acessorio === opcao.valor && <span className="text-[10px] font-semibold text-primary">Selecionado</span>}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="sm:col-span-2">
-              <p className="mb-2 text-xs font-medium">Barba e bigode</p>
-              <div className="grid grid-cols-4 gap-2">
-                {([{valor:"nenhuma",titulo:"Nenhuma"},{valor:"curta",titulo:"Barba curta"},{valor:"cheia",titulo:"Barba cheia"},{valor:"bigode",titulo:"Bigode"},{valor:"bigode-fino",titulo:"Bigode fino"},{valor:"bigode-chevron",titulo:"Chevron"},{valor:"cavanhaque",titulo:"Cavanhaque"},{valor:"barba-cavanhaque",titulo:"Barba + cavanhaque"}] as const).map(op => (
-                  <button key={op.valor} type="button" onClick={() => setAvatar(v => ({...v,barba:op.valor}))} aria-pressed={avatar.barba===op.valor}
-                    className={`flex min-w-0 flex-col items-center gap-1 rounded-xl border-2 p-1.5 transition-all ${avatar.barba===op.valor ? "border-primary bg-primary/10" : "border-border bg-background hover:border-primary/50"}`}>
-                    <AvatarColaborador config={{...avatar,barba:op.valor}} tamanho={64} className="rounded-xl"/>
-                    <span className="text-[10px] font-medium">{op.titulo}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          <div className="sm:col-span-2">
-              <p className="mb-2 text-xs font-medium">Cílios</p>
-              <div className="grid grid-cols-2 gap-2">
-                {[{valor:false,titulo:"Naturais"},{valor:true,titulo:"Cílios destacados"}].map(op => (
-                  <button key={String(op.valor)} type="button" onClick={() => setAvatar(v => ({...v,cilios:op.valor}))} aria-pressed={avatar.cilios===op.valor}
-                    className={`flex flex-col items-center gap-1 rounded-xl border-2 p-2 transition-all ${avatar.cilios===op.valor ? "border-primary bg-primary/10" : "border-border bg-background hover:border-primary/50"}`}>
-                    <AvatarColaborador config={{...avatar,cilios:op.valor}} tamanho={70} className="rounded-2xl"/>
-                    <span className="text-[11px] font-medium">{op.titulo}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-          <div className="mt-4 space-y-3">
-            <div><p className="mb-2 text-xs font-medium">Tom de pele</p><div className="flex flex-wrap gap-2">{AVATAR_OPCOES.pele.map(c => <button key={c} type="button" aria-label={`Tom de pele ${c}`} onClick={() => setAvatar(v => ({...v, pele:c}))} className={`size-8 rounded-full border-2 ${avatar.pele===c ? "border-primary ring-2 ring-primary/25" : "border-border"}`} style={{backgroundColor:c}} />)}</div></div>
-            <div><p className="mb-2 text-xs font-medium">Cor do cabelo</p><div className="flex flex-wrap gap-2">{AVATAR_OPCOES.cabelo.map(c => <button key={c} type="button" aria-label={`Cor de cabelo ${c}`} onClick={() => setAvatar(v => ({...v, cabelo:c}))} className={`size-8 rounded-full border-2 ${avatar.cabelo===c ? "border-primary ring-2 ring-primary/25" : "border-border"}`} style={{backgroundColor:c}} />)}</div></div>
-            <div><p className="mb-2 text-xs font-medium">Cor dos olhos</p><div className="flex flex-wrap gap-2">{AVATAR_OPCOES.olhos.map(c => <button key={c} type="button" aria-label={`Cor dos olhos ${c}`} onClick={() => setAvatar(v => ({...v, olhos:c}))} className={`size-8 rounded-full border-2 ${avatar.olhos===c ? "border-primary ring-2 ring-primary/25" : "border-border"}`} style={{backgroundColor:c}} />)}</div></div>
-          </div>
-
-            </>
-          )}
         </Secao>
         <Secao icone={User} titulo="Meu perfil" descricao="Dados da sua conta de acesso.">
           <div className="flex items-center gap-3">
