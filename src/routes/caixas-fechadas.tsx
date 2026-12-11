@@ -1060,9 +1060,12 @@ function CelulaCaixa({
       <span className="rack3-address">{pos.endereco}</span>
       {principal ? (
         <span className="rack3-load" aria-label={`Caixa ${principal.sku}, validade ${validadeEtiqueta || "não informada"}`}>
+          <span className="rack3-carton-lid" />
           <span className="rack3-carton-flap rack3-carton-flap-left" />
           <span className="rack3-carton-flap rack3-carton-flap-right" />
-          <span className="rack3-carton-tape" />
+          <span className="rack3-carton-tape rack3-carton-tape-center" />
+          <span className="rack3-carton-tape rack3-carton-tape-left" />
+          <span className="rack3-carton-tape rack3-carton-tape-right" />
           <span className="rack3-carton-front">
             <span className="rack3-carton-mark" aria-hidden="true">↑↑</span>
             <span className="rack3-carton-label">
