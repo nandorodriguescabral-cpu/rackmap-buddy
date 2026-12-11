@@ -4,6 +4,7 @@ import {
   Map, Search, History, LayoutDashboard, Upload, Users, Menu, LogOut,
   ChevronDown, Loader2, Clock, Download, Settings, Grid3X3,
   PackageCheck, PanelsTopLeft, ArrowLeftRight, UserCog, Sun, Moon, MoreHorizontal, ClipboardList,
+  Sparkles, X, PanelLeftOpen, PanelLeftClose, Bell,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
@@ -50,12 +51,12 @@ function Navegacao({ aoNavegar }: { aoNavegar?: () => void }) {
             {...(n.to === "/" ? { search: { painel: "1" } } : {})}
             onClick={aoNavegar}
             className={cn(
-              "group flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition-[background,color,transform] duration-150",
+              "vd-nav-link group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium transition-[background,color,transform] duration-200",
               ativo ? "bg-primary/10 text-primary shadow-[inset_2px_0_0_var(--primary)]" : "text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
             )}
           >
             <Icon className={cn("size-[18px] shrink-0 transition-transform duration-150 group-hover:scale-105", ativo && "text-primary")} />
-            <span className="min-w-0 flex-1">{n.label}</span>
+            <span className="vd-nav-label min-w-0 flex-1">{n.label}</span>
             {ativo && <span className="size-1.5 rounded-full bg-primary" />}
           </Link>
         );
@@ -155,6 +156,9 @@ export function AppShell({ title, children, hideMobileTitle = false }: { title: 
   const { carregando, usuario, perfil, iniciar, sair } = useAuth();
   const admin = useAuth((s) => s.admin);
   const [modulosAbertos, setModulosAbertos] = useState(false);
+  const [assistenteAberto, setAssistenteAberto] = useState(false);
+  const [buscaGlobal, setBuscaGlobal] = useState("");
+  const [sidebarExpandida, setSidebarExpandida] = useState(false);
 
   useEffect(() => { iniciar(); }, [iniciar]);
   useEffect(() => {
@@ -203,16 +207,20 @@ export function AppShell({ title, children, hideMobileTitle = false }: { title: 
   const PageIcon = pageMeta.icon;
 
   return (
-    <div className="min-h-screen bg-background lg:flex">
-      <aside className="vd-sidebar sticky top-0 hidden h-dvh w-[264px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-3 lg:flex">
-        <Marca />
-        <div className="mb-3 px-3">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Navegação principal</p>
+    <div className="vd-app-shell min-h-screen bg-background lg:flex">
+      <aside className={cn("vd-sidebar sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:flex", sidebarExpandida && "is-expanded")}>
+        <div className="vd-rail-brand">
+          <img src="/vd-ams-icon.svg" alt="VD AMS" />
+          <span>VD AMS</span>
+          <button type="button" onClick={() => setSidebarExpandida((v) => !v)} aria-label={sidebarExpandida ? "Recolher navegação" : "Expandir navegação"} title={sidebarExpandida ? "Recolher" : "Expandir"}>
+            {sidebarExpandida ? <PanelLeftClose className="size-4" /> : <PanelLeftOpen className="size-4" />}
+          </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3">
+        <div className="vd-rail-caption"><span>WORKSPACE</span></div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3">
           <Navegacao />
         </div>
-        <div className="border-t border-sidebar-border px-2 py-3">
+        <div className="vd-rail-footer border-t border-sidebar-border px-2 py-3">
           <div className="flex min-w-0 items-center gap-2">
             <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-[10px] font-bold text-primary">{iniciais(perfil?.nome || perfil?.email || "U")}</span>
             <div className="min-w-0 flex-1">
@@ -226,16 +234,23 @@ export function AppShell({ title, children, hideMobileTitle = false }: { title: 
 
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
         <header className="vd-topbar sticky top-0 z-30 border-b border-border/70 bg-card/90 text-foreground backdrop-blur-2xl">
-          <div className="flex h-[68px] items-center gap-3 px-3 sm:px-5 lg:px-8">
+          <div className="flex h-[72px] items-center gap-3 px-3 sm:px-5 lg:px-7">
             <div className="lg:hidden"><Marca compacto /></div>
-            <div className="ml-auto flex items-center gap-1.5">
+            <div className="vd-global-search hidden sm:flex">
+              <Search className="size-4 shrink-0" />
+              <input value={buscaGlobal} onChange={(e) => setBuscaGlobal(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && buscaGlobal.trim()) void navigate({ to: "/pesquisa", search: { q: buscaGlobal.trim() } }); }} placeholder="Buscar SKU, produto ou endereço..." aria-label="Busca global" />
+              <kbd>ENTER</kbd>
+            </div>
+            <div className="ml-auto flex items-center gap-2">
+              <button type="button" className="vd-header-icon" aria-label="Notificações" title="Notificações"><Bell className="size-[17px]" /></button>
+              <button type="button" onClick={() => setAssistenteAberto(true)} className="vd-ai-trigger"><Sparkles className="size-4" /><span>Assistente</span></button>
               <BotaoTema />
               <MenuUsuario />
             </div>
           </div>
         </header>
 
-        <main className="page-enter mx-auto w-full max-w-[1600px] flex-1 px-3 pb-28 pt-5 sm:px-6 sm:pt-7 lg:px-9 lg:pb-10">
+        <main className="vd-main-content page-enter mx-auto w-full max-w-[1680px] flex-1 px-3 pb-28 pt-5 sm:px-6 sm:pt-6 lg:px-8 lg:pb-10">
           {!hideMobileTitle && (
             <section className="vd-page-heading relative isolate mb-7 overflow-hidden py-3 sm:mb-8 sm:py-5">
               <div
@@ -262,7 +277,16 @@ export function AppShell({ title, children, hideMobileTitle = false }: { title: 
         </main>
       </div>
 
-      <nav aria-label="Navegação principal mobile" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-6px_24px_rgba(15,35,65,0.08)] backdrop-blur-xl lg:hidden">
+<>
+      {assistenteAberto && <div className="vd-ai-backdrop" onClick={() => setAssistenteAberto(false)} />}
+      <aside className={cn("vd-ai-panel", assistenteAberto && "is-open")} aria-hidden={!assistenteAberto}>
+        <div className="vd-ai-panel-head"><div className="flex items-center gap-3"><span className="vd-ai-orb"><Sparkles className="size-5" /></span><div><strong>Assistente VD AMS</strong><small>Central de apoio operacional</small></div></div><button type="button" onClick={() => setAssistenteAberto(false)} aria-label="Fechar assistente"><X className="size-4" /></button></div>
+        <div className="vd-ai-welcome"><span className="vd-ai-orb vd-ai-orb-large"><Sparkles className="size-6" /></span><h3>Como posso ajudar?</h3><p>Encontre rapidamente uma área do sistema ou acesse uma rotina operacional.</p></div>
+        <div className="vd-ai-shortcuts"><span>ATALHOS RÁPIDOS</span><button onClick={() => { setAssistenteAberto(false); void navigate({ to: "/pesquisa" }); }}>Pesquisar um produto <Search className="size-4" /></button><button onClick={() => { setAssistenteAberto(false); void navigate({ to: "/mapa" }); }}>Abrir mapa de endereçamento <Map className="size-4" /></button><button onClick={() => { setAssistenteAberto(false); void navigate({ to: "/caixas-fechadas" }); }}>Consultar porta-palete <PackageCheck className="size-4" /></button></div>
+        <div className="vd-ai-note">O painel de assistente está preparado visualmente. A conexão com IA será integrada em uma etapa própria, sem simular respostas.</div>
+      </aside>
+      </>
+            <nav aria-label="Navegação principal mobile" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-6px_24px_rgba(15,35,65,0.08)] backdrop-blur-xl lg:hidden">
         <div className="mx-auto grid max-w-lg grid-cols-5 gap-1">
           {mobileNav.slice(0, 2).map((item) => {
             const Icon = item.icon;
