@@ -3553,3 +3553,80 @@ button:not(:disabled):active,
   .rack3-carton-tape-left { left:35.8% !important; }
   .rack3-carton-tape-right { left:61.4% !important; }
 }
+
+
+/* Ajuste final da aba superior: contorno acompanha as fitas; longarina permanece à frente. */
+.rack3-carton-lid {
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 2.2rem !important;
+  z-index: 3 !important;
+  clip-path: polygon(
+    0 0,
+    24% 0,
+    28% 100%,
+    31% 100%,
+    35% 0,
+    41% 0,
+    41% 24%,
+    59% 24%,
+    59% 0,
+    65% 0,
+    69% 100%,
+    72% 100%,
+    76% 0,
+    100% 0,
+    100% 100%,
+    0 100%
+  ) !important;
+  border: 0 !important;
+  border-radius: 2px 2px 0 0 !important;
+  background: linear-gradient(180deg,#e1cbb0 0%,#d8c0a2 82%,#c9ad8d 100%) !important;
+  filter:
+    drop-shadow(0 -1px 0 #a88a68)
+    drop-shadow(1px 0 0 #a88a68)
+    drop-shadow(0 1px 0 #a88a68)
+    drop-shadow(-1px 0 0 #a88a68) !important;
+  box-shadow: none !important;
+}
+.rack3-carton-lid::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 18% 2.5% 7% !important;
+  background: radial-gradient(circle,rgba(104,79,54,.72) .8px,transparent 1.15px) 0 0 / 7px 6px repeat !important;
+  pointer-events: none !important;
+}
+.rack3-carton-front {
+  inset: 2.18rem 0 .12rem !important;
+  z-index: 2 !important;
+}
+.rack3-carton-flap {
+  display: none !important;
+}
+.rack3-carton-tape {
+  z-index: 4 !important;
+}
+.rack3-carton-tape-center {
+  top: 0 !important;
+}
+.rack3-carton-tape-left,
+.rack3-carton-tape-right {
+  top: .02rem !important;
+  height: 2.05rem !important;
+}
+.rack3-pallet {
+  display: none !important;
+}
+@media (max-width: 640px) {
+  .rack3-carton-lid {
+    height: 2.05rem !important;
+  }
+  .rack3-carton-front {
+    inset: 2.03rem 0 .12rem !important;
+  }
+  .rack3-carton-tape-left,
+  .rack3-carton-tape-right {
+    height: 1.9rem !important;
+  }
+}
