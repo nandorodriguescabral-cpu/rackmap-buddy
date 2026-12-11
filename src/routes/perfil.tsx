@@ -246,11 +246,28 @@ function Perfil() {
                 <option value="curto">Curto</option><option value="medio">Médio</option><option value="longo">Longo</option><option value="cacheado">Cacheado</option><option value="coque">Coque</option><option value="careca">Sem cabelo</option>
               </select>
             </label>
-            <label className="text-xs font-medium">Acessório de rosto
-              <select className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={avatar.acessorio} onChange={e => setAvatar(v => ({...v, acessorio:e.target.value as AvatarConfig["acessorio"]}))}>
-                <option value="nenhum">Nenhum</option><option value="oculos">Óculos</option><option value="oculos-redondo">Óculos redondos</option>
-              </select>
-            </label>
+            <div className="sm:col-span-2">
+              <p className="mb-2 text-xs font-medium">Acessórios de rosto</p>
+              <div className="grid grid-cols-3 gap-2">
+                {([
+                  { valor: "nenhum", titulo: "Sem acessório" },
+                  { valor: "oculos", titulo: "Óculos clássico" },
+                  { valor: "oculos-redondo", titulo: "Óculos redondo" },
+                ] as const).map((opcao) => (
+                  <button
+                    key={opcao.valor}
+                    type="button"
+                    onClick={() => setAvatar(v => ({ ...v, acessorio: opcao.valor }))}
+                    aria-pressed={avatar.acessorio === opcao.valor}
+                    className={`group flex min-w-0 flex-col items-center gap-2 rounded-xl border-2 p-2 transition-all hover:-translate-y-0.5 hover:border-primary/60 hover:bg-primary/5 ${avatar.acessorio === opcao.valor ? "border-primary bg-primary/10 shadow-sm" : "border-border bg-background"}`}
+                  >
+                    <AvatarColaborador config={{ ...avatar, acessorio: opcao.valor }} tamanho={76} className="rounded-2xl shadow-sm ring-1 ring-black/5" />
+                    <span className="text-center text-[11px] font-medium leading-tight">{opcao.titulo}</span>
+                    {avatar.acessorio === opcao.valor && <span className="text-[10px] font-semibold text-primary">Selecionado</span>}
+                  </button>
+                ))}
+              </div>
+            </div>
             <label className="text-xs font-medium">Barba e bigode
               <select className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={avatar.barba} onChange={e => setAvatar(v => ({...v, barba:e.target.value as AvatarConfig["barba"]}))}>
                 <option value="nenhuma">Nenhum</option><option value="curta">Barba curta</option><option value="cheia">Barba cheia</option><option value="bigode">Bigode</option>
