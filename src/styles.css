@@ -4250,3 +4250,55 @@ button:not(:disabled):active,
     font-size: clamp(8px,2.2vw,12px) !important;
   }
 }
+
+
+/* Etiqueta preenchida: maior, mais baixa e com validade/SKU ocupando a área útil. */
+.rack3-carton-label {
+  top: 66% !important;
+  left: 50% !important;
+  width: 34% !important;
+  height: 43% !important;
+  max-height: 2.35rem !important;
+  padding: 2px 3px !important;
+  gap: 1px !important;
+  justify-content: space-between !important;
+  background: #fff !important;
+}
+.rack3-carton-label .rack3-label-date {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 34% !important;
+  padding: 1px 2px !important;
+  justify-content: center !important;
+  font-size: clamp(7px,1.9vw,10px) !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+}
+.rack3-carton-label .rack3-label-sku {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  height: 66% !important;
+  font-size: clamp(12px,3.2vw,18px) !important;
+  line-height: .95 !important;
+  letter-spacing: -.035em !important;
+}
+@media(max-width:640px) {
+  .rack3-carton-label {
+    top: 66% !important;
+    width: 34% !important;
+    height: 43% !important;
+    max-height: 2.2rem !important;
+    padding: 2px !important;
+    gap: 1px !important;
+  }
+  .rack3-carton-label .rack3-label-date {
+    min-height: 34% !important;
+    font-size: clamp(7px,2vw,10px) !important;
+  }
+  .rack3-carton-label .rack3-label-sku {
+    font-size: clamp(11px,3vw,16px) !important;
+  }
+}
