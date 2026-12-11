@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, type Perfil } from "@/lib/auth";
 import { registrarAuditoria } from "@/lib/auditoria";
+import { COLABORADORES } from "@/lib/colaboradores";
 
 export const Route = createFileRoute("/usuarios")({
   head: () => ({
@@ -51,6 +52,13 @@ function Usuarios() {
   useEffect(() => {
     if (admin) void buscar();
   }, [admin, buscar]);
+
+  const associarColaborador = async (p: Linha, nome: string) => {
+    const { error } = await supabase.from("profiles").update({ colaborador_nome: nome || null }).eq("id", p.id);
+    if (error) return void toast.error(error.message);
+    toast.success(nome ? `${nome} associado à conta.` : "Associação removida.");
+    void buscar();
+  };
 
   const mudarStatus = async (p: Linha, status: "ativo" | "pendente" | "inativo") => {
     const { error } = await supabase
@@ -100,7 +108,8 @@ function Usuarios() {
           <table className="w-full table-fixed text-sm md:table-auto">
             <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
               <tr>
-                <th className="w-[66%] px-3 py-3 text-left font-medium sm:px-4 md:w-auto">Usuário</th>
+                <th className="w-[54%] px-3 py-3 text-left font-medium sm:px-4 md:w-auto">Usuário</th>
+                <th className="hidden px-4 py-3 text-left font-medium sm:table-cell">Colaborador</th>
                 <th className="w-[34%] px-2 py-3 text-left font-medium sm:px-4 md:w-auto">Status</th>
                 <th className="hidden px-4 py-3 text-left font-medium md:table-cell">Último acesso</th>
                 <th className="hidden px-4 py-3 text-right font-medium md:table-cell">Ações</th>
@@ -115,6 +124,12 @@ function Usuarios() {
                       {p.papel === "admin" && <ShieldCheck className="size-3.5 text-primary" />}
                     </p>
                     <p className="text-xs text-muted-foreground">{p.email}</p>
+                  </td>
+                  <td className="hidden px-4 py-3 sm:table-cell">
+                    <select aria-label={`Colaborador associado a ${p.nome || p.email}`} className="w-full max-w-44 rounded-md border border-input bg-background px-2 py-2 text-xs" value={p.colaborador_nome ?? ""} onChange={e => void associarColaborador(p, e.target.value)}>
+                      <option value="">Não associado</option>
+                      {COLABORADORES.map(nome => <option key={nome} value={nome}>{nome}</option>)}
+                    </select>
                   </td>
                   <td className="w-[34%] px-2 py-3 sm:px-4 md:w-auto">
                     <div className="flex flex-col items-start gap-2">
