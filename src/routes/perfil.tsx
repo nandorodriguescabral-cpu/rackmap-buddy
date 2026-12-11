@@ -223,6 +223,45 @@ function Perfil() {
   return (
     <AppShell title="Configurações do usuário">
       <div className="grid gap-4 lg:grid-cols-2">
+        <Secao icone={UserCog} titulo="Meu avatar" descricao="Monte seu personagem e personalize sua identidade no VD AMS.">
+          <div className="flex flex-col items-center gap-4 rounded-xl bg-muted/40 p-4 sm:flex-row sm:items-start">
+            <AvatarColaborador config={avatar} tamanho={164} className="shadow-lg ring-4 ring-background" />
+            <div className="min-w-0 flex-1 text-center sm:text-left">
+              <p className="text-sm font-semibold">Seu personagem</p>
+              <p className="mt-1 text-xs text-muted-foreground">A prévia muda na hora. Salve para guardar seu avatar no perfil.</p>
+              <Button className="mt-3" onClick={() => void salvarAvatar()} disabled={!avatarCarregado || ocupado === "avatar"}>
+                {ocupado === "avatar" && <Loader2 className="size-4 animate-spin" />} Salvar avatar
+              </Button>
+              <Button className="ml-2 mt-3" size="sm" variant="ghost" onClick={() => setAvatar(AVATAR_PADRAO)}>Restaurar padrão</Button>
+            </div>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <label className="text-xs font-medium">Gênero
+              <select className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={avatar.genero} onChange={e => setAvatar(v => ({...v, genero:e.target.value as AvatarConfig["genero"]}))}>
+                <option value="feminino">Feminino</option><option value="masculino">Masculino</option><option value="neutro">Neutro</option>
+              </select>
+            </label>
+            <label className="text-xs font-medium">Cabelo
+              <select className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={avatar.penteado} onChange={e => setAvatar(v => ({...v, penteado:e.target.value as AvatarConfig["penteado"]}))}>
+                <option value="curto">Curto</option><option value="medio">Médio</option><option value="longo">Longo</option><option value="cacheado">Cacheado</option><option value="coque">Coque</option><option value="careca">Sem cabelo</option>
+              </select>
+            </label>
+            <label className="text-xs font-medium">Acessório de rosto
+              <select className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={avatar.acessorio} onChange={e => setAvatar(v => ({...v, acessorio:e.target.value as AvatarConfig["acessorio"]}))}>
+                <option value="nenhum">Nenhum</option><option value="oculos">Óculos</option><option value="oculos-redondo">Óculos redondos</option>
+              </select>
+            </label>
+            <label className="text-xs font-medium">Barba e bigode
+              <select className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={avatar.barba} onChange={e => setAvatar(v => ({...v, barba:e.target.value as AvatarConfig["barba"]}))}>
+                <option value="nenhuma">Nenhum</option><option value="curta">Barba curta</option><option value="cheia">Barba cheia</option><option value="bigode">Bigode</option>
+              </select>
+            </label>
+          </div>
+          <div className="mt-4 space-y-3">
+            <div><p className="mb-2 text-xs font-medium">Tom de pele</p><div className="flex flex-wrap gap-2">{AVATAR_OPCOES.pele.map(c => <button key={c} type="button" aria-label={`Tom de pele ${c}`} onClick={() => setAvatar(v => ({...v, pele:c}))} className={`size-8 rounded-full border-2 ${avatar.pele===c ? "border-primary ring-2 ring-primary/25" : "border-border"}`} style={{backgroundColor:c}} />)}</div></div>
+            <div><p className="mb-2 text-xs font-medium">Cor do cabelo</p><div className="flex flex-wrap gap-2">{AVATAR_OPCOES.cabelo.map(c => <button key={c} type="button" aria-label={`Cor de cabelo ${c}`} onClick={() => setAvatar(v => ({...v, cabelo:c}))} className={`size-8 rounded-full border-2 ${avatar.cabelo===c ? "border-primary ring-2 ring-primary/25" : "border-border"}`} style={{backgroundColor:c}} />)}</div></div>
+          </div>
+        </Secao>
         <Secao icone={User} titulo="Meu perfil" descricao="Dados da sua conta de acesso.">
           <div className="flex items-center gap-3">
             <span className="flex size-14 items-center justify-center rounded-full bg-primary/15 text-base font-bold text-primary">
