@@ -15,6 +15,7 @@ export type Perfil = {
   email: string;
   status: string;
   avatar_config?: Record<string, unknown> | null;
+  colaborador_nome?: string | null;
   ultimo_acesso: string | null;
   aprovado_em: string | null;
   created_at: string;
