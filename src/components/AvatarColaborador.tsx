@@ -83,13 +83,27 @@ export function AvatarColaborador({
         {/* Acessórios desenhados sobre os olhos */}
         {a.acessorio === "oculos" && <g fill="#D8E8F6" fillOpacity=".18" stroke="#26384D" strokeWidth="3.5"><rect x="60" y="77" width="31" height="24" rx="9"/><rect x="95" y="77" width="31" height="24" rx="9"/><path d="M91 85 Q93 83 95 85 M60 84 L52 81 M126 84 L134 81"/></g>}
         {a.acessorio === "oculos-redondo" && <g fill="#D8E8F6" fillOpacity=".16" stroke="#26384D" strokeWidth="3.5"><circle cx="76" cy="89" r="16"/><circle cx="105" cy="89" r="16"/><path d="M92 85 Q93 83 94 85 M60 83 L52 80 M121 83 L129 80"/></g>}
-        {/* Quatro marcas do uniforme de revendedores */}
-        <g textAnchor="middle" fontFamily="Arial, sans-serif" fontWeight="700">
-          <text x="68" y="158" fontSize="6.2" letterSpacing=".15" fill="#FFFFFF">o boticário</text>
-          <text x="112" y="158" fontSize="7" letterSpacing=".45" fill="#D9B5A2">EUDORA</text>
-          <text x="68" y="170" fontSize="4.9" letterSpacing="-.1" fill="#FFFFFF">quem disse,</text>
-          <text x="68" y="175" fontSize="4.9" letterSpacing="-.1" fill="#FFFFFF">berenice?</text>
-          <text x="112" y="173" fontSize="8" letterSpacing=".8" fill="#FFFFFF">VULT</text>
+        {/* Quatro símbolos das marcas no uniforme: composição 2x2 */}
+        <g>
+          <rect x="72" y="151" width="16" height="13" rx="1.8" fill="#F7F4EF"/>
+          <rect x="90" y="151" width="16" height="13" rx="1.8" fill="#F7F4EF"/>
+          <rect x="72" y="166" width="16" height="13" rx="1.8" fill="#F7F4EF"/>
+          <rect x="90" y="166" width="16" height="13" rx="1.8" fill="#F7F4EF"/>
+          {/* O Boticário: flor-símbolo */}
+          <g fill="#315B43">
+            <circle cx="80" cy="157.5" r="2.2"/>
+            <circle cx="76.5" cy="154.5" r="2.2"/>
+            <circle cx="83.5" cy="154.5" r="2.2"/>
+            <circle cx="76.5" cy="160.5" r="2.2"/>
+            <circle cx="83.5" cy="160.5" r="2.2"/>
+          </g>
+          {/* Eudora: monograma E */}
+          <path d="M95 154 H102 M95 157.5 H100.5 M95 161 H102 M95 154 V161" fill="none" stroke="#6E294C" strokeWidth="1.7" strokeLinecap="square"/>
+          {/* quem disse, berenice?: símbolo Q */}
+          <circle cx="80" cy="172" r="4.1" fill="none" stroke="#242424" strokeWidth="1.5"/>
+          <path d="M82.5 175 L85 177" stroke="#242424" strokeWidth="1.5" strokeLinecap="round"/>
+          {/* O.U.I.: monograma */}
+          <text x="98" y="175.5" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="5.3" fontWeight="700" letterSpacing=".25" fill="#242424">O.U.I.</text>
         </g>
         <path d="M42 171 Q49 145 73 141 L90 156 L107 141 Q131 145 138 171" fill="none" stroke="#454545" strokeWidth="2"/>
       </svg>
