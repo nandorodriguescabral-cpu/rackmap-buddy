@@ -49,7 +49,7 @@ export function IntroSplash() {
       `}</style>
       <div className="vd-cinematic-orbit" />
       <div className="vd-cinematic-mark">
-        <img className="vd-cinematic-logo" src="/vd-ams-header.svg" alt="" />
+        <img className="vd-cinematic-logo" src="/vd-ams-header-light.svg" alt="" />
         <span className="vd-cinematic-line" />
         <span className="vd-cinematic-caption">GESTÃO INTELIGENTE DE ESTOQUE</span>
       </div>
