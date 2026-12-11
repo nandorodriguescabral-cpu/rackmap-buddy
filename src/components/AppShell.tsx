@@ -66,9 +66,9 @@ function Navegacao({ aoNavegar }: { aoNavegar?: () => void }) {
 
 function Marca({ compacto = false }: { compacto?: boolean }) {
   return (
-    <div className={cn("flex flex-col items-center justify-center text-center", compacto ? "w-[116px] py-0" : "w-full px-3 py-4")}>
-      <span className={cn("border-b-2 border-primary pb-0.5 font-black leading-none tracking-tight text-[#08275C] dark:text-primary", compacto ? "text-[17px]" : "text-[25px]")}>VD AMS</span>
-      <span className={cn("mt-1 font-bold uppercase leading-none tracking-[0.28em] text-slate-500 dark:text-muted-foreground", compacto ? "text-[9px]" : "text-[11px]")}>ROCCO</span>
+    <div className={cn("flex flex-col items-center justify-center text-center", compacto ? "w-[116px] py-0" : "w-full px-3 py-6")}>
+      <img src="/vd-ams-header.svg" alt="VD AMS — ROCCO" className={cn("h-auto object-contain", compacto ? "w-[104px]" : "w-[172px]")} />
+      {!compacto && <span className="mt-4 h-px w-4/5 bg-gradient-to-r from-transparent via-primary/25 to-transparent" />}
     </div>
   );
 }
@@ -204,7 +204,7 @@ export function AppShell({ title, children, hideMobileTitle = false }: { title: 
 
   return (
     <div className="min-h-screen bg-background lg:flex">
-      <aside className="sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-3 lg:flex">
+      <aside className="vd-sidebar sticky top-0 hidden h-dvh w-[264px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-3 lg:flex">
         <Marca />
         <div className="mb-3 px-3">
           <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Navegação principal</p>
@@ -225,8 +225,8 @@ export function AppShell({ title, children, hideMobileTitle = false }: { title: 
       </aside>
 
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-border/80 bg-card/95 text-foreground shadow-[0_1px_8px_rgba(15,35,65,0.04)] backdrop-blur-xl">
-          <div className="flex h-14 items-center gap-3 px-3 sm:px-5 lg:px-7">
+        <header className="vd-topbar sticky top-0 z-30 border-b border-border/70 bg-card/90 text-foreground backdrop-blur-2xl">
+          <div className="flex h-[68px] items-center gap-3 px-3 sm:px-5 lg:px-8">
             <div className="lg:hidden"><Marca compacto /></div>
             <div className="ml-auto flex items-center gap-1.5">
               <BotaoTema />
@@ -235,24 +235,24 @@ export function AppShell({ title, children, hideMobileTitle = false }: { title: 
           </div>
         </header>
 
-        <main className="page-enter mx-auto w-full max-w-[1440px] flex-1 px-3 pb-28 pt-4 sm:px-5 sm:pt-5 lg:px-7 lg:pb-8">
+        <main className="page-enter mx-auto w-full max-w-[1600px] flex-1 px-3 pb-28 pt-5 sm:px-6 sm:pt-7 lg:px-9 lg:pb-10">
           {!hideMobileTitle && (
-            <section className="relative isolate mb-5 overflow-hidden py-3 sm:mb-6 sm:py-4">
+            <section className="vd-page-heading relative isolate mb-7 overflow-hidden py-3 sm:mb-8 sm:py-5">
               <div
-                className="pointer-events-none absolute inset-y-0 left-[-1rem] right-[-1rem] -z-10 bg-gradient-to-r from-primary/[0.075] via-primary/[0.035] to-transparent sm:left-[-1.25rem] sm:right-[-1.25rem] lg:left-[-1.75rem] lg:right-[-1.75rem]"
+                className="pointer-events-none absolute inset-y-0 left-[-1rem] right-[-1rem] -z-10 bg-transparent sm:left-[-1.5rem] sm:right-[-1.5rem] lg:left-[-2rem] lg:right-[-2rem]"
                 aria-hidden="true"
               />
-              <div className="pointer-events-none absolute -right-2 top-1/2 -z-0 -translate-y-1/2 text-primary/[0.14]" aria-hidden="true">
+              <div className="pointer-events-none absolute -right-2 top-1/2 -z-0 -translate-y-1/2 text-primary/[0.055]" aria-hidden="true">
                 <PageIcon className="size-28 sm:size-36 lg:size-40" strokeWidth={0.9} />
               </div>
               <div className="relative flex min-h-[4.5rem] items-center">
-                <div className="min-w-0 border-l-[3px] border-primary/55 py-1 pl-3.5 sm:pl-4">
+                <div className="min-w-0 border-l-[3px] border-primary py-1 pl-4 sm:pl-5">
                   <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.18em] text-primary sm:text-[10px]">
                     <span>VD AMS</span>
                     <span className="text-primary/45">/</span>
                     <span>{pageMeta.section}</span>
                   </p>
-                  <h1 className="mt-1 truncate text-xl font-bold tracking-tight text-foreground sm:text-2xl">{title}</h1>
+                  <h1 className="mt-1 truncate text-[26px] font-semibold tracking-[-0.04em] text-foreground sm:text-[32px]">{title}</h1>
                   <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-muted-foreground sm:text-xs">{pageMeta.description}</p>
                 </div>
               </div>
