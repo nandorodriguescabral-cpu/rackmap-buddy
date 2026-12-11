@@ -83,6 +83,7 @@ export function AvatarColaborador({
         {/* Acessórios desenhados sobre os olhos */}
         {a.acessorio === "oculos" && <g fill="#D8E8F6" fillOpacity=".18" stroke="#26384D" strokeWidth="3.5"><rect x="60" y="77" width="31" height="24" rx="9"/><rect x="95" y="77" width="31" height="24" rx="9"/><path d="M91 85 Q93 83 95 85 M60 84 L52 81 M126 84 L134 81"/></g>}
         {a.acessorio === "oculos-redondo" && <g fill="#D8E8F6" fillOpacity=".16" stroke="#26384D" strokeWidth="3.5"><circle cx="76" cy="89" r="16"/><circle cx="105" cy="89" r="16"/><path d="M92 85 Q93 83 94 85 M60 83 L52 80 M121 83 L129 80"/></g>}
+        <path d="M42 171 Q49 145 73 141 L90 156 L107 141 Q131 145 138 171" fill="none" stroke="#454545" strokeWidth="2"/>
         {/* Quatro símbolos das marcas no uniforme: composição 2x2 */}
         <g>
           <rect x="72" y="151" width="16" height="13" rx="1.8" fill="#F7F4EF"/>
@@ -105,7 +106,6 @@ export function AvatarColaborador({
           {/* O.U.I.: monograma */}
           <text x="98" y="175.5" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="5.3" fontWeight="700" letterSpacing=".25" fill="#242424">O.U.I.</text>
         </g>
-        <path d="M42 171 Q49 145 73 141 L90 156 L107 141 Q131 145 138 171" fill="none" stroke="#454545" strokeWidth="2"/>
       </svg>
     </div>
   );
