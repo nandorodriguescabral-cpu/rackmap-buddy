@@ -1,5 +1,7 @@
 import type { CSSProperties } from "react";
 import { useId } from "react";
+import { ForgeAvatar } from "humanforge/forge2d/ForgeAvatar";
+import type { AvatarConfig as Forge2DConfig } from "humanforge/forge2d";
 
 export type AvatarConfig = {
   genero: "feminino" | "masculino" | "neutro";
@@ -24,9 +26,16 @@ export const AVATAR_OPCOES = {
 export function AvatarColaborador({
   config = AVATAR_PADRAO, tamanho = 160, className = "",
 }: {
-  config?: Partial<AvatarConfig> | null; tamanho?: number; className?: string;
+  config?: Partial<AvatarConfig> | Forge2DConfig | null; tamanho?: number; className?: string;
 }) {
-  const a = { ...AVATAR_PADRAO, ...config };
+  if (config && "schema" in config && config.schema === "humanforge.avatar2d") {
+    return (
+      <div className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-[28%] bg-gradient-to-b from-sky-100 via-blue-100 to-slate-200 ${className}`} style={{ width: tamanho, height: tamanho }}>
+        <ForgeAvatar config={config as Forge2DConfig} width="100%" style={{ height: "100%" }} fast />
+      </div>
+    );
+  }
+  const a = { ...AVATAR_PADRAO, ...(config as Partial<AvatarConfig> | null) };
   const gradId = useId().replace(/:/g, "");
   const longo = ["longo", "medio", "ondulado", "rabo"].includes(a.penteado);
   const cacheado = ["cacheado", "crespo", "afro"].includes(a.penteado);
