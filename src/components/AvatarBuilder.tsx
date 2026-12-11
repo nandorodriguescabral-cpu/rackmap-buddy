@@ -86,7 +86,8 @@ export function AvatarBuilder({
 
   const indiceAtual = (campo: keyof AvatarConfig, lista: string[]) => {
     const atual = (value[campo] as string) || "";
-    const encontrado = lista.indexOf(atual);\n    return atual && encontrado >= 0 ? encontrado + 1 : 0;
+    const encontrado = lista.indexOf(atual);
+    return atual && encontrado >= 0 ? encontrado + 1 : 0;
   };
 
   const aleatorio = () => {
@@ -96,7 +97,8 @@ export function AvatarBuilder({
       const lista = opcoes(campo.key);
       if (lista.length) proximo[campo.key] = lista[Math.floor(Math.random() * lista.length)] as never;
     }
-    proximo.skin_color = TONS_PELE[Math.floor(Math.random() * TONS_PELE.length)];
+    const tom = TONS_PELE[Math.floor(Math.random() * TONS_PELE.length)];
+    if (tom) proximo.skin_color = tom;
     onChange(proximo);
   };
 

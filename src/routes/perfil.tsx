@@ -142,7 +142,7 @@ function Perfil() {
   const salvarAvatar = async () => {
     if (!usuario) return;
     setOcupado("avatar");
-    const { error } = await supabase.from("profiles").update({ avatar_config: avatar as unknown as import("@/integrations/supabase/types").Json }).eq("id", usuario.id);
+    const { error } = await supabase.from("profiles").update({ avatar_config: avatar as unknown as NonNullable<import("@/integrations/supabase/types").Json> }).eq("id", usuario.id);
     setOcupado(null);
     if (error) return void toast.error(error.message);
     await recarregarPerfil();
