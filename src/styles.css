@@ -2647,3 +2647,38 @@ button:not(:disabled):active,
 }
 .vd-sidebar, .vd-topbar, .vd-page-heading { transition: background-color 500ms ease, border-color 500ms ease, box-shadow 500ms ease; }
 @media (prefers-reduced-motion: reduce) { .page-enter { animation: none; } }
+
+
+/* Dashboard — executive overview */
+.vd-dashboard-hero {
+  position: relative; isolation: isolate; overflow: hidden;
+  min-height: 164px; padding: 28px 30px; border-radius: 22px;
+  color: #fff; background:
+    radial-gradient(ellipse at 84% 8%, rgba(86,151,220,.28), transparent 36%),
+    radial-gradient(ellipse at 10% 120%, rgba(39,103,177,.28), transparent 42%),
+    linear-gradient(118deg, #081d3a 0%, #102f57 54%, #173d68 100%);
+  box-shadow: 0 18px 48px rgba(9,31,60,.16);
+}
+.vd-dashboard-hero::before {
+  content: ""; position: absolute; z-index: -1; inset: 0; opacity: .14;
+  background-image: linear-gradient(rgba(255,255,255,.18) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.18) 1px, transparent 1px);
+  background-size: 46px 46px; mask-image: linear-gradient(110deg, transparent 12%, #000 100%);
+}
+.vd-dashboard-hero::after {
+  content: ""; position: absolute; z-index: -1; width: 240px; height: 240px; right: 8%; top: -150px;
+  border: 1px solid rgba(191,220,250,.18); border-radius: 50%;
+  box-shadow: 0 0 0 28px rgba(191,220,250,.035), 0 0 0 58px rgba(191,220,250,.025);
+}
+.vd-dashboard-hero button { border-color: rgba(255,255,255,.25); color: #fff; background: rgba(255,255,255,.09); backdrop-filter: blur(12px); }
+.vd-dashboard-hero button:hover { background: rgba(255,255,255,.17); }
+.vd-dashboard-hero > div:last-child p { color: rgba(255,255,255,.72); }
+.vd-progress-panel { position: relative; overflow: hidden; }
+.vd-progress-panel::after {
+  content: ""; position: absolute; top: 0; right: 0; width: 36%; height: 100%; pointer-events: none;
+  background: radial-gradient(ellipse at right center, color-mix(in oklab, var(--primary) 5%, transparent), transparent 72%);
+}
+.vd-kpi { min-height: 138px; }
+.vd-panel h3 { letter-spacing: -.025em; }
+@media (max-width: 640px) {
+  .vd-dashboard-hero { min-height: 190px; padding: 22px 20px; border-radius: 18px; }
+}
