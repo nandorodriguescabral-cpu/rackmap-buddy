@@ -750,8 +750,6 @@ export type Database = {
       profiles: {
         Row: {
           aprovado_em: string | null
-          avatar_config: Json
-          colaborador_nome: string | null
           aprovado_por: string | null
           created_at: string
           email: string
@@ -763,8 +761,6 @@ export type Database = {
         ComputedFields: never
         Insert: {
           aprovado_em?: string | null
-          avatar_config?: Json
-          colaborador_nome?: string | null
           aprovado_por?: string | null
           created_at?: string
           email?: string
@@ -775,8 +771,6 @@ export type Database = {
         }
         Update: {
           aprovado_em?: string | null
-          avatar_config?: Json
-          colaborador_nome?: string | null
           aprovado_por?: string | null
           created_at?: string
           email?: string
@@ -1093,7 +1087,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      listar_avatares_colaboradores: { Args: Record<PropertyKey, never>; Returns: { nome: string; avatar_config: Json }[] }
       registrar_acesso: { Args: Record<PropertyKey, never>; Returns: undefined }
     }
     Enums: {
