@@ -4302,3 +4302,31 @@ button:not(:disabled):active,
     font-size: clamp(11px,3vw,16px) !important;
   }
 }
+
+
+/* Refinamento final da etiqueta: centralização horizontal, posição inferior e tipografia uniforme. */
+.rack3-carton-label {
+  top: 70% !important;
+  left: 50% !important;
+  transform: translate(-50%,-50%) !important;
+}
+.rack3-carton-label .rack3-label-date {
+  font-size: clamp(11px,3vw,16px) !important;
+  font-weight: 900 !important;
+  line-height: .95 !important;
+}
+.rack3-carton-label .rack3-label-sku {
+  font-size: clamp(11px,3vw,16px) !important;
+  font-weight: 900 !important;
+  line-height: .95 !important;
+}
+@media(max-width:640px) {
+  .rack3-carton-label {
+    top: 70% !important;
+    left: 50% !important;
+  }
+  .rack3-carton-label .rack3-label-date,
+  .rack3-carton-label .rack3-label-sku {
+    font-size: clamp(10px,2.8vw,14px) !important;
+  }
+}
