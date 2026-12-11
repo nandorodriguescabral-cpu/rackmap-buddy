@@ -4530,9 +4530,11 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
     padding: 1px !important;
   }
   html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-label-date {
-    font-size: clamp(5px, 1.35vw, 6px) !important;
-  }
-  html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-label-sku {
-    font-size: clamp(6px, 1.7vw, 8px) !important;
-  }
+  order: 1 !important;
+  border: 1px solid #fff !important;
+  background: #050505 !important;
+  color: #fff !important;
+  font-size: clamp(6px, .44rem, 7px) !important;
+  letter-spacing: -.01em !important;
+  transform: scaleX(1.12) !important;
 }
