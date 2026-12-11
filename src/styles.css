@@ -4183,3 +4183,70 @@ button:not(:disabled):active,
   .rack3-carton-label .rack3-label-sku { font-size: clamp(8px,2.2vw,12px) !important; }
   .rack3-carton-label .rack3-label-description { font-size: clamp(3px,.8vw,4px) !important; }
 }
+
+
+/* Etiqueta simplificada: validade acima e SKU em destaque, posicionada mais abaixo. */
+.rack3-carton-label {
+  top: 61% !important;
+  left: 50% !important;
+  width: 27% !important;
+  height: 27% !important;
+  max-height: 1.55rem !important;
+  padding: 3px 4px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  transform: translate(-50%,-50%) !important;
+  overflow: hidden !important;
+  border: 1px solid #d9dce0 !important;
+  border-radius: 1px !important;
+  background: #fff !important;
+  box-shadow: 0 1px 2px rgba(0,0,0,.13) !important;
+  clip-path: none !important;
+  text-align: center !important;
+}
+.rack3-carton-label .rack3-label-date {
+  display: block !important;
+  order: 1 !important;
+  width: auto !important;
+  max-width: 100% !important;
+  height: auto !important;
+  padding: 0 3px !important;
+  overflow: hidden !important;
+  background: #111 !important;
+  color: #fff !important;
+  font: 800 clamp(5px,1.45vw,8px)/1.15 Arial,sans-serif !important;
+  letter-spacing: .01em !important;
+  white-space: nowrap !important;
+  text-align: center !important;
+}
+.rack3-carton-label .rack3-label-sku {
+  display: block !important;
+  order: 2 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  color: #111 !important;
+  font: 900 clamp(9px,2.45vw,14px)/1 Arial,sans-serif !important;
+  letter-spacing: -.045em !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+}
+@media(max-width:640px) {
+  .rack3-carton-label {
+    top: 61% !important;
+    width: 27% !important;
+    height: 27% !important;
+    max-height: 1.45rem !important;
+    padding: 2px 3px !important;
+    gap: 2px !important;
+  }
+  .rack3-carton-label .rack3-label-date {
+    font-size: clamp(5px,1.4vw,7px) !important;
+  }
+  .rack3-carton-label .rack3-label-sku {
+    font-size: clamp(8px,2.2vw,12px) !important;
+  }
+}
