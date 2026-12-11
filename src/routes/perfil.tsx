@@ -264,9 +264,7 @@ function Perfil() {
         </Secao>
         <Secao icone={User} titulo="Meu perfil" descricao="Dados da sua conta de acesso.">
           <div className="flex items-center gap-3">
-            <span className="flex size-14 items-center justify-center rounded-full bg-primary/15 text-base font-bold text-primary">
-              {iniciais(nomeExibido)}
-            </span>
+            <AvatarColaborador config={avatar} tamanho={64} className="rounded-2xl shadow-sm" />
             <div className="min-w-0 text-xs text-muted-foreground">
               <p className="truncate text-sm font-semibold text-foreground">{nomeExibido}</p>
               <p className="truncate">{perfil?.email ?? usuario?.email}</p>
