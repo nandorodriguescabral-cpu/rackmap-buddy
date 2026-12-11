@@ -3726,3 +3726,111 @@ button:not(:disabled):active,
 @media (prefers-reduced-motion:reduce) {
   .vd-sidebar,.vd-ai-panel,.vd-page-heading,.vd-nav-link { transition:none !important; }
 }
+
+
+/* Etiqueta logística VD AMS — reprodução da referência real enviada pelo usuário. */
+.rack3-carton-label {
+  position:absolute !important;
+  top:48% !important;
+  left:50% !important;
+  transform:translate(-50%,-50%) rotate(-1deg) !important;
+  width:42% !important;
+  height:48% !important;
+  min-height:0 !important;
+  max-height:3.35rem !important;
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) 9% !important;
+  grid-template-rows:29% 34% 13% 24% !important;
+  align-items:stretch !important;
+  gap:0 !important;
+  padding:3px 4px 3px 5px !important;
+  overflow:hidden !important;
+  border:1px solid #d9dce0 !important;
+  border-radius:2px !important;
+  background:#fff !important;
+  color:#101216 !important;
+  box-shadow:0 1px 2px rgba(0,0,0,.16),0 0 0 1px rgba(255,255,255,.55) !important;
+  text-align:left !important;
+  font-family:Arial,Helvetica,sans-serif !important;
+  line-height:1 !important;
+  z-index:12 !important;
+}
+.rack3-carton-label .rack3-label-date {
+  grid-column:1;
+  grid-row:1;
+  display:flex;
+  align-items:center;
+  width:max-content;
+  max-width:100%;
+  padding:0 3px;
+  overflow:hidden;
+  background:#101114;
+  color:#fff;
+  font-size:clamp(7px,.72rem,13px);
+  font-weight:900;
+  letter-spacing:-.045em;
+  white-space:nowrap;
+}
+.rack3-carton-label .rack3-label-sku {
+  grid-column:1;
+  grid-row:2;
+  display:flex;
+  align-items:center;
+  overflow:hidden;
+  color:#08090b;
+  font-size:clamp(9px,1.1rem,19px);
+  font-weight:900;
+  letter-spacing:-.055em;
+  line-height:.95;
+  white-space:nowrap;
+}
+.rack3-carton-label .rack3-label-description {
+  grid-column:1;
+  grid-row:3;
+  display:block;
+  overflow:hidden;
+  align-self:center;
+  color:#34383c;
+  font-size:clamp(4px,.34rem,7px);
+  font-weight:700;
+  letter-spacing:.015em;
+  line-height:1;
+  text-transform:uppercase;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+.rack3-carton-label .rack3-label-weight {
+  grid-column:2;
+  grid-row:2 / span 2;
+  border-left:1px solid #e4e6e8;
+  margin-left:2px;
+}
+.rack3-carton-label .rack3-label-barcode {
+  grid-column:1;
+  grid-row:4;
+  display:block;
+  align-self:end;
+  width:100%;
+  height:72%;
+  background:repeating-linear-gradient(90deg,#08090a 0 1px,transparent 1px 2px,#08090a 2px 4px,transparent 4px 5px,#08090a 5px 5.7px,transparent 5.7px 8px,#08090a 8px 10px,transparent 10px 11px);
+}
+.rack3-carton-label .rack3-label-sidebarcode {
+  grid-column:2;
+  grid-row:1;
+  display:block;
+  align-self:stretch;
+  justify-self:center;
+  width:55%;
+  background:repeating-linear-gradient(180deg,#111 0 1px,transparent 1px 2px,#111 2px 4px,transparent 4px 5px);
+}
+@media (max-width:640px) {
+  .rack3-carton-label {
+    width:43% !important;
+    height:47% !important;
+    max-height:2.85rem !important;
+    padding:2px 3px 2px 4px !important;
+  }
+  .rack3-carton-label .rack3-label-date { font-size:clamp(6px,2.1vw,10px); }
+  .rack3-carton-label .rack3-label-sku { font-size:clamp(8px,2.7vw,13px); }
+  .rack3-carton-label .rack3-label-description { font-size:clamp(3px,1.05vw,5px); }
+}
