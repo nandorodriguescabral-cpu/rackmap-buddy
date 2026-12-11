@@ -4074,3 +4074,112 @@ button:not(:disabled):active,
   .rack3-carton-label .rack3-label-sku { font-size: clamp(7px,2vw,11px) !important; }
   .rack3-carton-label .rack3-label-description { font-size: clamp(3px,.8vw,4px) !important; }
 }
+
+
+/* Ajuste fino: aba ampliada, fitas alinhadas e etiqueta centralizada. */
+/* A aba ocupa uma faixa mais alta, mas continua plana e frontal. */
+.rack3-carton-flap {
+  top: 0 !important;
+  height: 1.42rem !important;
+  border-color: rgba(157,127,95,.95) !important;
+  background: linear-gradient(180deg,#d8bea0 0%,#c9aa87 100%) !important;
+}
+.rack3-carton-flap-left {
+  clip-path: polygon(0 0,100% 0,84% 100%,0 100%) !important;
+}
+.rack3-carton-flap-right {
+  clip-path: polygon(0 0,100% 0,100% 100%,16% 100%) !important;
+}
+/* Três detalhes verdes alinhados dentro do contorno da aba. */
+.rack3-carton-tape-center {
+  top: .08rem !important;
+  left: 43% !important;
+  width: 14% !important;
+  height: .34rem !important;
+  border-radius: 0 0 1px 1px !important;
+}
+.rack3-carton-tape-left {
+  top: .12rem !important;
+  left: 36.2% !important;
+  width: 2.6% !important;
+  height: 1.12rem !important;
+  transform: rotate(12deg) !important;
+  transform-origin: top center !important;
+  border-radius: 0 0 1px 1px !important;
+}
+.rack3-carton-tape-right {
+  top: .12rem !important;
+  left: 61.2% !important;
+  right: auto !important;
+  width: 2.6% !important;
+  height: 1.12rem !important;
+  transform: rotate(-12deg) !important;
+  transform-origin: top center !important;
+  border-radius: 0 0 1px 1px !important;
+}
+/* Etiqueta retangular, discreta e rigorosamente centralizada na face frontal. */
+.rack3-carton-label {
+  top: 53% !important;
+  left: 50% !important;
+  width: 31% !important;
+  height: 36% !important;
+  max-height: 1.9rem !important;
+  padding: 2px 3px 2px !important;
+  transform: translate(-50%,-50%) !important;
+  grid-template-columns: minmax(0,1fr) 12% !important;
+  grid-template-rows: 27% 39% 12% 22% !important;
+  border: 1px solid #d9dce0 !important;
+  border-radius: 1px !important;
+  background: #fff !important;
+  box-shadow: 0 1px 2px rgba(0,0,0,.14) !important;
+  clip-path: none !important;
+}
+.rack3-carton-label .rack3-label-date {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  font-size: clamp(6px,1.65vw,9px) !important;
+  line-height: 1 !important;
+  padding: 0 2px !important;
+}
+.rack3-carton-label .rack3-label-sku {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  align-items: center !important;
+  font-size: clamp(9px,2.45vw,14px) !important;
+  line-height: .95 !important;
+}
+.rack3-carton-label .rack3-label-description {
+  grid-column: 1 !important;
+  grid-row: 3 !important;
+  font-size: clamp(3px,.9vw,5px) !important;
+  line-height: 1 !important;
+}
+.rack3-carton-label .rack3-label-weight {
+  grid-column: 2 !important;
+  grid-row: 2 / span 2 !important;
+}
+.rack3-carton-label .rack3-label-barcode {
+  grid-column: 1 !important;
+  grid-row: 4 !important;
+  height: 88% !important;
+}
+.rack3-carton-label .rack3-label-sidebarcode {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+}
+@media(max-width:640px) {
+  .rack3-carton-flap { height: 1.34rem !important; }
+  .rack3-carton-tape-left,
+  .rack3-carton-tape-right { height: 1.05rem !important; }
+  .rack3-carton-label {
+    top: 53% !important;
+    left: 50% !important;
+    width: 31% !important;
+    height: 36% !important;
+    max-height: 1.72rem !important;
+    padding: 2px !important;
+  }
+  .rack3-carton-label .rack3-label-date { font-size: clamp(5px,1.6vw,8px) !important; }
+  .rack3-carton-label .rack3-label-sku { font-size: clamp(8px,2.2vw,12px) !important; }
+  .rack3-carton-label .rack3-label-description { font-size: clamp(3px,.8vw,4px) !important; }
+}
