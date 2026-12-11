@@ -114,12 +114,12 @@ export function AvatarBuilder({
   if (carregando) return <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Carregando peças do avatar…</div>;
   if (!catalogo || erro) return <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm"><p className="font-semibold">Não foi possível abrir o criador</p><p className="mt-1 text-muted-foreground">{erro || "Catálogo indisponível."}</p><Button className="mt-3" size="sm" variant="outline" onClick={() => { setCarregando(true); setErro(""); carregarCatalogoAvatar().then(setCatalogo).catch((e) => setErro(e.message)).finally(() => setCarregando(false)); }}>Tentar novamente</Button></div>;
 
-  const campoSelecionado = CAMPOS.find((campo) => campo.key === campoAtivo) || CAMPOS[5];
+  const campoSelecionado = CAMPOS.find((campo) => campo.key === campoAtivo) || CAMPOS[5]!;
   const lista = opcoes(campoAtivo);
   const atual = (value[campoAtivo] as string) || "";
   const totalItens = lista.length + 1;
   const totalPaginas = Math.max(1, Math.ceil(totalItens / POR_PAGINA));
-  const itensPagina = Array.from({ length: totalItens }, (_, indice) => indice === 0 ? "" : lista[indice - 1]).slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA);
+  const itensPagina = Array.from({ length: totalItens }, (_, indice) => indice === 0 ? "" : (lista[indice - 1] ?? "")).slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA);
 
   return (
     <div className="space-y-5 p-4">
