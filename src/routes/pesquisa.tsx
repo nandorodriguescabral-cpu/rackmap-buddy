@@ -673,7 +673,7 @@ function Pesquisa() {
               return (
 <li
                     key={r.codigo}
-                    className="relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border/70 bg-card p-3 shadow-[0_4px_18px_rgba(15,35,65,0.045)] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_12px_30px_rgba(15,35,65,0.09)] sm:p-4"
+                    className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border/70 bg-card p-3 shadow-[0_4px_18px_rgba(15,35,65,0.045)] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_12px_30px_rgba(15,35,65,0.09)] sm:p-4"
                   >
                     <div className="flex min-w-0 flex-col gap-2">
                       {/* Foto em destaque no formato de catálogo */}
@@ -688,7 +688,7 @@ function Pesquisa() {
                             <p className="font-mono text-xl font-extrabold leading-none tracking-wide text-foreground">{r.codigo}</p>
                             {r.estoque != null && (
                               <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide", r.estoque > 0 ? "bg-success/10 text-success" : "bg-muted text-muted-foreground")}>
-                                {r.estoque > 0 ? "✓ Em estoque" : "× Sem estoque"}
+                                {r.estoque > 0 ? `✓ Em estoque · ${r.estoque.toLocaleString("pt-BR")} un.` : "× Sem estoque"}
                               </span>
                             )}
                           </div>
