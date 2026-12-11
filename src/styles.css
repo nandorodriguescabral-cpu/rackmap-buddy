@@ -4330,3 +4330,16 @@ button:not(:disabled):active,
     font-size: clamp(10px,2.8vw,14px) !important;
   }
 }
+
+
+/* Etiqueta abaixo da aba: posicionada inteiramente na face frontal da caixa. */
+.rack3-carton-label {
+  top: 78% !important;
+  left: 50% !important;
+  transform: translate(-50%,-50%) !important;
+}
+@media(max-width:640px) {
+  .rack3-carton-label {
+    top: 78% !important;
+  }
+}
