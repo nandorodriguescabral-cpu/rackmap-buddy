@@ -3553,3 +3553,9 @@ button:not(:disabled):active,
   .rack3-carton-tape-left { left:35.8% !important; }
   .rack3-carton-tape-right { left:61.4% !important; }
 }
+
+
+/* Remoção isolada da madeira inferior: mantém a geometria e as camadas do rack. */
+.rack3-pallet {
+  display: none !important;
+}
