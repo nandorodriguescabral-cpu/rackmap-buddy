@@ -3297,3 +3297,51 @@ button:not(:disabled):active,
   .rack3-carton-label strong { font-size:7px !important; }
   .rack3-carton-label > span b { font-size:6px !important; }
 }
+
+
+/* Porta-Palete: setas de manuseio e fitas verdes com maior presença visual. */
+.rack3-carton-mark {
+  position:absolute !important;
+  left:.58rem !important;
+  bottom:.52rem !important;
+  width:2.05rem !important;
+  height:2.05rem !important;
+  padding:0 !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  box-sizing:border-box !important;
+  border:1.5px solid rgba(35,112,91,.78) !important;
+  background:rgba(51,133,105,.08) !important;
+  color:#23785f !important;
+  font-family:Arial,sans-serif !important;
+  font-size:1.35rem !important;
+  font-weight:900 !important;
+  line-height:1 !important;
+  letter-spacing:-.18rem !important;
+  text-shadow:0 0 1px rgba(20,91,68,.28) !important;
+}
+.rack3-carton-tape-center {
+  background:linear-gradient(90deg,#176d59 0%,#25866d 48%,#176d59 100%) !important;
+  box-shadow:inset 1px 0 rgba(255,255,255,.22),inset -1px 0 rgba(0,0,0,.18),0 0 2px rgba(15,79,63,.25) !important;
+}
+.rack3-carton-tape-left,
+.rack3-carton-tape-right {
+  width:3.6% !important;
+  background:linear-gradient(90deg,#176d59 0%,#2b8a70 48%,#176d59 100%) !important;
+  box-shadow:inset 1px 0 rgba(255,255,255,.25),inset -1px 0 rgba(0,0,0,.2),0 0 2px rgba(15,79,63,.25) !important;
+  border-radius:1px !important;
+}
+.rack3-carton-tape-left { left:25.5% !important; transform:skewY(-17deg) !important; }
+.rack3-carton-tape-right { right:25.5% !important; transform:skewY(17deg) !important; }
+@media(max-width:640px) {
+  .rack3-carton-mark {
+    left:.52rem !important;
+    bottom:.48rem !important;
+    width:1.85rem !important;
+    height:1.85rem !important;
+    font-size:1.22rem !important;
+  }
+  .rack3-carton-tape-left { transform:skewY(-17deg) !important; }
+  .rack3-carton-tape-right { transform:skewY(17deg) !important; }
+}
