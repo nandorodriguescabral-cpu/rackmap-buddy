@@ -750,6 +750,7 @@ export type Database = {
       profiles: {
         Row: {
           aprovado_em: string | null
+          avatar_config: Json
           aprovado_por: string | null
           created_at: string
           email: string
@@ -761,6 +762,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           aprovado_em?: string | null
+          avatar_config?: Json
           aprovado_por?: string | null
           created_at?: string
           email?: string
