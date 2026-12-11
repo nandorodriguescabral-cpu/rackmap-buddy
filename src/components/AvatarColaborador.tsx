@@ -16,6 +16,7 @@ export const AVATAR_PADRAO: AvatarConfig = {
 };
 export const AVATAR_OPCOES = {
   pele: ["#F5D7BD", "#E9B995", "#D99B70", "#B87550", "#8C5138", "#593626"],
+  olhos: ["#27364A", "#4C8A75", "#4A78B8", "#7652A5", "#7B5138"],
   cabelo: ["#211B19", "#493126", "#765037", "#C28B45", "#D9B66D", "#A84D38", "#77716B"],
 };
 
@@ -37,14 +38,14 @@ export function AvatarColaborador({
     <div className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-[28%] bg-gradient-to-b from-sky-100 via-blue-100 to-slate-200 ${className}`} style={estilo}>
       <svg viewBox="0 0 180 190" role="img" aria-label="Avatar personalizado do colaborador" className="h-full w-full">
         <defs>
-          <linearGradient id={`uniforme-${gradId}`} x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#3479B8"/><stop offset="1" stopColor="#12365F"/></linearGradient>
+          <linearGradient id={`uniforme-${gradId}`} x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#292929"/><stop offset=".55" stopColor="#111111"/><stop offset="1" stopColor="#050505"/></linearGradient>
           <linearGradient id={`pele-${gradId}`} x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".24"/><stop offset="1" stopColor="#71351F" stopOpacity=".10"/></linearGradient>
         </defs>
         <ellipse cx="90" cy="181" rx="64" ry="10" fill="#64748b" opacity=".16"/>
         {/* Corpo pequeno e arredondado */}
         <path d="M24 190 Q27 139 61 133 Q90 124 119 133 Q153 139 156 190Z" fill={`url(#uniforme-${gradId})`}/>
-        <path d="M70 132 L90 151 L110 132 L103 190 L77 190Z" fill="#F8FAFC"/>
-        <path d="M82 143 L90 151 L98 143 L95 190 L85 190Z" fill="#2F6DA7"/>
+        <path d="M70 132 L90 151 L110 132 L103 190 L77 190Z" fill="#202020"/>
+        <path d="M79 135 L90 146 L101 135" fill="none" stroke="#555555" strokeWidth="2.2" strokeLinecap="round"/>
         <rect x="77" y="116" width="26" height="27" rx="12" fill={a.pele}/>
         {/* Cabelo atrás da cabeça */}
         {longo && <path d="M43 83 Q35 26 77 18 Q126 8 139 56 Q147 93 135 143 Q126 153 116 137 L117 76 L62 76 L62 139 Q49 151 42 132Z" fill={a.cabelo}/>}
@@ -82,10 +83,15 @@ export function AvatarColaborador({
         {/* Acessórios desenhados sobre os olhos */}
         {a.acessorio === "oculos" && <g fill="#D8E8F6" fillOpacity=".18" stroke="#26384D" strokeWidth="3.5"><rect x="60" y="77" width="31" height="24" rx="9"/><rect x="95" y="77" width="31" height="24" rx="9"/><path d="M91 85 Q93 83 95 85 M60 84 L52 81 M126 84 L134 81"/></g>}
         {a.acessorio === "oculos-redondo" && <g fill="#D8E8F6" fillOpacity=".16" stroke="#26384D" strokeWidth="3.5"><circle cx="76" cy="89" r="16"/><circle cx="105" cy="89" r="16"/><path d="M92 85 Q93 83 94 85 M60 83 L52 80 M121 83 L129 80"/></g>}
-        {/* Detalhes do uniforme */}
-        <path d="M42 171 Q49 145 73 141 L90 156 L107 141 Q131 145 138 171" fill="none" stroke="#5C96C8" strokeWidth="3"/>
-        <rect x="111" y="153" width="22" height="15" rx="4" fill="#D9E8F5"/>
-        <path d="M116 158 H128 M116 162 H125" stroke="#315D88" strokeWidth="1.5" strokeLinecap="round"/>
+        {/* Quatro marcas do uniforme de revendedores */}
+        <g textAnchor="middle" fontFamily="Arial, sans-serif" fontWeight="700">
+          <text x="68" y="158" fontSize="6.2" letterSpacing=".15" fill="#FFFFFF">o boticário</text>
+          <text x="112" y="158" fontSize="7" letterSpacing=".45" fill="#D9B5A2">EUDORA</text>
+          <text x="68" y="170" fontSize="4.9" letterSpacing="-.1" fill="#FFFFFF">quem disse,</text>
+          <text x="68" y="175" fontSize="4.9" letterSpacing="-.1" fill="#FFFFFF">berenice?</text>
+          <text x="112" y="173" fontSize="8" letterSpacing=".8" fill="#FFFFFF">VULT</text>
+        </g>
+        <path d="M42 171 Q49 145 73 141 L90 156 L107 141 Q131 145 138 171" fill="none" stroke="#454545" strokeWidth="2"/>
       </svg>
     </div>
   );
