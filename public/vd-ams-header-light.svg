@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 190" role="img" aria-label="VD AMS ROCCO">
+  <rect width="520" height="190" fill="none"/>
+  <g text-anchor="middle" font-family="Arial, Helvetica, sans-serif">
+    <text x="260" y="83" font-size="72" font-weight="900" letter-spacing="-2" fill="#F7FAFF">VD AMS</text>
+    <path d="M145 101H375" stroke="#67B5FF" stroke-width="5" stroke-linecap="round"/>
+    <text x="260" y="151" font-size="31" font-weight="700" letter-spacing="8" fill="#B7D2F0">ROCCO</text>
+  </g>
+</svg>
