@@ -3553,3 +3553,65 @@ button:not(:disabled):active,
   .rack3-carton-tape-left { left:35.8% !important; }
   .rack3-carton-tape-right { left:61.4% !important; }
 }
+
+
+/* Contorno recortado e pontilhado de destaque das abas da caixa real. */
+.rack3-carton-flap {
+  filter:
+    drop-shadow(0 -1px 0 rgba(112,83,55,.72))
+    drop-shadow(1px 0 0 rgba(112,83,55,.55))
+    drop-shadow(0 1px 0 rgba(112,83,55,.72))
+    drop-shadow(-1px 0 0 rgba(112,83,55,.42)) !important;
+  background:
+    radial-gradient(circle,rgba(108,81,55,.55) .65px,transparent .9px) 0 .2rem / 5px 5px repeat-x,
+    linear-gradient(180deg,#d2b99a 0%,#c9ad8d 100%) !important;
+  overflow:visible !important;
+}
+.rack3-carton-flap::before {
+  content:"" !important;
+  position:absolute !important;
+  left:0 !important;
+  right:0 !important;
+  top:.12rem !important;
+  height:3px !important;
+  background:radial-gradient(circle,rgba(103,76,51,.72) 1px,transparent 1.25px) left center / 5px 3px repeat-x !important;
+  opacity:.8 !important;
+  pointer-events:none !important;
+}
+.rack3-carton-flap::after {
+  content:"" !important;
+  position:absolute !important;
+  left:0 !important;
+  right:0 !important;
+  bottom:.08rem !important;
+  height:3px !important;
+  background:radial-gradient(circle,rgba(103,76,51,.68) 1px,transparent 1.25px) left center / 5px 3px repeat-x !important;
+  opacity:.75 !important;
+  pointer-events:none !important;
+}
+/* Linha pontilhada acompanha o vinco da aba sem atravessar a abertura central. */
+.rack3-carton-flap-left,
+.rack3-carton-flap-right {
+  border:0 !important;
+  box-shadow:inset 0 1px rgba(255,255,255,.28),inset 0 -1px rgba(103,76,51,.24) !important;
+}
+.rack3-carton-front {
+  background-image:
+    radial-gradient(circle,rgba(111,83,56,.32) .65px,transparent .9px) 0 .08rem / 5px 5px repeat-x,
+    linear-gradient(90deg,rgba(75,53,34,.10),transparent 12%,transparent 88%,rgba(75,53,34,.09)),
+    linear-gradient(180deg,#cdb293 0%,#c4a582 100%) !important;
+}
+@media(max-width:640px) {
+  .rack3-carton-flap {
+    filter:
+      drop-shadow(0 -1px 0 rgba(112,83,55,.72))
+      drop-shadow(1px 0 0 rgba(112,83,55,.55))
+      drop-shadow(0 1px 0 rgba(112,83,55,.72))
+      drop-shadow(-1px 0 0 rgba(112,83,55,.42)) !important;
+  }
+  .rack3-carton-flap::before,
+  .rack3-carton-flap::after {
+    height:2px !important;
+    background-size:4px 2px !important;
+  }
+}
