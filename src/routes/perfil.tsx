@@ -26,6 +26,7 @@ import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useApp } from "@/lib/store";
+import { AvatarColaborador, AVATAR_PADRAO, AVATAR_OPCOES, type AvatarConfig } from "@/components/AvatarColaborador";
 
 export const Route = createFileRoute("/perfil")({
   head: () => ({
@@ -101,10 +102,13 @@ function Perfil() {
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [escuro, setEscuro] = useState(false);
   const [notif, setNotif] = useState<Notificacoes>(NOTIF_PADRAO);
+  const [avatar, setAvatar] = useState<AvatarConfig>(AVATAR_PADRAO);
+  const [avatarCarregado, setAvatarCarregado] = useState(false);
 
   useEffect(() => {
     setNome(perfil?.nome ?? "");
     setEmail(perfil?.email ?? usuario?.email ?? "");
+    if (perfil) { setAvatar({ ...AVATAR_PADRAO, ...(perfil.avatar_config ?? {}) } as AvatarConfig); setAvatarCarregado(true); }
   }, [perfil, usuario]);
 
   useEffect(() => {
@@ -128,6 +132,16 @@ function Perfil() {
     const proximo = { ...notif, [chave]: v };
     setNotif(proximo);
     localStorage.setItem(K_NOTIF, JSON.stringify(proximo));
+  };
+
+  const salvarAvatar = async () => {
+    if (!usuario) return;
+    setOcupado("avatar");
+    const { error } = await supabase.from("profiles").update({ avatar_config: avatar }).eq("id", usuario.id);
+    setOcupado(null);
+    if (error) return void toast.error(error.message);
+    await recarregarPerfil();
+    toast.success("Seu avatar foi salvo!");
   };
 
   const salvarNome = async () => {
