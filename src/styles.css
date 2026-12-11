@@ -3834,3 +3834,120 @@ button:not(:disabled):active,
   .rack3-carton-label .rack3-label-sku { font-size:clamp(8px,2.7vw,13px); }
   .rack3-carton-label .rack3-label-description { font-size:clamp(3px,1.05vw,5px); }
 }
+
+
+/* Correção da etiqueta: neutraliza regras antigas que ocultavam data, descrição e barras. */
+.rack3-carton-label {
+  top: 47% !important;
+  left: 50% !important;
+  right: auto !important;
+  width: 46% !important;
+  height: 54% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding: 4px 5px 3px !important;
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) 13% !important;
+  grid-template-rows: 31% 34% 13% 22% !important;
+  align-items: stretch !important;
+  justify-content: stretch !important;
+  flex-direction: initial !important;
+  gap: 0 !important;
+  overflow: hidden !important;
+  clip-path: none !important;
+  transform: translate(-50%,-50%) rotate(-1deg) !important;
+  border: 1px solid #d7dce0 !important;
+  border-radius: 1px !important;
+  background: #fff !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,.18) !important;
+  z-index: 20 !important;
+}
+.rack3-carton-label::before,
+.rack3-carton-label::after {
+  content: none !important;
+  display: none !important;
+}
+.rack3-carton-label .rack3-label-date {
+  display: flex !important;
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  align-items: center !important;
+  justify-self: start !important;
+  width: max-content !important;
+  max-width: 100% !important;
+  height: 100% !important;
+  padding: 0 4px !important;
+  overflow: hidden !important;
+  background: #08090b !important;
+  color: #fff !important;
+  font: 900 clamp(8px, 2.8vw, 15px)/1 Arial, sans-serif !important;
+  letter-spacing: -.04em !important;
+  white-space: nowrap !important;
+}
+.rack3-carton-label .rack3-label-sku {
+  display: flex !important;
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  align-items: center !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  color: #08090b !important;
+  font: 900 clamp(13px, 4.2vw, 23px)/.95 Arial, sans-serif !important;
+  letter-spacing: -.055em !important;
+  text-align: left !important;
+  white-space: nowrap !important;
+}
+.rack3-carton-label .rack3-label-description {
+  display: block !important;
+  grid-column: 1 !important;
+  grid-row: 3 !important;
+  align-self: center !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  color: #34383c !important;
+  font: 700 clamp(4px, 1.35vw, 7px)/1 Arial, sans-serif !important;
+  letter-spacing: .01em !important;
+  text-align: left !important;
+  text-overflow: ellipsis !important;
+  text-transform: uppercase !important;
+  white-space: nowrap !important;
+}
+.rack3-carton-label .rack3-label-weight {
+  display: block !important;
+  grid-column: 2 !important;
+  grid-row: 2 / span 2 !important;
+  border-left: 1px solid #e2e4e6 !important;
+  margin-left: 3px !important;
+}
+.rack3-carton-label .rack3-label-barcode {
+  display: block !important;
+  grid-column: 1 !important;
+  grid-row: 4 !important;
+  align-self: end !important;
+  width: 100% !important;
+  height: 85% !important;
+  margin: 0 !important;
+  background: repeating-linear-gradient(90deg,#08090a 0 1px,transparent 1px 2px,#08090a 2px 4px,transparent 4px 5px,#08090a 5px 5.7px,transparent 5.7px 8px,#08090a 8px 10px,transparent 10px 11px) !important;
+  opacity: 1 !important;
+}
+.rack3-carton-label .rack3-label-sidebarcode {
+  display: block !important;
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  align-self: stretch !important;
+  justify-self: center !important;
+  width: 55% !important;
+  background: repeating-linear-gradient(180deg,#111 0 1px,transparent 1px 2px,#111 2px 4px,transparent 4px 5px) !important;
+}
+@media(max-width:640px) {
+  .rack3-carton-label {
+    top: 47% !important;
+    width: 47% !important;
+    height: 55% !important;
+    max-height: none !important;
+    padding: 3px 4px 2px !important;
+  }
+  .rack3-carton-label .rack3-label-date { font-size: clamp(8px,2.7vw,13px) !important; }
+  .rack3-carton-label .rack3-label-sku { font-size: clamp(13px,4vw,20px) !important; }
+  .rack3-carton-label .rack3-label-description { font-size: clamp(4px,1.3vw,6px) !important; }
+}
