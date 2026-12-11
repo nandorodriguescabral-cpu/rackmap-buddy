@@ -2903,3 +2903,74 @@ button:not(:disabled):active,
   .rack3-carton-tape-left,.rack3-carton-tape-right { top:.91rem; height:1.85rem; }
   .rack3-carton-label { top:1.95rem !important; width:36% !important; min-height:2.4rem !important; }
 }
+
+
+/* Correção de composição: a viga sustenta o pallet, não cobre a caixa/etiqueta. */
+.rack3-level > .rack3-beam {
+  z-index: 1 !important;
+  bottom: .45rem;
+}
+.rack3-level > .rack3-bays {
+  z-index: 2 !important;
+}
+.rack3-bay-slot,
+.rack3-bay-slot > .rack3-position {
+  position: relative;
+  z-index: 2;
+}
+.rack3-carton-tape-left,
+.rack3-carton-tape-right {
+  z-index: 5 !important;
+  top: 1.18rem !important;
+  width: 3.6% !important;
+  height: 1.85rem !important;
+  border: 0 !important;
+  border-radius: 1px;
+  background: #287363 !important;
+  box-shadow: inset 1px 0 rgba(255,255,255,.18), inset -1px 0 rgba(0,0,0,.12) !important;
+  opacity: .96;
+}
+.rack3-carton-tape-left {
+  left: 27.5% !important;
+  transform: rotate(13deg) !important;
+}
+.rack3-carton-tape-right {
+  right: 27.5% !important;
+  transform: rotate(-13deg) !important;
+}
+.rack3-carton-tape-center {
+  z-index: 5 !important;
+  top: .02rem !important;
+  left: 42% !important;
+  width: 16% !important;
+  height: 1.05rem !important;
+  background: #287363 !important;
+}
+.rack3-carton-label {
+  z-index: 6 !important;
+  top: 2.35rem !important;
+  left: 50% !important;
+  right: auto !important;
+  width: 29% !important;
+  min-height: 2.25rem !important;
+  padding: .22rem .28rem .18rem !important;
+  gap: .05rem !important;
+  transform: translateX(-50%);
+}
+.rack3-carton-label small { font-size: 5.5px !important; }
+.rack3-carton-label strong { font-size: clamp(8px,.68rem,10px) !important; }
+.rack3-carton-label > span { font-size: 5.5px !important; }
+.rack3-carton-label i { height: 3px !important; }
+@media(max-width:640px) {
+  .rack3-carton-tape-left,.rack3-carton-tape-right {
+    top: 1.05rem !important;
+    height: 1.65rem !important;
+    width: 3.8% !important;
+  }
+  .rack3-carton-label {
+    top: 2.12rem !important;
+    width: 29% !important;
+    min-height: 2.12rem !important;
+    padding: .2rem .24rem .16rem !important;
+  }
+}
