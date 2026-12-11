@@ -84,27 +84,26 @@ export function AvatarColaborador({
         {a.acessorio === "oculos" && <g fill="#D8E8F6" fillOpacity=".18" stroke="#26384D" strokeWidth="3.5"><rect x="60" y="77" width="31" height="24" rx="9"/><rect x="95" y="77" width="31" height="24" rx="9"/><path d="M91 85 Q93 83 95 85 M60 84 L52 81 M126 84 L134 81"/></g>}
         {a.acessorio === "oculos-redondo" && <g fill="#D8E8F6" fillOpacity=".16" stroke="#26384D" strokeWidth="3.5"><circle cx="76" cy="89" r="16"/><circle cx="105" cy="89" r="16"/><path d="M92 85 Q93 83 94 85 M60 83 L52 80 M121 83 L129 80"/></g>}
         <path d="M42 171 Q49 145 73 141 L90 156 L107 141 Q131 145 138 171" fill="none" stroke="#454545" strokeWidth="2"/>
-        {/* Quatro símbolos das marcas no uniforme: composição 2x2 */}
+        {/* Estampa do uniforme oficial de revendedores: título e faixa multimarcas */}
+        <g textAnchor="middle" fontFamily="Arial, sans-serif" fill="#FFFFFF">
+          <text x="90" y="151" fontSize="6.4" fontStyle="italic" fontWeight="600" letterSpacing=".05">Revendedores</text>
+          <text x="90" y="157.5" fontSize="7.1" fontWeight="800" letterSpacing="-.15">Grupo Boticário</text>
+        </g>
         <g>
-          <rect x="72" y="151" width="16" height="13" rx="1.8" fill="#F7F4EF"/>
-          <rect x="90" y="151" width="16" height="13" rx="1.8" fill="#F7F4EF"/>
-          <rect x="72" y="166" width="16" height="13" rx="1.8" fill="#F7F4EF"/>
-          <rect x="90" y="166" width="16" height="13" rx="1.8" fill="#F7F4EF"/>
-          {/* O Boticário: flor-símbolo */}
-          <g fill="#315B43">
-            <circle cx="80" cy="157.5" r="2.2"/>
-            <circle cx="76.5" cy="154.5" r="2.2"/>
-            <circle cx="83.5" cy="154.5" r="2.2"/>
-            <circle cx="76.5" cy="160.5" r="2.2"/>
-            <circle cx="83.5" cy="160.5" r="2.2"/>
-          </g>
-          {/* Eudora: monograma E */}
-          <path d="M95 154 H102 M95 157.5 H100.5 M95 161 H102 M95 154 V161" fill="none" stroke="#6E294C" strokeWidth="1.7" strokeLinecap="square"/>
-          {/* quem disse, berenice?: símbolo Q */}
-          <circle cx="80" cy="172" r="4.1" fill="none" stroke="#242424" strokeWidth="1.5"/>
-          <path d="M82.5 175 L85 177" stroke="#242424" strokeWidth="1.5" strokeLinecap="round"/>
-          {/* O.U.I.: monograma */}
-          <text x="98" y="175.5" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="5.3" fontWeight="700" letterSpacing=".25" fill="#242424">O.U.I.</text>
+          <rect x="59" y="160" width="15.5" height="12.5" fill="#76D6C5"/>
+          <rect x="74.5" y="160" width="15.5" height="12.5" fill="#F47DAD"/>
+          <rect x="90" y="160" width="15.5" height="12.5" fill="#8E3E58"/>
+          <rect x="105.5" y="160" width="15.5" height="12.5" fill="#A98AB9"/>
+          {/* Símbolo estilizado da marca O Boticário */}
+          <path d="M66.7 162.5 C64.8 162.5 64.8 164.6 66.7 165.5 C68.6 164.6 68.6 162.5 66.7 162.5Z M66.7 166.2 V170.4 M63.8 167.1 L66.7 168.1 L69.6 167.1" fill="none" stroke="#FFFFFF" strokeWidth="1.05" strokeLinecap="round" strokeLinejoin="round"/>
+          {/* Símbolo de coração da Eudora */}
+          <path d="M82.2 164.2 C82.2 162.6 84.4 162.2 86.1 164.1 C87.8 162.2 90 162.6 90 164.2 C90 166.1 86.1 169 86.1 169 C86.1 169 82.2 166.1 82.2 164.2Z" fill="#FFFFFF"/>
+          {/* Selo circular O.U.i */}
+          <circle cx="97.7" cy="166.2" r="4.6" fill="none" stroke="#FFFFFF" strokeWidth=".65"/>
+          <text x="97.7" y="166.1" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="3.2" fontWeight="700" fill="#FFFFFF">O.U.i</text>
+          <text x="97.7" y="168.6" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="1.55" letterSpacing=".1" fill="#FFFFFF">PARIS</text>
+          {/* Monograma E da quem disse, berenice? */}
+          <path d="M111 163 H118 M111 166.2 H116.5 M111 169.3 H118 M111 163 V169.3" fill="none" stroke="#FFFFFF" strokeWidth="1.05" strokeLinecap="square"/>
         </g>
       </svg>
     </div>
