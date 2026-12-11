@@ -1042,8 +1042,12 @@ function CelulaCaixa({
     if (!estado) return acc;
     return !acc || (peso[estado] ?? 0) > (peso[acc] ?? 0) ? estado : acc;
   }, null);
-  const principal = ocupados[0];
+  // O rótulo representa a última caixa cadastrada na posição:
+  // maior slot ocupado, respeitando a sequência operacional dos seis espaços.
+  const ultimaCaixa = [...ocupados].sort((a, b) => b.slot - a.slot)[0];
+  const principal = ultimaCaixa;
   const fisicosOcupados = pos.espacos.filter((e) => (statusEspacos[e.sheetRow] ?? "livre") !== "livre").length;
+  const validadeEtiqueta = principal ? rotuloValidade(principal.validade) : "";
   return (
     <button
       id={`cx-${pos.endereco}`}
@@ -1055,17 +1059,20 @@ function CelulaCaixa({
     >
       <span className="rack3-address">{pos.endereco}</span>
       {principal ? (
-        <span className="rack3-load">
-          <i className="rack3-carton-top" />
-          <strong>{principal.sku}</strong>
-          <small>{principal.descricao || "Produto cadastrado"}</small>
-          <span className="rack3-slots">
-            {Array.from({ length: 6 }, (_, index) => {
-              const espaco = pos.espacos.find((item) => item.slot === index + 1);
-              const fisico = espaco ? statusEspacos[espaco.sheetRow] ?? "livre" : "livre";
-              return <i key={index} className={cn(Boolean(espaco?.sku) ? "is-used" : "is-free", fisico === "cheia" && "is-full", fisico === "ocupada" && "is-physical")} />;
-            })}
+        <span className="rack3-load" aria-label={`Caixa ${principal.sku}, validade ${validadeEtiqueta || "não informada"}`}>
+          <span className="rack3-carton-flap rack3-carton-flap-left" />
+          <span className="rack3-carton-flap rack3-carton-flap-right" />
+          <span className="rack3-carton-tape" />
+          <span className="rack3-carton-front">
+            <span className="rack3-carton-mark" aria-hidden="true">↑↑</span>
+            <span className="rack3-carton-label">
+              <small>CÓDIGO</small>
+              <strong>{principal.sku}</strong>
+              <span>VALIDADE <b>{validadeEtiqueta || "N/I"}</b></span>
+              <i aria-hidden="true" />
+            </span>
           </span>
+          <span className="rack3-carton-count">{ocupados.length}/6 CAIXAS NA POSIÇÃO</span>
         </span>
       ) : <span className="rack3-open-space"><small>VÃO DISPONÍVEL</small></span>}
       <span className="rack3-pallet" aria-hidden="true"><i /><i /><i /></span>
