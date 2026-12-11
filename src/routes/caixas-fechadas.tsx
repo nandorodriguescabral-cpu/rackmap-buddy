@@ -1061,8 +1061,6 @@ function CelulaCaixa({
       {principal ? (
         <span className="rack3-load" aria-label={`Caixa ${principal.sku}, validade ${validadeEtiqueta || "não informada"}`}>
           <span className="rack3-carton-lid" />
-          <span className="rack3-carton-flap rack3-carton-flap-left" />
-          <span className="rack3-carton-flap rack3-carton-flap-right" />
           <span className="rack3-carton-tape rack3-carton-tape-center" />
           <span className="rack3-carton-tape rack3-carton-tape-left" />
           <span className="rack3-carton-tape rack3-carton-tape-right" />
@@ -1078,7 +1076,6 @@ function CelulaCaixa({
           <span className="rack3-carton-count">{ocupados.length}/6 CAIXAS NA POSIÇÃO</span>
         </span>
       ) : <span className="rack3-open-space"><small>VÃO DISPONÍVEL</small></span>}
-      <span className="rack3-pallet" aria-hidden="true"><i /><i /><i /></span>
       <span className="rack3-physical-count">{fisicosOcupados}/6 espaços físicos</span>
     </button>
   );
