@@ -45,6 +45,7 @@ import {
   type PosicaoCaixa,
 } from "@/lib/caixas";
 import { COLABORADORES } from "@/lib/colaboradores";
+import { AvatarColaborador, type AvatarConfig } from "@/components/AvatarColaborador";
 import { listarMovimentacoes, type Movimentacao } from "@/lib/movimentacao";
 import {
   carregarStatusEspacosCaixas,
@@ -150,6 +151,7 @@ function CaixasFechadas() {
   const { pronto, carregar } = useApp();
   const produtos = useApp((s) => s.produtos);
   const [espacos, setEspacos] = useState<EspacoCaixa[]>([]);
+  const [avatarPorColaborador, setAvatarPorColaborador] = useState<Record<string, Partial<AvatarConfig>>>({});
   const [movimentacoes, setMovimentacoes] = useState<Movimentacao[]>([]);
   const [carregandoMovimentacoes, setCarregandoMovimentacoes] = useState(true);
   const [filtroRelatorio, setFiltroRelatorio] = useState<"todos" | "mais" | "menos">("todos");
@@ -176,6 +178,13 @@ function CaixasFechadas() {
   }, [pronto, carregar]);
 
   useEffect(() => aoMudarSyncCaixas(setSync), []);
+
+  useEffect(() => {
+    void supabase.rpc("listar_avatares_colaboradores").then(({ data, error }) => {
+      if (error) { console.warn("[avatares] Não foi possível carregar avatares", error); return; }
+      setAvatarPorColaborador(Object.fromEntries((data ?? []).map(item => [item.nome, item.avatar_config as Partial<AvatarConfig>])));
+    });
+  }, []);
 
   const atualizarMovimentacoes = useCallback(async () => {
     setCarregandoMovimentacoes(true);
@@ -1265,7 +1274,7 @@ function PainelPosicaoCaixa({
                     : "border-border bg-background hover:bg-accent",
                 )}
               >
-                <span>{nome}</span>
+                <span className="flex min-w-0 items-center gap-3"><AvatarColaborador config={avatarPorColaborador[nome]} tamanho={36} className="rounded-xl" /><span>{nome}</span></span>
                 {responsavelSelecionado === nome && <span className="text-xs font-bold">Selecionado</span>}
               </button>
             ))}
