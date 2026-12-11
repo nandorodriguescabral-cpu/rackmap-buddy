@@ -223,7 +223,7 @@ function Perfil() {
   return (
     <AppShell title="Configurações do usuário">
       <div className="grid gap-4 lg:grid-cols-2">
-        <Secao icone={UserCog} titulo="Meu avatar" descricao="Monte seu personagem e personalize sua identidade no VD AMS.">
+        <Secao icone={UserCog} titulo="Meu avatar" descricao="Monte seu personagem. A administração associa sua conta ao nome na lista de colaboradores.">
           <div className="flex flex-col items-center gap-4 rounded-xl bg-muted/40 p-4 sm:flex-row sm:items-start">
             <AvatarColaborador config={avatar} tamanho={164} className="shadow-lg ring-4 ring-background" />
             <div className="min-w-0 flex-1 text-center sm:text-left">
