@@ -3173,3 +3173,127 @@ button:not(:disabled):active,
     min-height:1.95rem !important;
   }
 }
+
+
+/* VD AMS — revisão precisa da caixa fechada no Porta-Palete. */
+.rack3-level > .rack3-signs {
+  display:flex !important;
+  position:absolute !important;
+  z-index:12 !important;
+  pointer-events:none !important;
+}
+.rack3-level > .rack3-bays { z-index:5 !important; }
+.rack3-bay-slot { z-index:5 !important; }
+.rack3-level > .rack3-beam { z-index:3 !important; }
+.rack3-level > .rack3-signs,
+.rack3-level > .rack3-signs .rack3-sign-slot,
+.rack3-level > .rack3-signs .rack3-column-sign {
+  visibility:visible !important;
+  opacity:1 !important;
+}
+.rack3-carton-lid {
+  top:0 !important;
+  left:0 !important;
+  width:100% !important;
+  height:1.38rem !important;
+  clip-path:none !important;
+  border:1px solid #a88a69 !important;
+  border-bottom:1px solid #987957 !important;
+  border-radius:2px 2px 0 0 !important;
+  background:
+    linear-gradient(90deg,rgba(94,67,42,.08),transparent 12% 88%,rgba(94,67,42,.07)),
+    linear-gradient(180deg,#dfc9ae 0%,#d5bea0 100%) !important;
+  box-shadow:inset 0 1px rgba(255,255,255,.45),inset 0 -1px rgba(93,66,42,.12) !important;
+}
+.rack3-carton-front {
+  inset:1.38rem 0 .12rem !important;
+  border-top:0 !important;
+  border-left:1px solid rgba(142,111,78,.45) !important;
+  border-right:1px solid rgba(142,111,78,.45) !important;
+  border-bottom:1px solid rgba(116,85,55,.55) !important;
+  border-radius:0 0 2px 2px !important;
+  background:
+    linear-gradient(90deg,rgba(91,66,42,.09),transparent 9%,transparent 91%,rgba(91,66,42,.08)),
+    linear-gradient(180deg,#d0b596 0%,#c7aa88 100%) !important;
+}
+.rack3-carton-tape-center {
+  top:0 !important;
+  left:50% !important;
+  width:12% !important;
+  height:1.58rem !important;
+  transform:translateX(-50%) !important;
+  z-index:6 !important;
+}
+.rack3-carton-tape-left,
+.rack3-carton-tape-right {
+  top:.78rem !important;
+  width:2.8% !important;
+  height:1.95rem !important;
+  z-index:6 !important;
+  transform:none !important;
+}
+.rack3-carton-tape-left { left:26% !important; }
+.rack3-carton-tape-right { right:26% !important; }
+.rack3-carton-label {
+  top:2.08rem !important;
+  left:50% !important;
+  width:25% !important;
+  min-height:1.78rem !important;
+  padding:.16rem .2rem !important;
+  gap:0 !important;
+  transform:translateX(-50%) !important;
+  z-index:8 !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  flex-direction:column !important;
+  background:#fff !important;
+  border:1px solid #d7dce0 !important;
+  border-radius:1px !important;
+  box-shadow:0 1px 2px rgba(30,25,18,.18) !important;
+}
+.rack3-carton-label small { display:none !important; }
+.rack3-carton-label strong {
+  display:block !important;
+  max-width:100% !important;
+  overflow:hidden !important;
+  color:#18212a !important;
+  font-size:clamp(7px,.58rem,9px) !important;
+  line-height:1.1 !important;
+  text-align:center !important;
+  white-space:nowrap !important;
+}
+.rack3-carton-label > span {
+  display:block !important;
+  color:#18212a !important;
+  font-size:0 !important;
+  line-height:1 !important;
+  text-align:center !important;
+  white-space:nowrap !important;
+}
+.rack3-carton-label > span b {
+  color:#18212a !important;
+  font-size:7px !important;
+  font-weight:700 !important;
+}
+.rack3-carton-label i {
+  display:block !important;
+  width:65% !important;
+  height:3px !important;
+  margin-top:2px !important;
+}
+@media(max-width:640px) {
+  .rack3-carton-lid { height:1.25rem !important; }
+  .rack3-carton-front { inset:1.25rem 0 .12rem !important; }
+  .rack3-carton-tape-center { height:1.42rem !important; }
+  .rack3-carton-tape-left,
+  .rack3-carton-tape-right { top:.7rem !important; height:1.72rem !important; }
+  .rack3-carton-label {
+    top:1.88rem !important;
+    width:25% !important;
+    min-height:1.58rem !important;
+    padding:.12rem .14rem !important;
+  }
+  .rack3-carton-label strong { font-size:7px !important; }
+  .rack3-carton-label > span b { font-size:6px !important; }
+}
