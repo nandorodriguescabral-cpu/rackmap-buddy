@@ -1068,13 +1068,9 @@ function CelulaCaixa({
           <span className="rack3-carton-tape rack3-carton-tape-right" />
           <span className="rack3-carton-front">
             <span className="rack3-carton-mark" aria-hidden="true">↑↑</span>
-            <span className="rack3-carton-label" aria-label={`Etiqueta do produto ${principal.sku}`}>
-              <span className="rack3-label-date">{validadeEtiqueta ? `${validadeEtiqueta.slice(0, 2)}/${validadeEtiqueta.slice(-2)}` : "—/—"}</span>
+            <span className="rack3-carton-label" aria-label={`SKU ${principal.sku}, validade ${validadeEtiqueta || "não informada"}`}>
+              <span className="rack3-label-date">{validadeEtiqueta || "—"}</span>
               <strong className="rack3-label-sku">{principal.sku}</strong>
-              <span className="rack3-label-description">{principal.descricao || "PRODUTO SEM DESCRIÇÃO"}</span>
-              <span className="rack3-label-weight" aria-hidden="true"></span>
-              <i className="rack3-label-barcode" aria-hidden="true" />
-              <i className="rack3-label-sidebarcode" aria-hidden="true" />
             </span>
           </span>
           <span className="rack3-carton-count">{ocupados.length}/6 CAIXAS NA POSIÇÃO</span>
