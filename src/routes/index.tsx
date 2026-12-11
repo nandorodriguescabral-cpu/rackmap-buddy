@@ -222,12 +222,12 @@ function Painel() {
   return (
     <AppShell title="Painel">
 
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="vd-dashboard-hero flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight">
+          <h2 className="text-[25px] font-semibold tracking-[-0.04em] text-white sm:text-[32px]">
             Olá{primeiroNome ? `, ${primeiroNome}` : ""}!
           </h2>
-          <p className="text-sm text-muted-foreground">Resumo do seu estoque e endereçamento.</p>
+          <p className="mt-1 text-sm text-white/65">Resumo operacional do estoque e endereçamento.</p>
         </div>
         <div className="flex items-center gap-3">
         <Button
@@ -267,7 +267,7 @@ function Painel() {
         </div>
       </div>
 
-      <section className="mt-5 rounded-xl border border-border/80 bg-card p-4 shadow-[0_1px_3px_rgba(15,35,65,0.04)] sm:p-5">
+      <section className="vd-progress-panel mt-5 rounded-2xl border border-border/80 bg-card p-5 shadow-[0_12px_36px_rgba(15,35,65,0.045)] sm:p-7">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Acompanhamento do estoque</p>
@@ -283,7 +283,7 @@ function Painel() {
         </div>
       </section>
 
-      <div className="mt-3 grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:gap-4 xl:grid-cols-4">
         <Kpi
           icone={Package}
           tom="primary"
@@ -495,7 +495,7 @@ function Painelzinho({
   children: React.ReactNode;
 }) {
   return (
-    <section className={`rounded-xl border border-border bg-card p-4 shadow-sm ${className ?? ""}`}>
+    <section className={`vd-panel rounded-2xl border border-border/80 bg-card p-5 shadow-[0_8px_28px_rgba(15,35,65,0.035)] sm:p-6 ${className ?? ""}`}>
       <h3 className="mb-3 text-sm font-semibold tracking-tight">{titulo}</h3>
       {children}
     </section>
@@ -526,7 +526,7 @@ function Kpi({
   progresso?: number;
 }) {
   return (
-    <div className="group rounded-xl border border-border/80 bg-card p-3 shadow-[0_1px_3px_rgba(15,35,65,0.04)] transition-[border-color,box-shadow] duration-150 hover:border-primary/25 hover:shadow-sm">
+    <div className="vd-kpi group rounded-2xl border border-border/80 bg-card p-4 shadow-[0_8px_26px_rgba(15,35,65,0.035)] transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-[0_18px_38px_rgba(15,35,65,0.09)] sm:p-5">
       <div className="flex items-center justify-between gap-2">
         <p className="min-w-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{rotulo}</p>
         <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${tons[tom]}`}>
