@@ -26,9 +26,8 @@ import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useApp } from "@/lib/store";
-import { AvatarColaborador, AVATAR_PADRAO } from "@/components/AvatarColaborador";
-import { AvatarBuilder } from "@/components/humation/avatar-builder";
-import type { HumationAvatarBuilderState } from "@/lib/humation/avatar-state";
+import { AvatarColaborador, AVATAR_PADRAO, type AvatarConfig } from "@/components/AvatarColaborador";
+import { AvatarBuilder } from "@/components/AvatarBuilder";
 
 export const Route = createFileRoute("/perfil")({
   head: () => ({
@@ -104,15 +103,15 @@ function Perfil() {
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [escuro, setEscuro] = useState(false);
   const [notif, setNotif] = useState<Notificacoes>(NOTIF_PADRAO);
-  const [avatar, setAvatar] = useState<HumationAvatarBuilderState>(AVATAR_PADRAO);
+  const [avatar, setAvatar] = useState<AvatarConfig>(AVATAR_PADRAO);
   const [avatarCarregado, setAvatarCarregado] = useState(false);
 
   useEffect(() => {
     setNome(perfil?.nome ?? "");
     setEmail(perfil?.email ?? usuario?.email ?? "");
     if (perfil) {
-      const salvo = perfil.avatar_config as unknown as Partial<HumationAvatarBuilderState> | null;
-      setAvatar(salvo?.selections && salvo?.colors ? { ...AVATAR_PADRAO, ...salvo, selections: { ...AVATAR_PADRAO.selections, ...salvo.selections }, colors: { ...AVATAR_PADRAO.colors, ...salvo.colors } } as HumationAvatarBuilderState : AVATAR_PADRAO);
+      const salvo = perfil.avatar_config as unknown as Partial<AvatarConfig> | null;
+      setAvatar(salvo && (salvo.style || salvo.top || salvo.clothing) ? { ...AVATAR_PADRAO, ...salvo } : AVATAR_PADRAO);
       setAvatarCarregado(true);
     }
   }, [perfil, usuario]);
@@ -229,12 +228,12 @@ function Perfil() {
   return (
     <AppShell title="Configurações do usuário">
       <div className="grid gap-4 lg:grid-cols-2">
-        <Secao icone={UserCog} titulo="Meu avatar" descricao="Monte seu personagem com estilos, acessórios e cores. As alterações aparecem nas telas de colaboradores depois de salvar.">
+        <Secao icone={UserCog} titulo="Meu avatar" descricao="Personalize seu personagem em estilo cartoon. As alterações aparecem nas telas de colaboradores depois de salvar.">
           <div className="mb-3 flex flex-col items-center gap-3 rounded-xl bg-muted/40 p-4 sm:flex-row">
             <AvatarColaborador config={avatar} tamanho={112} className="shadow-lg ring-4 ring-background" />
             <div className="min-w-0 flex-1 text-center sm:text-left">
-              <p className="text-sm font-semibold">Humation — Avatar Builder</p>
-              <p className="mt-1 text-xs text-muted-foreground">Personalização ilustrada, com combinações de peças e paleta de cores.</p>
+              <p className="text-sm font-semibold">Avatar Builder — Cartoon profissional</p>
+              <p className="mt-1 text-xs text-muted-foreground">Monte seu visual com diferentes rostos, cabelos, roupas e acessórios.</p>
               <Button className="mt-3" onClick={() => void salvarAvatar()} disabled={!avatarCarregado || ocupado === "avatar"}>
                 {ocupado === "avatar" && <Loader2 className="size-4 animate-spin" />} Salvar avatar
               </Button>
@@ -242,12 +241,7 @@ function Perfil() {
             </div>
           </div>
           <div className="overflow-hidden rounded-2xl border border-border">
-            <AvatarBuilder
-              value={avatar}
-              onChange={setAvatar}
-              title="Personalize seu personagem"
-              filename="vd-ams-avatar"
-            />
+            <AvatarBuilder value={avatar} onChange={setAvatar} />
           </div>
         </Secao>
         <Secao icone={User} titulo="Meu perfil" descricao="Dados da sua conta de acesso.">
