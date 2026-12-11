@@ -86,7 +86,7 @@ export function AvatarBuilder({
 
   const indiceAtual = (campo: keyof AvatarConfig, lista: string[]) => {
     const atual = (value[campo] as string) || "";
-    return atual ? Math.max(1, lista.indexOf(atual) + 1) : 0;
+    const encontrado = lista.indexOf(atual);\n    return atual && encontrado >= 0 ? encontrado + 1 : 0;
   };
 
   const aleatorio = () => {
