@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { enderecoCompleto, pesquisar, useApp } from "@/lib/store";
 import { enderecoCurto, rotuloRua } from "@/lib/endereco";
 import { cn } from "@/lib/utils";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { buscar, criarIndice, normalizarTexto } from "@/lib/busca";
 import { useDados } from "@/lib/dados-cache";
 import { listarLayouts, subendereco, type LayoutInterno } from "@/lib/layout-interno";
@@ -73,6 +74,7 @@ function Pesquisa() {
   const { pronto, carregar, produtos, posicoes, materiais, carregandoMateriais } = useApp();
   const admin = useAuth((s) => s.admin);
   const [termo, setTermo] = useState(q ?? "");
+  const [produtoDetalhe, setProdutoDetalhe] = useState<string | null>(null);
   const [consulta, setConsulta] = useState(q ?? "");
   const [filtrosEndereco, setFiltrosEndereco] = useState<FiltroEndereco[]>([]);
   const [filtrosEstoque, setFiltrosEstoque] = useState<FiltroEstoque[]>([]);
@@ -678,11 +680,11 @@ function Pesquisa() {
                     <div className="flex min-w-0 flex-col gap-2">
                       {/* Foto em destaque no formato de catálogo */}
                       <div className="relative flex min-w-0 flex-col gap-3">
-                        <div className="relative aspect-square w-full overflow-hidden bg-white p-2">
+                        <button type="button" onClick={() => setProdutoDetalhe(r.codigo)} aria-label={`Ver detalhes do produto ${r.codigo}`} className="group/image relative block aspect-square w-full overflow-hidden bg-white p-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
                           {img?.urlImagem ? (
                             <img src={img.urlImagem} alt={`Foto do produto ${r.codigo}`} loading="lazy" decoding="async" className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]" onError={(e) => { e.currentTarget.style.display = "none"; }} />
                           ) : <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-muted/30 text-muted-foreground/45"><ImageOff className="size-12" aria-hidden /><span className="text-[10px] font-medium uppercase tracking-wider">Imagem indisponível</span></div>}
-                        </div>
+                        </button>
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                             <p className="font-mono text-xl font-extrabold leading-none tracking-wide text-foreground">{r.codigo}</p>
@@ -910,6 +912,97 @@ function Pesquisa() {
                         </span>
                       </div>
                     </div>
+                    <Dialog open={produtoDetalhe === r.codigo} onOpenChange={(open) => setProdutoDetalhe(open ? r.codigo : null)}>
+                      <DialogContent className="max-h-[92vh] w-[min(1100px,96vw)] max-w-none overflow-hidden rounded-none border-0 p-0 sm:rounded-none">
+                        <div className="grid max-h-[92vh] grid-cols-1 overflow-y-auto md:grid-cols-2 md:overflow-hidden">
+                          <div className="relative flex min-h-[300px] items-center justify-center bg-white p-6 md:min-h-[620px] md:p-10">
+                            {img?.urlImagem ? (
+                              <img src={img.urlImagem} alt={`Foto ampliada do produto ${r.codigo}`} className="max-h-[72vh] w-full object-contain" />
+                            ) : (
+                              <div className="flex flex-col items-center gap-3 text-muted-foreground/50">
+                                <ImageOff className="size-16" />
+                                <span className="text-xs font-semibold uppercase tracking-widest">Imagem indisponível</span>
+                              </div>
+                            )}
+                          </div>
+                          <div className="min-w-0 overflow-y-auto border-t border-border bg-card p-6 md:border-l md:border-t-0 md:p-8">
+                            <DialogHeader className="space-y-3 text-left">
+                              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Ficha do produto</p>
+                              <DialogTitle className="font-mono text-3xl font-extrabold tracking-tight">{r.codigo}</DialogTitle>
+                              <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
+                                {r.naBaseGeral ? r.descricao || "Produto sem descrição cadastrada." : "Produto não encontrado na Base Geral."}
+                              </DialogDescription>
+                            </DialogHeader>
+                            <div className="mt-7 grid grid-cols-2 gap-x-5 gap-y-6 border-y border-border py-5">
+                              <div>
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Estoque no sistema</p>
+                                <p className={cn("mt-1 text-xl font-bold tabular-nums", r.estoque > 0 ? "text-success" : "text-destructive")}>{r.estoque != null ? `${r.estoque.toLocaleString("pt-BR")} un.` : "Não informado"}</p>
+                              </div>
+                              <div>
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Situação de endereço</p>
+                                <p className="mt-1 text-sm font-semibold">{enderecosDoSku.length || enderecosDinamicos.length ? "Endereçado" : "Sem endereço"}</p>
+                              </div>
+                              <div>
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Caixas fechadas</p>
+                                <p className="mt-1 text-xl font-bold tabular-nums">{espacosCaixas.length} <span className="text-xs font-medium text-muted-foreground">registradas</span></p>
+                                <p className="mt-1 text-xs text-muted-foreground">{caixasDisponiveis.length} disponíveis · {caixasRetiradas.length} retiradas</p>
+                              </div>
+                              <div>
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Separação interna</p>
+                                <p className="mt-1 text-xl font-bold tabular-nums">{internos.length} <span className="text-xs font-medium text-muted-foreground">posições</span></p>
+                              </div>
+                            </div>
+                            <section className="mt-6">
+                              <h3 className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-muted-foreground">Endereços oficiais</h3>
+                              {enderecosDoSku.length ? (
+                                <div className="mt-3 space-y-2">
+                                  {enderecosDoSku.map((p) => (
+                                    <button key={p.id} onClick={() => { setProdutoDetalhe(null); navigate({ to: "/mapa", search: { pos: p.id } }); }} className="flex w-full items-center justify-between border border-border px-3 py-3 text-left text-xs transition-colors hover:border-primary/50 hover:bg-primary/[0.03]">
+                                      <span className="font-semibold">{rotuloRua(p.estacao).toUpperCase()} · RACK {String(p.rack).padStart(2, "0")} · LINHA {p.linha} · COLUNA {String(p.coluna).toUpperCase()}</span>
+                                      <ChevronRight className="ml-2 size-4 shrink-0 text-primary" />
+                                    </button>
+                                  ))}
+                                </div>
+                              ) : <p className="mt-2 text-sm text-muted-foreground">Nenhum endereço oficial cadastrado.</p>}
+                            </section>
+                            {sugestaoFefo && (
+                              <section className="mt-6 border-l-2 border-success/60 bg-success/[0.04] px-4 py-3">
+                                <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-success">Sugestão de retirada · FEFO</h3>
+                                <p className="mt-1 text-sm font-bold">RACK {sugestaoFefo.rack} · LINHA {sugestaoFefo.linha} · COLUNA {String(sugestaoFefo.coluna).toUpperCase()}</p>
+                                <p className="mt-1 text-xs text-muted-foreground">Validade mais próxima: {rotuloValidade(sugestaoFefo.validade)}</p>
+                                <button onClick={() => { setProdutoDetalhe(null); navigate({ to: "/caixas-fechadas", search: { endereco: sugestaoFefo.endereco, sku: r.codigo, edicao: true } }); }} className="mt-3 text-xs font-bold text-success underline-offset-4 hover:underline">Abrir posição sugerida</button>
+                              </section>
+                            )}
+                            {!!grupos.length && (
+                              <section className="mt-6">
+                                <h3 className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-muted-foreground">Caixas disponíveis por endereço</h3>
+                                <div className="mt-2 flex flex-wrap gap-2">
+                                  {grupos.map((g) => <button key={g.endereco} onClick={() => { setProdutoDetalhe(null); navigate({ to: "/caixas-fechadas", search: { endereco: g.endereco, sku: r.codigo, edicao: true } }); }} className="border border-border px-3 py-2 text-xs font-semibold hover:border-primary/50">{g.endereco} · {g.espacos.length} CX</button>)}
+                                </div>
+                              </section>
+                            )}
+                            {!!enderecosDinamicos.length && (
+                              <section className="mt-6">
+                                <h3 className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-muted-foreground">Endereçamento dinâmico</h3>
+                                <div className="mt-2 space-y-1 text-xs text-muted-foreground">{enderecosDinamicos.map((localizacao, i) => <p key={localizacao.posicaoId ?? i}>{rotuloLocalizacaoDinamica(localizacao)}</p>)}</div>
+                              </section>
+                            )}
+                            {!!internos.length && (
+                              <section className="mt-6">
+                                <h3 className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-muted-foreground">Posições de separação</h3>
+                                <div className="mt-2 flex flex-wrap gap-2">{internos.map(({ layout, sub }) => <button key={`${layout.id}-${sub}`} onClick={() => { setProdutoDetalhe(null); navigate({ to: "/layout-interno", search: { pos: layout.posicaoId } }); }} className="border border-border px-3 py-2 text-xs hover:border-primary/50">{subendereco(layout, sub)}</button>)}</div>
+                              </section>
+                            )}
+                            {!!alocacoes.length && (
+                              <section className="mt-6">
+                                <h3 className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-muted-foreground">Referência SGI</h3>
+                                <div className="mt-2 space-y-1 text-xs text-muted-foreground">{alocacoes.map((a, i) => <p key={`${a.sku}-${a.endereco}-${i}`}>{a.endereco || [a.rua, a.rack, a.nivel, a.posicao].filter(Boolean).join("-")}{a.situacao ? ` · ${a.situacao}` : ""}</p>)}</div>
+                              </section>
+                            )}
+                          </div>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
                   </li>
               );
             })}
