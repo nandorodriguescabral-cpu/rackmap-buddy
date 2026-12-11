@@ -4408,3 +4408,60 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label .rack3-label
     transform: translate(-50%, -50%) !important;
   }
 }
+
+
+/* Etiqueta da caixa: proporção mais compacta e campos lado a lado em metades iguais. */
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  align-items: stretch !important;
+  justify-items: stretch !important;
+  gap: 0 !important;
+  box-sizing: border-box !important;
+  width: 56% !important;
+  min-width: 0 !important;
+  min-height: 2.55rem !important;
+  height: 2.55rem !important;
+  padding: .12rem !important;
+  overflow: hidden !important;
+  border: 1px solid #cbd2d9 !important;
+  background: #fff !important;
+}
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-label-date,
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-label-sku {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 .08rem !important;
+  overflow: hidden !important;
+  color: #172333 !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: clamp(7px, .58rem, 10px) !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  letter-spacing: -.035em !important;
+  text-align: center !important;
+  text-overflow: clip !important;
+  white-space: nowrap !important;
+}
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-label-date {
+  border-right: 1px solid #cbd2d9 !important;
+  background: #f3f6f8 !important;
+}
+@media (max-width: 640px) {
+  html body .rack3-load .rack3-carton-front > span.rack3-carton-label {
+    width: 60% !important;
+    min-height: 2.4rem !important;
+    height: 2.4rem !important;
+    padding: .1rem !important;
+  }
+  html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-label-date,
+  html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-label-sku {
+    font-size: clamp(7px, 2vw, 9px) !important;
+  }
+}
