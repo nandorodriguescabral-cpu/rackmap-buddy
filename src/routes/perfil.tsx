@@ -236,16 +236,30 @@ function Perfil() {
             </div>
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <label className="text-xs font-medium">Gênero
-              <select className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={avatar.genero} onChange={e => setAvatar(v => ({...v, genero:e.target.value as AvatarConfig["genero"]}))}>
-                <option value="feminino">Feminino</option><option value="masculino">Masculino</option><option value="neutro">Neutro</option>
-              </select>
-            </label>
-            <label className="text-xs font-medium">Cabelo
-              <select className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={avatar.penteado} onChange={e => setAvatar(v => ({...v, penteado:e.target.value as AvatarConfig["penteado"]}))}>
-                <option value="curto">Curto</option><option value="medio">Médio</option><option value="longo">Longo</option><option value="cacheado">Cacheado</option><option value="coque">Coque</option><option value="careca">Sem cabelo</option>
-              </select>
-            </label>
+            <div className="sm:col-span-2">
+              <p className="mb-2 text-xs font-medium">Formato do personagem</p>
+              <div className="grid grid-cols-3 gap-2">
+                {([{valor:"feminino",titulo:"Feminino"},{valor:"masculino",titulo:"Masculino"},{valor:"neutro",titulo:"Neutro"}] as const).map(op => (
+                  <button key={op.valor} type="button" onClick={() => setAvatar(v => ({...v,genero:op.valor}))} aria-pressed={avatar.genero===op.valor}
+                    className={`flex flex-col items-center gap-1 rounded-xl border-2 p-2 transition-all ${avatar.genero===op.valor ? "border-primary bg-primary/10" : "border-border bg-background hover:border-primary/50"}`}>
+                    <AvatarColaborador config={{...avatar,genero:op.valor}} tamanho={70} className="rounded-2xl"/>
+                    <span className="text-[11px] font-medium">{op.titulo}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="sm:col-span-2">
+              <p className="mb-2 text-xs font-medium">Penteado</p>
+              <div className="grid grid-cols-3 gap-2">
+                {([{valor:"curto",titulo:"Curto"},{valor:"medio",titulo:"Médio"},{valor:"longo",titulo:"Longo"},{valor:"cacheado",titulo:"Cacheado"},{valor:"coque",titulo:"Coque"},{valor:"careca",titulo:"Sem cabelo"}] as const).map(op => (
+                  <button key={op.valor} type="button" onClick={() => setAvatar(v => ({...v,penteado:op.valor}))} aria-pressed={avatar.penteado===op.valor}
+                    className={`flex flex-col items-center gap-1 rounded-xl border-2 p-2 transition-all ${avatar.penteado===op.valor ? "border-primary bg-primary/10" : "border-border bg-background hover:border-primary/50"}`}>
+                    <AvatarColaborador config={{...avatar,penteado:op.valor}} tamanho={70} className="rounded-2xl"/>
+                    <span className="text-[11px] font-medium">{op.titulo}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="sm:col-span-2">
               <p className="mb-2 text-xs font-medium">Acessórios de rosto</p>
               <div className="grid grid-cols-3 gap-2">
@@ -268,15 +282,23 @@ function Perfil() {
                 ))}
               </div>
             </div>
-            <label className="text-xs font-medium">Barba e bigode
-              <select className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={avatar.barba} onChange={e => setAvatar(v => ({...v, barba:e.target.value as AvatarConfig["barba"]}))}>
-                <option value="nenhuma">Nenhum</option><option value="curta">Barba curta</option><option value="cheia">Barba cheia</option><option value="bigode">Bigode</option>
-              </select>
-            </label>
+            <div className="sm:col-span-2">
+              <p className="mb-2 text-xs font-medium">Barba e bigode</p>
+              <div className="grid grid-cols-4 gap-2">
+                {([{valor:"nenhuma",titulo:"Nenhuma"},{valor:"curta",titulo:"Curta"},{valor:"cheia",titulo:"Cheia"},{valor:"bigode",titulo:"Bigode"}] as const).map(op => (
+                  <button key={op.valor} type="button" onClick={() => setAvatar(v => ({...v,barba:op.valor}))} aria-pressed={avatar.barba===op.valor}
+                    className={`flex min-w-0 flex-col items-center gap-1 rounded-xl border-2 p-1.5 transition-all ${avatar.barba===op.valor ? "border-primary bg-primary/10" : "border-border bg-background hover:border-primary/50"}`}>
+                    <AvatarColaborador config={{...avatar,barba:op.valor}} tamanho={64} className="rounded-xl"/>
+                    <span className="text-[10px] font-medium">{op.titulo}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
           <div className="mt-4 space-y-3">
             <div><p className="mb-2 text-xs font-medium">Tom de pele</p><div className="flex flex-wrap gap-2">{AVATAR_OPCOES.pele.map(c => <button key={c} type="button" aria-label={`Tom de pele ${c}`} onClick={() => setAvatar(v => ({...v, pele:c}))} className={`size-8 rounded-full border-2 ${avatar.pele===c ? "border-primary ring-2 ring-primary/25" : "border-border"}`} style={{backgroundColor:c}} />)}</div></div>
             <div><p className="mb-2 text-xs font-medium">Cor do cabelo</p><div className="flex flex-wrap gap-2">{AVATAR_OPCOES.cabelo.map(c => <button key={c} type="button" aria-label={`Cor de cabelo ${c}`} onClick={() => setAvatar(v => ({...v, cabelo:c}))} className={`size-8 rounded-full border-2 ${avatar.cabelo===c ? "border-primary ring-2 ring-primary/25" : "border-border"}`} style={{backgroundColor:c}} />)}</div></div>
+            <div><p className="mb-2 text-xs font-medium">Cor dos olhos</p><div className="flex flex-wrap gap-2">{AVATAR_OPCOES.olhos.map(c => <button key={c} type="button" aria-label={`Cor dos olhos ${c}`} onClick={() => setAvatar(v => ({...v, olhos:c}))} className={`size-8 rounded-full border-2 ${avatar.olhos===c ? "border-primary ring-2 ring-primary/25" : "border-border"}`} style={{backgroundColor:c}} />)}</div></div>
           </div>
         </Secao>
         <Secao icone={User} titulo="Meu perfil" descricao="Dados da sua conta de acesso.">
