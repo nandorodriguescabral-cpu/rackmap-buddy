@@ -667,6 +667,6 @@ function Kpi({
           <div className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out" style={{ width: `${Math.max(0, Math.min(100, progresso))}%` }} />
         </div>
       )}
-    </div>
+    </button>
   );
 }
