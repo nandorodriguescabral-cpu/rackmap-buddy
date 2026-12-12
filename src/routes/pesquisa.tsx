@@ -936,7 +936,7 @@ function Pesquisa() {
                             <div className="mt-7 grid grid-cols-2 gap-x-5 gap-y-6 border-y border-border py-5">
                               <div>
                                 <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Estoque no sistema</p>
-                                <p className={cn("mt-1 text-xl font-bold tabular-nums", r.estoque > 0 ? "text-success" : "text-destructive")}>{r.estoque != null ? `${r.estoque.toLocaleString("pt-BR")} un.` : "Não informado"}</p>
+                                <p className={cn("mt-1 text-xl font-bold tabular-nums", r.estoque != null && r.estoque > 0 ? "text-success" : "text-destructive")}>{r.estoque != null ? `${r.estoque.toLocaleString("pt-BR")} un.` : "Não informado"}</p>
                               </div>
                               <div>
                                 <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Situação de endereço</p>

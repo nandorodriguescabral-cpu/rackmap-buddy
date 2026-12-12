@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Inspecionar o commit externo e comparar workspace com origin/main antes das correções.
+- [x] Corrigir bloqueios reais de compilação sem mudanças cosméticas ou operacionais.
+- [x] Confirmar o resultado automático do Lovable, a compilação completa e a atualização da prévia no navegador.
+
 - [x] Corrigir normalização, PDV, persistência e contagem individual de SKUs.
 - [x] Implementar endereçamento em massa com prévia e bloqueio de conflitos.
 - [x] Verificar exportação repetida sem alterar endereços e executar testes de persistência.
