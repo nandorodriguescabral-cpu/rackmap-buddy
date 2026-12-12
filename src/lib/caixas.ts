@@ -34,7 +34,7 @@ export function estadoValidade(iso: string | null, hoje = new Date()): EstadoVal
 }
 
 export const rotuloValidade = (iso: string | null) =>
-  iso ? `${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "";
+  iso ? `${iso.slice(5, 7)}/${iso.slice(2, 4)}` : "";
 
 /** "04/2030", "042030" ou "4/30" -> "2030-04-01". */
 export function validadeParaIso(texto: string): string | null {
