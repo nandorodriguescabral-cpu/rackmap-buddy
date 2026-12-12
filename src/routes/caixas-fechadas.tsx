@@ -1115,7 +1115,7 @@ function VisualizacaoZoomPosicao({
   pos: PosicaoCaixa;
   statusEspacos: MapaStatusEspacos;
 }) {
-  const ocupados = [...pos.espacos].filter((e) => e.sku).sort((a, b) => a.slot - b.slot);
+  const ocupados = [...pos.espacos].filter((e) => e.sku).sort((a, b) => b.slot - a.slot);
   const fisicosOcupados = pos.espacos.filter((e) => (statusEspacos[e.sheetRow] ?? "livre") !== "livre").length;
 
   return (
