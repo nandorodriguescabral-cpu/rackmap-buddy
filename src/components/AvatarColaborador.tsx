@@ -51,8 +51,8 @@ export function AvatarColaborador({
 
   return (
     <div
-      className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-[28%] bg-muted ${className}`}
-      style={{ width: tamanho, height: tamanho }}
+      className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted ${className}`}
+      style={{ width: tamanho, height: tamanho, backgroundColor: config?.background_color || undefined }}
     >
       {imagem ? (
         <img src={imagem} alt="Avatar do colaborador" className="h-full w-full object-contain" />
