@@ -4923,3 +4923,83 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
   background: rgba(116,18,30,.38) !important;
   border-color: rgba(116,18,30,.55) !important;
 }
+
+
+/* Correção da réplica ampliada: fitas verdes presas à aba e à face, sem flutuar. */
+.rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-tape-center {
+  position: absolute !important;
+  top: .08rem !important;
+  left: 43% !important;
+  right: auto !important;
+  width: 14% !important;
+  height: 1.5rem !important;
+  z-index: 7 !important;
+  transform: none !important;
+  background: linear-gradient(90deg,#276e60,#347e70 50%,#276e60) !important;
+}
+.rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-tape-left,
+.rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-tape-right {
+  position: absolute !important;
+  top: 1.05rem !important;
+  width: 2.8% !important;
+  height: 1.75rem !important;
+  z-index: 7 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: linear-gradient(90deg,#24695c,#348274 50%,#24695c) !important;
+  box-shadow: inset 1px 0 rgba(255,255,255,.16), inset -1px 0 rgba(0,0,0,.12) !important;
+  transform-origin: top center !important;
+}
+.rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-tape-left {
+  left: 35.8% !important;
+  right: auto !important;
+  transform: rotate(12deg) !important;
+}
+.rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-tape-right {
+  left: 61.4% !important;
+  right: auto !important;
+  transform: rotate(-12deg) !important;
+}
+
+/* Seta de orientação com tamanho proporcional à caixa ampliada. */
+.rack-position-dialog .rack-position-stack-item .rack3-carton-mark {
+  left: .58rem !important;
+  bottom: .48rem !important;
+  width: 2.05rem !important;
+  height: 2.05rem !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 1.3rem !important;
+  line-height: 1 !important;
+  letter-spacing: -.12em !important;
+  z-index: 8 !important;
+}
+
+/* A caixa é recolhida de baixo para cima; não se desloca para baixo. */
+.rack-position-dialog .rack-position-stack-item.is-exiting {
+  pointer-events: none !important;
+  transform-origin: center bottom !important;
+  animation: rack-carton-exit-bottom-up 520ms cubic-bezier(.22,.72,.25,1) forwards !important;
+}
+@keyframes rack-carton-exit-bottom-up {
+  0% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+    transform: translateY(0) scale(.0 + 1);
+    filter: blur(0);
+  }
+  45% {
+    opacity: .72;
+    clip-path: inset(0 0 42% 0);
+    transform: translateY(-5px) scale(.985);
+    filter: blur(.5px);
+  }
+  100% {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(-10px) scale(.97);
+    filter: blur(2px);
+  }
+}
