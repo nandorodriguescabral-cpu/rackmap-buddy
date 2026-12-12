@@ -5050,3 +5050,24 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
     padding: 2rem 1.75rem !important;
   }
 }
+
+
+/* Detalhes da posição: janela e cartões dos espaços com cantos rigorosamente retos. */
+html body .rack-position-dialog,
+html body [data-radix-dialog-content]:has(.vd-position-header) {
+  border-radius: 0 !important;
+}
+html body .rack-position-dialog {
+  padding: 0 !important;
+}
+html body .rack-position-dialog .vd-position-metric,
+html body .rack-position-dialog .vd-position-status,
+html body .rack-position-dialog .vd-position-header,
+html body .rack-position-dialog .vd-position-location span,
+html body .rack-position-dialog .vd-position-status span,
+html body .rack-position-dialog .vd-position-summary,
+html body .rack-position-dialog .vd-position-summary *,
+html body .rack-position-dialog ul.max-h-\\[45vh\\] > li,
+html body .rack-position-dialog ul.max-h-\\[45vh\\] > li .size-6 {
+  border-radius: 0 !important;
+}
