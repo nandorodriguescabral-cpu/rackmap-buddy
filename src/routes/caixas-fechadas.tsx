@@ -774,6 +774,8 @@ function CaixasFechadas() {
                       <p className="truncate text-[10px] text-muted-foreground">{item.descricao || "Descrição não cadastrada"}</p>
                     </td>
                     <td className="px-3 py-2.5 text-right font-mono text-sm font-bold tabular-nums">{item.caixas}</td>
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums">{item.unidadesPorCaixa?.toLocaleString("pt-BR") ?? "—"}</td>
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums">{item.unidadesPorCaixa ? (item.caixas * item.unidadesPorCaixa).toLocaleString("pt-BR") : "—"}</td>
                     <td className="px-3 py-2.5 text-right font-mono tabular-nums">{item.saidas}</td>
                     <td className="px-3 py-2.5 text-right font-mono tabular-nums">{item.unidadesSaida}</td>
                   </tr>
