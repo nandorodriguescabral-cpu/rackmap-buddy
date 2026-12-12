@@ -1493,7 +1493,7 @@ function EditorSku({
     }
   };
   const formatarValidade = (texto: string) => {
-    const digitos = texto.replace(/\D/g, "").slice(0, 6);
+    const digitos = texto.replace(/\D/g, "").slice(0, 4);
     return digitos.length > 2 ? `${digitos.slice(0, 2)}/${digitos.slice(2)}` : digitos;
   };
   const validarSkuNaBase = async (entrada: string) => {
@@ -1557,16 +1557,16 @@ function EditorSku({
       const datas = [...datasComDia, ...datasMesAno].map(({ mes, ano: anoBruto }) => {
         if (!mes || !anoBruto) return "";
         const mesFormatado = mes.padStart(2, "0");
-        const ano = anoBruto.length === 2 ? `20${anoBruto}` : anoBruto;
+        const ano = anoBruto.slice(-2);
         return `${mesFormatado}/${ano}`;
       }).filter((data) => {
         const ano = Number(data.slice(3));
         return ano >= new Date().getFullYear() - 1 && ano <= new Date().getFullYear() + 15;
       });
       const detectada = datas[0];
-      if (!detectada) throw new Error("Não encontrei uma validade no formato MM/AAAA. Tente aproximar a câmera e melhorar a iluminação.");
+      if (!detectada) throw new Error("Não encontrei uma validade no formato MM/AA. Tente aproximar a câmera e melhorar a iluminação.");
       setValidade(detectada);
-      setAnoSeletor(Number(detectada.slice(3)));
+      setAnoSeletor(2000 + Number(detectada.slice(3)));
       fecharCamera();
       toast.success(`Validade reconhecida: ${detectada}. Confira antes de confirmar.`);
     } catch (erro) {
@@ -1577,13 +1577,13 @@ function EditorSku({
   };
 
   const salvarNovo = async () => {
-    const match = validade.match(/^(0[1-9]|1[0-2])\/(20\d{2})$/);
+    const match = validade.match(/^(0[1-9]|1[0-2])\/(\d{2})$/);
     if (!valor) { toast.error("Bipe ou informe o SKU."); return; }
-    if (!match) { toast.error("Validade inválida. Use MM/AAAA."); return; }
+    if (!match) { toast.error("Validade inválida. Use MM/AA."); return; }
     setValidandoSku(true);
     try {
       const skuConfirmado = await validarSkuNaBase(valor);
-      const iso = `${match[2]}-${match[1]}-01`;
+      const iso = `20${match[2]}-${match[1]}-01`;
       onAplicar(
         espaco,
         { sku: skuConfirmado, descricao: descricaoConhecida(skuConfirmado), validade: iso },
@@ -1698,8 +1698,8 @@ function EditorSku({
               onChange={(evento) => {
                 const formatada = formatarValidade(evento.target.value);
                 setValidade(formatada);
-                const partes = formatada.match(/^\d{2}\/(20\d{2})$/);
-                if (partes) setAnoSeletor(Number(partes[1]));
+                const partes = formatada.match(/^\d{2}\/(\d{2})$/);
+                if (partes) setAnoSeletor(2000 + Number(partes[1]));
               }}
               onKeyDown={(evento) => {
                 if (evento.key === "Enter") {
@@ -1708,8 +1708,8 @@ function EditorSku({
                 }
               }}
               className="mt-4 h-12 text-center font-mono text-lg font-semibold"
-              placeholder="MM/AAAA"
-                aria-label="Validade MM/AAAA"
+              placeholder="MM/AA"
+                aria-label="Validade MM/AA"
               />
               <Button type="button" variant="outline" className="h-12 shrink-0 px-3" onClick={() => setCameraAberta(true)} disabled={validandoSku || processandoOCR}>
                 <Camera className="mr-1.5 size-4" />
@@ -1725,7 +1725,7 @@ function EditorSku({
                     const novoAno = Number(evento.target.value);
                     setAnoSeletor(novoAno);
                     const mesAtual = validade.match(/^(0[1-9]|1[0-2])\//)?.[1];
-                    if (mesAtual) setValidade(`${mesAtual}/${novoAno}`);
+                    if (mesAtual) setValidade(`${mesAtual}/${String(novoAno).slice(-2)}`);
                   }}
                   className="mt-1 h-10 w-full rounded-md border border-border bg-background px-2 text-sm font-semibold text-foreground"
                 >
@@ -1739,7 +1739,7 @@ function EditorSku({
                   <button
                     key={mes}
                     type="button"
-                    onClick={() => setValidade(`${mes}/${anoSeletor}`)}
+                    onClick={() => setValidade(`${mes}/${String(anoSeletor).slice(-2)}`)}
                     className={cn(
                       "rounded-md border py-2 font-mono text-sm font-semibold",
                       validade.startsWith(`${mes}/`) ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-accent",
