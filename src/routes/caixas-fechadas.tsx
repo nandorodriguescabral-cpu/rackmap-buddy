@@ -1094,9 +1094,9 @@ function CelulaCaixa({
           <span className="rack3-carton-front">
             <span className="rack3-carton-mark" aria-hidden="true">↑↑</span>
             <span className="rack3-carton-label" aria-hidden="true">
-              <span className="rack3-label-top"><b>10/29</b><i /></span>
-              <strong className="rack3-label-code">53505</strong>
-              <span className="rack3-label-meta"><span>STAGE COND L/S INT KG</span><b>0.48</b></span>
+              <span className="rack3-label-top"><b>{validadeEtiqueta || "S/ VAL."}</b><i /></span>
+              <strong className="rack3-label-code">{principal.sku}</strong>
+              <span className="rack3-label-meta"><span>{principal.descricao || "PRODUTO"}</span></span>
               <span className="rack3-label-sub">200ml</span>
               <i className="rack3-label-barcode" />
             </span>
@@ -1181,9 +1181,9 @@ function VisualizacaoZoomPosicao({
                     <span className="rack3-carton-front">
                       <span className="rack3-carton-mark" aria-hidden="true">↑↑</span>
                       <span className="rack3-carton-label" aria-hidden="true">
-                        <span className="rack3-label-top"><b>10/29</b><i /></span>
-                        <strong className="rack3-label-code">53505</strong>
-                        <span className="rack3-label-meta"><span>STAGE COND L/S INT KG</span><b>0.48</b></span>
+                        <span className="rack3-label-top"><b>{validade || "S/ VAL."}</b><i /></span>
+                        <strong className="rack3-label-code">{caixa.sku}</strong>
+                        <span className="rack3-label-meta"><span>{caixa.descricao || "PRODUTO"}</span></span>
                         <span className="rack3-label-sub">200ml</span>
                         <i className="rack3-label-barcode" />
             </span>
