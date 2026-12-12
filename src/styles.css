@@ -4751,7 +4751,8 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
 .rack-position-dialog .rack-position-box-stack {
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  grid-auto-rows: 6.4rem !important;
+  grid-template-rows: repeat(3, 6.4rem) !important;
+  grid-auto-flow: column !important;
   align-content: end !important;
   align-items: stretch !important;
   justify-items: stretch !important;
@@ -4817,7 +4818,7 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
 }
 @media (max-height: 760px) and (min-width: 1024px) {
   .rack-position-dialog .rack-position-box-stack {
-    grid-auto-rows: 5.4rem !important;
+    grid-template-rows: repeat(3, 5.4rem) !important;
   }
   .rack-position-dialog .rack-position-stack-item {
     height: 5.4rem;
@@ -4830,7 +4831,7 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
 }
 @media (max-width: 640px) {
   .rack-position-dialog .rack-position-box-stack {
-    grid-auto-rows: 5rem !important;
+    grid-template-rows: repeat(3, 5rem) !important;
     width: min(100%, 28rem) !important;
     gap: .45rem !important;
   }
