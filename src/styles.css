@@ -4540,3 +4540,25 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
   transform: scaleX(1.12) !important;
 }
 }
+
+
+/* Ajuste da validade: contorno branco mais forte e data maior/mais larga. */
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-label-date {
+  box-sizing: border-box !important;
+  border: 2px solid #fff !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.9) !important;
+  background: #000 !important;
+  color: #fff !important;
+  font-size: clamp(7px, .56rem, 9px) !important;
+  font-weight: 900 !important;
+  letter-spacing: .015em !important;
+  transform: scaleX(1.2) !important;
+}
+@media (max-width: 640px) {
+  html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-label-date {
+    border: 2px solid #fff !important;
+    font-size: clamp(7px, 2.2vw, 9px) !important;
+    letter-spacing: .01em !important;
+    transform: scaleX(1.16) !important;
+  }
+}
