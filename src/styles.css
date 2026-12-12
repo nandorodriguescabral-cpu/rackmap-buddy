@@ -5224,3 +5224,114 @@ html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton 
     height: 54% !important;
   }
 }
+
+
+/* Correção fiel da etiqueta de referência: vertical, alinhada e sem inclinação artificial. */
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label,
+html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-label {
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 0 !important;
+  width: 29% !important;
+  height: 68% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  padding: 3px 4px 3px !important;
+  overflow: hidden !important;
+  border: 1px solid #d3d7dc !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,.18) !important;
+  transform: translate(-50%,-50%) !important;
+  transform-origin: center !important;
+  color: #101010 !important;
+  text-align: left !important;
+}
+html body .rack3-label-top {
+  display: flex !important;
+  flex: 0 0 29% !important;
+  align-items: stretch !important;
+  gap: 3px !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+html body .rack3-label-top > b {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  align-items: center !important;
+  min-width: 0 !important;
+  padding: 0 3px !important;
+  background: #050505 !important;
+  color: #fff !important;
+  font: 900 clamp(8px,1.05vw,15px)/.9 Arial,sans-serif !important;
+  letter-spacing: -.055em !important;
+  white-space: nowrap !important;
+}
+html body .rack3-label-top > i {
+  display: block !important;
+  flex: 0 0 13% !important;
+  min-width: 3px !important;
+  background: repeating-linear-gradient(90deg,#111 0 1px,#fff 1px 2px,#111 2px 3px,#fff 3px 4px) !important;
+}
+html body .rack3-label-code {
+  display: flex !important;
+  flex: 0 0 25% !important;
+  align-items: center !important;
+  padding: 1px 0 0 !important;
+  color: #080808 !important;
+  font: 900 clamp(10px,1.35vw,19px)/.9 Arial,sans-serif !important;
+  letter-spacing: -.045em !important;
+  white-space: nowrap !important;
+}
+html body .rack3-label-meta {
+  display: flex !important;
+  flex: 0 0 12% !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 2px !important;
+  width: 100% !important;
+  color: #20252a !important;
+  font: 800 clamp(4px,.42vw,6px)/1 Arial,sans-serif !important;
+  white-space: nowrap !important;
+}
+html body .rack3-label-meta > span { overflow: hidden !important; }
+html body .rack3-label-meta > b { font-size: 1.1em !important; }
+html body .rack3-label-sub {
+  display: block !important;
+  flex: 0 0 8% !important;
+  color: #252a30 !important;
+  font: 700 clamp(4px,.38vw,5px)/1 Arial,sans-serif !important;
+}
+html body .rack3-label-barcode {
+  display: block !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-height: 5px !important;
+  margin-top: 2px !important;
+  background: repeating-linear-gradient(90deg,#101010 0 1px,transparent 1px 2px,#101010 2px 4px,transparent 4px 5px,#101010 5px 6px,transparent 6px 8px) !important;
+  opacity: .98 !important;
+}
+@media (max-width: 640px) {
+  html body .rack3-load .rack3-carton-front > span.rack3-carton-label {
+    width: 29% !important;
+    height: 68% !important;
+    padding: 2px 3px !important;
+  }
+  html body .rack3-label-top > b { font-size: clamp(7px,2.3vw,10px) !important; }
+  html body .rack3-label-code { font-size: clamp(9px,2.8vw,13px) !important; }
+  html body .rack3-label-meta { font-size: clamp(3px,1.2vw,5px) !important; }
+  html body .rack3-label-sub { font-size: 4px !important; }
+  html body .rack3-label-barcode { min-height: 4px !important; }
+}
