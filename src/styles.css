@@ -5436,7 +5436,7 @@ html body .rack3-label-barcode {
   }
 }
 
-/* Mini código de barras vertical ao lado da validade da etiqueta. */
+/* Mini código de barras girado: barras horizontais em uma faixa vertical. */
 html body .rack3-label-top > i {
   display: block !important;
   flex: 0 0 18% !important;
@@ -5445,7 +5445,7 @@ html body .rack3-label-top > i {
   height: 100% !important;
   background-color: #fff !important;
   background-image: repeating-linear-gradient(
-    90deg,
+    0deg,
     #080808 0 1px,
     #fff 1px 2px,
     #080808 2px 3px,
