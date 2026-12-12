@@ -1439,6 +1439,7 @@ function EditorSku({
   const validadeRef = useRef<HTMLInputElement>(null);
   const skuRef = useRef<HTMLInputElement>(null);
   const timerBipagem = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const confirmacaoAutomatica = useRef(false);
   useEffect(() => {
     setSku(espaco.sku);
     setValidade(rotuloValidade(espaco.validade));
@@ -1568,7 +1569,7 @@ function EditorSku({
       setValidade(detectada);
       setAnoSeletor(2000 + Number(detectada.slice(3)));
       fecharCamera();
-      toast.success(`Validade reconhecida: ${detectada}. Confira antes de confirmar.`);
+      toast.success(`Validade reconhecida: ${detectada}. Confirmando automaticamente...`);
     } catch (erro) {
       setErroCamera(erro instanceof Error ? erro.message : "Não foi possível reconhecer a validade.");
     } finally {
@@ -1580,6 +1581,8 @@ function EditorSku({
     const match = validade.match(/^(0[1-9]|1[0-2])\/(\d{2})$/);
     if (!valor) { toast.error("Bipe ou informe o SKU."); return; }
     if (!match) { toast.error("Validade inválida. Use MM/AA."); return; }
+    if (confirmacaoAutomatica.current || validandoSku) return;
+    confirmacaoAutomatica.current = true;
     setValidandoSku(true);
     try {
       const skuConfirmado = await validarSkuNaBase(valor);
@@ -1601,11 +1604,18 @@ function EditorSku({
         if (!proximo) toast.success("Posição completa: limite de 6 SKUs atingido.");
       });
     } catch (erro) {
+      confirmacaoAutomatica.current = false;
       toast.error(erro instanceof Error ? erro.message : "Falha ao validar o SKU na Base Geral.");
     } finally {
       setValidandoSku(false);
     }
   };
+
+  useEffect(() => {
+    if (!etapaValidade || !/^(0[1-9]|1[0-2])\/\d{2}$/.test(validade)) return;
+    if (confirmacaoAutomatica.current || validandoSku) return;
+    void salvarNovo();
+  }, [validade, etapaValidade]);
 
   const salvarEdicao = async () => {
     if (!valor) {
