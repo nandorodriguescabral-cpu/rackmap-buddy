@@ -4914,3 +4914,12 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
     width: 22% !important;
   }
 }
+
+.rack-position-dialog .rack-position-stack-item.is-withdrawn .rack3-carton-lid {
+  border-color: #a92731 !important;
+  background: linear-gradient(180deg,#f5a0a0 0%,#d94a50 78%,#b92d39 100%) !important;
+}
+.rack-position-dialog .rack-position-stack-item.is-withdrawn .rack3-carton-tape {
+  background: rgba(116,18,30,.38) !important;
+  border-color: rgba(116,18,30,.55) !important;
+}
