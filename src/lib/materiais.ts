@@ -313,12 +313,13 @@ export type RegistroImportacao = {
   removidos: number;
   erros: number;
   created_at: string;
+  usuario_nome?: string | null;
 };
 
 export async function historicoImportacoes(): Promise<RegistroImportacao[]> {
   const { data } = await supabase
     .from("importacoes")
-    .select("id, tipo_base, nome_arquivo, total_registros, validos, novos, alteracoes, removidos, erros, created_at")
+    .select("id, tipo_base, nome_arquivo, total_registros, validos, novos, alteracoes, removidos, erros, created_at, usuario_nome")
     .order("created_at", { ascending: false })
     .limit(30);
   return (data as RegistroImportacao[]) ?? [];
