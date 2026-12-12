@@ -1238,7 +1238,41 @@ function PainelPosicaoCaixa({
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-muted-foreground">
+      {caixaParaRetirar ? (
+      <section key="selecao-colaborador" className="rack-withdrawal-screen" aria-label="Selecionar colaborador para retirada">
+        <header className="rack-withdrawal-header">
+          <button type="button" className="rack-withdrawal-back" onClick={() => { setCaixaParaRetirar(null); setResponsavelSelecionado(""); }}>
+            <span aria-hidden="true">←</span> Voltar à posição
+          </button>
+          <span className="rack-withdrawal-step">REGISTRO DE RETIRADA</span>
+          <h3>Quem está retirando?</h3>
+          <p>Selecione o colaborador responsável. A retirada será registrada imediatamente.</p>
+        </header>
+        <div className="rack-withdrawal-product">
+          <span className="rack-withdrawal-product-label">CAIXA SELECIONADA</span>
+          <strong>{caixaParaRetirar.sku}</strong>
+          <span>{caixaParaRetirar.descricao || "Produto sem descrição cadastrada"} · Espaço {caixaParaRetirar.slot}</span>
+        </div>
+        <div className="rack-withdrawal-people">
+          {nomes.map((nome) => (
+            <button key={nome} type="button" onClick={() => {
+              onAplicar(caixaParaRetirar, { status: statusRetirado, responsavel: nome }, "Retirada em Caixas Fechadas");
+              setCaixaParaRetirar(null);
+              setResponsavelSelecionado("");
+              toast.success(`Retirada registrada por ${nome}.`);
+            }} className="rack-withdrawal-person">
+              <AvatarColaborador config={avatarPorColaborador[nome] ?? null} tamanho={46} className="rounded-none" />
+              <span>{nome}</span>
+              <span className="rack-withdrawal-person-action">Selecionar <span aria-hidden="true">→</span></span>
+            </button>
+          ))}
+          {!nomes.length && <p className="rack-withdrawal-empty">Nenhum colaborador cadastrado.</p>}
+        </div>
+        <p className="rack-withdrawal-footnote">Ao selecionar, o sistema salva o responsável e retorna automaticamente aos detalhes da posição.</p>
+      </section>
+    ) : (
+      <>
+<p className="text-xs text-muted-foreground">
         {ocupados}/6 SKUs cadastrados nesta posição
       </p>
 
@@ -1364,72 +1398,9 @@ function PainelPosicaoCaixa({
         da planilha importada.
       </p>
 
-      <Dialog
-        open={Boolean(caixaParaRetirar)}
-        onOpenChange={(aberto) => {
-          if (!aberto) {
-            setCaixaParaRetirar(null);
-            setResponsavelSelecionado("");
-          }
-        }}
-      >
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Quem está retirando?</DialogTitle>
-            <DialogDescription>
-              Selecione o colaborador responsável pela retirada da caixa
-              {caixaParaRetirar ? ` SKU ${caixaParaRetirar.sku}` : ""}.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="max-h-[min(50dvh,360px)] space-y-1 overflow-y-auto py-1">
-            {nomes.map((nome) => (
-              <button
-                key={nome}
-                type="button"
-                onClick={() => setResponsavelSelecionado(nome)}
-                aria-pressed={responsavelSelecionado === nome}
-                className={cn(
-                  "flex min-h-11 w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-sm transition-colors",
-                  responsavelSelecionado === nome
-                    ? "border-primary bg-primary/10 font-semibold text-primary"
-                    : "border-border bg-background hover:bg-accent",
-                )}
-              >
-                <span className="flex min-w-0 items-center gap-3"><AvatarColaborador config={avatarPorColaborador[nome] ?? null} tamanho={36} className="rounded-xl" /><span>{nome}</span></span>
-                {responsavelSelecionado === nome && <span className="text-xs font-bold">Selecionado</span>}
-              </button>
-            ))}
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setCaixaParaRetirar(null);
-                setResponsavelSelecionado("");
-              }}
-            >
-              Cancelar
-            </Button>
-            <Button
-              type="button"
-              disabled={!responsavelSelecionado || !caixaParaRetirar}
-              onClick={() => {
-                if (!caixaParaRetirar || !responsavelSelecionado) return;
-                onAplicar(
-                  caixaParaRetirar,
-                  { status: statusRetirado, responsavel: responsavelSelecionado },
-                  "Retirada em Caixas Fechadas",
-                );
-                setCaixaParaRetirar(null);
-                setResponsavelSelecionado("");
-              }}
-            >
-              Confirmar retirada
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+
+      </>
+    )}
     </div>
   );
 }
