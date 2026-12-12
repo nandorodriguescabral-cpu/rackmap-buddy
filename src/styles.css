@@ -4740,67 +4740,96 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
 }
 
 
-/* Zoom da posição: empilhamento de todas as caixas cadastradas, de baixo para cima. */
+/* Zoom da posição: pilha compacta, com proporções próximas às caixas do Porta-Palete. */
+.rack-position-dialog .rack-position-zoom-object {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  justify-content: flex-end !important;
+  overflow: hidden !important;
+}
 .rack-position-dialog .rack-position-box-stack {
   display: flex;
-  width: min(100%, 25rem);
+  width: min(100%, 19rem);
+  max-height: 100%;
   flex-direction: column-reverse;
   align-items: stretch;
   justify-content: flex-start;
   gap: 2px;
-  padding: 0 .8rem;
+  padding: 0 .55rem;
 }
 .rack-position-dialog .rack-position-stack-item {
   position: relative;
+  flex: 0 0 clamp(2rem, 4vh, 2.55rem);
   width: 100%;
-  height: clamp(2.6rem, 5.2vh, 3.5rem);
-  min-height: 2.6rem;
-  filter: drop-shadow(0 2px 2px rgba(45,32,18,.16));
+  height: clamp(2rem, 4vh, 2.55rem);
+  min-height: clamp(2rem, 4vh, 2.55rem);
+  filter: drop-shadow(0 1px 2px rgba(45,32,18,.16));
 }
-.rack-position-dialog .rack-position-stack-carton {
+/* Mais específico que o tamanho grande usado no zoom de uma caixa individual. */
+.rack-position-dialog .rack-position-zoom .rack-position-stack-carton {
   position: absolute !important;
   inset: 0 !important;
+  display: block !important;
   width: 100% !important;
   height: 100% !important;
   min-height: 0 !important;
-  max-height: none !important;
-  flex-basis: auto !important;
+  max-height: 100% !important;
+  flex: none !important;
+  padding: 0 !important;
+  overflow: visible !important;
 }
-.rack-position-dialog .rack-position-stack-carton .rack3-carton-front {
-  inset: .72rem 0 .05rem !important;
+.rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-front {
+  inset: .48rem 0 .03rem !important;
 }
-.rack-position-dialog .rack-position-stack-carton .rack3-carton-flap {
-  height: .82rem !important;
+.rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-flap {
+  height: .52rem !important;
 }
-.rack-position-dialog .rack-position-stack-carton .rack3-carton-tape {
-  height: .78rem !important;
+.rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-tape {
+  height: .48rem !important;
 }
-.rack-position-dialog .rack-position-stack-carton .rack3-carton-label {
-  top: .42rem !important;
-  right: .7rem !important;
-  width: 34% !important;
-  min-height: 1.85rem !important;
-  padding: .12rem .2rem !important;
+.rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-label {
+  top: 50% !important;
+  right: .55rem !important;
+  left: auto !important;
+  width: 22% !important;
+  height: 78% !important;
+  min-height: 0 !important;
+  padding: 1px !important;
+  transform: translateY(-50%) !important;
 }
-.rack-position-dialog .rack-position-stack-carton .rack3-label-date,
-.rack-position-dialog .rack-position-stack-carton .rack3-label-sku {
-  font-size: clamp(8px, .72vw, 11px) !important;
-  line-height: 1.05 !important;
+.rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-label-date,
+.rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-label-sku {
+  font-size: clamp(6px, .52vw, 8px) !important;
+  line-height: 1 !important;
 }
-.rack-position-dialog .rack-position-stack-carton .rack3-carton-mark {
-  font-size: 9px !important;
+.rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-mark {
+  left: .5rem !important;
+  bottom: .35rem !important;
+  font-size: 8px !important;
 }
 .rack-position-dialog .rack-position-zoom-pallet {
-  flex: 0 0 13px;
-  margin-top: 0;
-}
-.rack-position-dialog .rack-position-zoom-object {
-  justify-content: flex-end !important;
+  flex: 0 0 10px !important;
+  width: min(100%, 19rem) !important;
+  height: 10px !important;
+  margin-top: 0 !important;
 }
 @media (max-height: 760px) and (min-width: 1024px) {
-  .rack-position-dialog .rack-position-stack-item { height: 2.45rem; min-height: 2.45rem; }
+  .rack-position-dialog .rack-position-stack-item {
+    flex-basis: 1.85rem;
+    height: 1.85rem;
+    min-height: 1.85rem;
+  }
 }
 @media (max-width: 640px) {
-  .rack-position-dialog .rack-position-box-stack { width: min(100%, 18rem); }
-  .rack-position-dialog .rack-position-stack-item { height: 2.5rem; min-height: 2.5rem; }
+  .rack-position-dialog .rack-position-box-stack { width: min(100%, 16rem); }
+  .rack-position-dialog .rack-position-stack-item {
+    flex-basis: 1.9rem;
+    height: 1.9rem;
+    min-height: 1.9rem;
+  }
+  .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-label {
+    width: 24% !important;
+    right: .4rem !important;
+  }
 }
