@@ -4666,3 +4666,8 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
   .rack-position-zoom-empty { height:13rem; }
   .rack-position-zoom .rack3-carton-label { width:44% !important; height:38% !important; }
 }
+
+/* O diálogo de detalhes com zoom usa o formato amplo de duas colunas; os demais diálogos preservam a largura original. */
+.rack-position-dialog:has(.rack-position-zoom) {
+  max-width:68rem !important;
+}
