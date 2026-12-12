@@ -4740,7 +4740,7 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
 }
 
 
-/* Zoom da posição: caixas com altura realista e etiqueta centralizada na face. */
+/* Zoom da posição: seis caixas em duas colunas, mantendo proporção próxima à caixa do Porta-Palete. */
 .rack-position-dialog .rack-position-zoom-object {
   display: flex !important;
   flex: 1 1 auto !important;
@@ -4749,21 +4749,22 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
   overflow: hidden !important;
 }
 .rack-position-dialog .rack-position-box-stack {
-  display: flex;
-  width: min(100%, 20rem);
-  max-height: 100%;
-  flex-direction: column-reverse;
-  align-items: stretch;
-  justify-content: flex-start;
-  gap: 3px;
-  padding: 0 .45rem;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-auto-rows: 6.4rem !important;
+  align-content: end !important;
+  align-items: stretch !important;
+  justify-items: stretch !important;
+  gap: .65rem .8rem !important;
+  width: min(100%, 34rem) !important;
+  max-height: 100% !important;
+  padding: 0 .5rem !important;
 }
 .rack-position-dialog .rack-position-stack-item {
   position: relative;
-  flex: 0 0 clamp(5.2rem, 10vh, 6.4rem);
   width: 100%;
-  height: clamp(5.2rem, 10vh, 6.4rem);
-  min-height: clamp(5.2rem, 10vh, 6.4rem);
+  height: 6.4rem;
+  min-height: 6.4rem;
   filter: drop-shadow(0 2px 2px rgba(45,32,18,.16));
 }
 .rack-position-dialog .rack-position-zoom .rack-position-stack-carton {
@@ -4779,20 +4780,20 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
   overflow: visible !important;
 }
 .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-front {
-  inset: .7rem 0 .03rem !important;
+  inset: 1.35rem 0 .15rem !important;
 }
 .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-flap {
-  height: .72rem !important;
+  height: 1.55rem !important;
 }
 .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-tape {
-  height: .68rem !important;
+  height: 1.35rem !important;
 }
 .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-label {
   top: 50% !important;
   left: 50% !important;
   right: auto !important;
-  width: 3.3rem !important;
-  height: 3.3rem !important;
+  width: 2.55rem !important;
+  height: 2.55rem !important;
   min-height: 0 !important;
   max-height: none !important;
   padding: 1px !important;
@@ -4810,30 +4811,41 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
 }
 .rack-position-dialog .rack-position-zoom-pallet {
   flex: 0 0 11px !important;
-  width: min(100%, 20rem) !important;
+  width: min(100%, 34rem) !important;
   height: 11px !important;
   margin-top: 0 !important;
 }
 @media (max-height: 760px) and (min-width: 1024px) {
+  .rack-position-dialog .rack-position-box-stack {
+    grid-auto-rows: 5.4rem !important;
+  }
   .rack-position-dialog .rack-position-stack-item {
-    flex-basis: 5rem;
-    height: 5rem;
-    min-height: 5rem;
+    height: 5.4rem;
+    min-height: 5.4rem;
   }
   .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-label {
-    width: 3rem !important;
-    height: 3rem !important;
+    width: 2.2rem !important;
+    height: 2.2rem !important;
   }
 }
 @media (max-width: 640px) {
-  .rack-position-dialog .rack-position-box-stack { width: min(100%, 16rem); }
+  .rack-position-dialog .rack-position-box-stack {
+    grid-auto-rows: 5rem !important;
+    width: min(100%, 28rem) !important;
+    gap: .45rem !important;
+  }
   .rack-position-dialog .rack-position-stack-item {
-    flex-basis: 2.8rem;
-    height: 2.8rem;
-    min-height: 2.8rem;
+    height: 5rem;
+    min-height: 5rem;
+  }
+  .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-front {
+    inset: 1.05rem 0 .12rem !important;
+  }
+  .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-flap {
+    height: 1.2rem !important;
   }
   .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-label {
-    width: 2.7rem !important;
-    height: 2.7rem !important;
+    width: 1.9rem !important;
+    height: 1.9rem !important;
   }
 }
