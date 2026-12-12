@@ -5335,3 +5335,40 @@ html body .rack3-label-barcode {
   html body .rack3-label-sub { font-size: 4px !important; }
   html body .rack3-label-barcode { min-height: 4px !important; }
 }
+
+
+/* Refinamento da etiqueta: menor, cantos suavemente arredondados e miúdos discretos. */
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label,
+html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-label {
+  width: 25% !important;
+  height: 59% !important;
+  padding: 3px 3px 2px !important;
+  border-radius: 3px !important;
+}
+html body .rack3-label-meta {
+  font-size: clamp(3px,.32vw,4.5px) !important;
+  font-weight: 700 !important;
+}
+html body .rack3-label-sub {
+  font-size: clamp(3px,.3vw,4px) !important;
+  font-weight: 600 !important;
+}
+html body .rack3-label-meta > b {
+  font-size: 1em !important;
+}
+html body .rack3-label-barcode {
+  margin-top: 1px !important;
+  min-height: 4px !important;
+}
+@media (max-width: 640px) {
+  html body .rack3-load .rack3-carton-front > span.rack3-carton-label,
+  html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-label {
+    width: 25% !important;
+    height: 59% !important;
+    padding: 2px !important;
+    border-radius: 3px !important;
+  }
+  html body .rack3-label-meta { font-size: 3px !important; }
+  html body .rack3-label-sub { font-size: 3px !important; }
+  html body .rack3-label-barcode { min-height: 3px !important; }
+}
