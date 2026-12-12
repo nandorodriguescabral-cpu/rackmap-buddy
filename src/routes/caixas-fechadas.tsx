@@ -796,7 +796,7 @@ function CaixasFechadas() {
       >
         {posSel && (
           <DialogContent
-            className="rack-position-dialog fixed left-1/2 top-1/2 z-50 max-h-[86dvh] w-[calc(100vw_-_32px)] max-w-none -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border-0 p-0 shadow-2xl"
+            className="rack-position-dialog fixed left-1/2 top-1/2 z-50 max-h-[86dvh] w-[calc(100vw_-_32px)] max-w-none -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-none border-0 p-0 shadow-2xl"
             onOpenAutoFocus={(evento) => evento.preventDefault()}
           >
             <div className="grid max-h-[86dvh] min-h-0 grid-cols-1 overflow-y-auto lg:h-[min(78dvh,48rem)] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:divide-x lg:divide-border/70 lg:overflow-hidden">
