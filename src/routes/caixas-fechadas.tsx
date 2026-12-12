@@ -417,7 +417,7 @@ function CaixasFechadas() {
           salvarEspacoCaixa(espaco, mudanca, {
             acao,
             de: espaco.sku || null,
-            unidadesPorCaixa: materiais.find((material) => material.sku === (mudanca.sku ?? espaco.sku))?.unidades_por_caixa ?? null,
+            unidadesPorCaixa: materiais.find((material) => material.sku === (mudanca.sku || espaco.sku))?.unidades_por_caixa ?? null,
           }).then(
             (confirmado) => {
               setEspacos((lista) =>
@@ -433,7 +433,7 @@ function CaixasFechadas() {
           toast.error(e instanceof Error ? e.message : "Falha ao salvar no banco");
         });
     },
-    [],
+    [materiais],
   );
 
   const sincronizar = async () => {
