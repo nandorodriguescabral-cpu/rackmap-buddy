@@ -224,7 +224,7 @@ function AcompanhamentoSemanal() {
       </section>
 
       <section className="mt-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
-        <div className="mb-4 flex items-center justify-between gap-3"><div><h3 className="font-semibold">Evolução das últimas 8 semanas</h3><p className="text-xs text-muted-foreground">Barras mostram novos endereçamentos registrados; a linha de pendências aparece quando houve fechamento semanal.</p></div><Activity className="size-5 text-primary" /></div>
+        <div className="mb-4 flex items-center justify-between gap-3"><div><h3 className="font-semibold">Evolução das últimas 8 semanas</h3><p className="text-xs text-muted-foreground">Acompanhe os novos endereçamentos e, nas semanas fechadas, o volume de pendências que restou.</p></div><Activity className="size-5 text-primary" /></div>
         <div className="h-[280px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={grafico} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
@@ -233,7 +233,8 @@ function AcompanhamentoSemanal() {
               <XAxis dataKey="semana" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
               <YAxis allowDecimals={false} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
               <Tooltip />
-              <Area type="monotone" dataKey="enderecados" name="Endereçamentos novos" stroke="hsl(var(--primary))" fill="url(#weeklyAddressFill)" strokeWidth={2.5} />
+              <Area type="monotone" dataKey="enderecados" name="Novos endereçamentos" stroke="hsl(var(--primary))" fill="url(#weeklyAddressFill)" strokeWidth={2.5} />
+              <Area type="monotone" dataKey="pendentes" name="Pendentes no fechamento" stroke="hsl(var(--destructive))" fill="none" strokeWidth={2} connectNulls={false} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
