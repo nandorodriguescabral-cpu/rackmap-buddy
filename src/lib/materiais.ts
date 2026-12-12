@@ -19,6 +19,7 @@ export type Material = {
   sku: string;
   descricao: string;
   estoque: number | null;
+  unidades_por_caixa?: number | null;
   extra: Record<string, string>;
 };
 
@@ -259,7 +260,7 @@ export async function carregarMateriais(
       { length: Math.ceil(total / passo) },
       (_, i) => i * passo,
     );
-    const linhas: { sku: string; descricao: string | null; estoque: number | null; dados_extra: Json | null }[] = [];
+    const linhas: { sku: string; descricao: string | null; estoque: number | null; dados_extra: Json | null; unidades_por_caixa: number | null }[] = [];
 
     // No máximo cinco consultas simultâneas: reduz o tempo sem sobrecarregar
     // o Supabase nem disparar dezenas de requisições de uma só vez.
@@ -269,7 +270,7 @@ export async function carregarMateriais(
         lote.map((de) =>
           supabase
             .from("produtos")
-            .select("sku, descricao, estoque, dados_extra")
+            .select("sku, descricao, estoque, dados_extra, unidades_por_caixa")
             .order("sku")
             .range(de, de + passo - 1),
         ),
@@ -285,6 +286,7 @@ export async function carregarMateriais(
         sku: r.sku,
         descricao: r.descricao ?? "",
         estoque: r.estoque == null ? null : Number(r.estoque),
+        unidades_por_caixa: r.unidades_por_caixa == null ? null : Number(r.unidades_por_caixa),
         extra: (r.dados_extra ?? {}) as Record<string, string>,
       }),
     );
