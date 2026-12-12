@@ -1,5 +1,5 @@
 const AVATAR_API = "https://avatar-builder-rust.vercel.app/api/avatar";
-export type AvatarConfig = { style:string; top_kind:"hair"|"hat"; top:string; clothing:string; facial_hair:string; eyes:string; eyebrows:string; mouth:string; nose:string; accessory:string; necklace:string; skin_color:string; background_color?:string; mascot_id?:string };
+export type AvatarConfig = { style:string; top_kind:"hair"|"hat"; top:string; clothing:string; facial_hair:string; eyes:string; eyebrows:string; mouth:string; nose:string; accessory:string; necklace:string; skin_color:string; background_color?:string; mascot_id?:string; dicebear_style?:string; dicebear_seed?:string };
 export type AvatarCatalog = { options:Record<string,string[]>; defaults:AvatarConfig; counts:Record<string,number>; version:number };
 export const AVATAR_PADRAO:AvatarConfig = { style:"MASCOTE_2D",top_kind:"hair",top:"",clothing:"UNIFORME_VD_AMS",facial_hair:"",eyes:"SIMPLES",eyebrows:"",mouth:"SIMPLES",nose:"",accessory:"",necklace:"",skin_color:"#EDC092",background_color:"#1769C2",mascot_id:"raposa" };
 export const OPCOES_MASCOTE = [
@@ -171,6 +171,15 @@ function mascoteSvg(c: Partial<AvatarConfig>) {
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 248 256"><defs><clipPath id="avatarCircle"><circle cx="124" cy="128" r="126"/></clipPath><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#0878D8"/><stop offset="1" stop-color="#075EB8"/></linearGradient><linearGradient id="fur" x2="0" y2="1"><stop stop-color="#FFFFFF" stop-opacity=".18"/><stop offset="1" stop-color="#000000" stop-opacity=".08"/></linearGradient></defs><g clip-path="url(#avatarCircle)"><rect width="248" height="256" fill="'+(c.background_color||"#0874D1")+'"/>'+shirt+'<g>'+ears[kind]+headBase+furHighlight+forehead+(eyePatches[kind]||"")+eyes+lashes+brows+cheeks+(specialMuzzle[kind]||'<ellipse cx="124" cy="153" rx="34" ry="25" fill="'+a.focinho+'"/>')+nose+mouth+'</g></g></svg>';
 }
 export async function renderizarAvatar(c:Partial<AvatarConfig>):Promise<string> {
+ if(c.dicebear_style) {
+  const style = /^[a-z0-9-]+$/.test(c.dicebear_style) ? c.dicebear_style : "adventurer";
+  const seed = encodeURIComponent(c.dicebear_seed || "rack-master");
+  const background = (c.background_color || "#1769C2").replace("#","");
+  const url = `https://api.dicebear.com/10.x/${style}/svg?seed=${seed}&backgroundColor=${background}`;
+  const response = await fetch(url);
+  if(!response.ok) throw new Error("Não foi possível carregar o avatar DiceBear.");
+  return response.text();
+ }
  if(c.mascot_id) return mascoteSvg(c);
  const response=await fetch(AVATAR_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...AVATAR_PADRAO,...c})});
  if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(result.error||"Não foi possível gerar o avatar.");}
