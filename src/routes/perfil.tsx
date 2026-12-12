@@ -111,7 +111,7 @@ function Perfil() {
     setEmail(perfil?.email ?? usuario?.email ?? "");
     if (perfil) {
       const salvo = perfil.avatar_config as unknown as Partial<AvatarConfig> | null;
-      setAvatar(salvo && (salvo.style || salvo.top || salvo.clothing) ? { ...AVATAR_PADRAO, ...salvo } : AVATAR_PADRAO);
+      setAvatar(salvo && (salvo.style || salvo.top || salvo.clothing || salvo.mascot_id) ? { ...AVATAR_PADRAO, ...salvo, mascot_id: salvo.mascot_id || "raposa" } : AVATAR_PADRAO);
       setAvatarCarregado(true);
     }
   }, [perfil, usuario]);
