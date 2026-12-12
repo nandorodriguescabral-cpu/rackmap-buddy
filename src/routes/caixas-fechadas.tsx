@@ -151,7 +151,6 @@ function CaixasFechadas() {
   const { pronto, carregar } = useApp();
   const produtos = useApp((s) => s.produtos);
   const materiais = useApp((s) => s.materiais);
-  const materiais = useApp((s) => s.materiais);
   const [espacos, setEspacos] = useState<EspacoCaixa[]>([]);
   const [avatarPorColaborador, setAvatarPorColaborador] = useState<Record<string, Partial<AvatarConfig>>>({});
   const [movimentacoes, setMovimentacoes] = useState<Movimentacao[]>([]);
