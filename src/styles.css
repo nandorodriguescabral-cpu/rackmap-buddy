@@ -5023,3 +5023,30 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
     top: .88rem !important;
   }
 }
+
+
+/* Janela de posição: representação limpa à esquerda e informações à direita. */
+.rack-position-dialog .rack-position-zoom {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+.rack-position-dialog .rack-position-zoom-grid {
+  display: none !important;
+}
+.rack-position-dialog .rack-position-zoom > div:first-of-type {
+  padding-bottom: .75rem;
+}
+.rack-position-dialog .rack-position-zoom > div:last-of-type {
+  border-top: 0 !important;
+  padding-top: .75rem !important;
+}
+@media (min-width: 1024px) {
+  .rack-position-dialog .rack-position-zoom {
+    min-width: 0 !important;
+    height: 100% !important;
+    padding: 2rem 1.75rem !important;
+  }
+}
