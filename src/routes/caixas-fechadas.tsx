@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CalendarClock,
@@ -1118,6 +1118,32 @@ function VisualizacaoZoomPosicao({
   const ocupados = [...pos.espacos]
     .filter((e) => String(e.sku ?? "").trim().length > 0)
     .sort((a, b) => a.slot - b.slot);
+  const [caixasSaindo, setCaixasSaindo] = useState<EspacoCaixa[]>([]);
+  const espacosAnteriores = useRef<EspacoCaixa[]>(pos.espacos);
+  useLayoutEffect(() => {
+    const atuais = new Map(pos.espacos.map((espaco) => [espaco.sheetRow, espaco]));
+    const removidas = espacosAnteriores.current.filter((anterior) => {
+      const atual = atuais.get(anterior.sheetRow);
+      return Boolean(anterior.sku?.trim()) && (!atual || !atual.sku?.trim());
+    });
+    espacosAnteriores.current = pos.espacos;
+    if (!removidas.length) return;
+    setCaixasSaindo((anteriores) => [
+      ...anteriores.filter((caixa) => !removidas.some((removida) => removida.sheetRow === caixa.sheetRow)),
+      ...removidas,
+    ]);
+    const ids = new Set(removidas.map((caixa) => caixa.sheetRow));
+    const timer = window.setTimeout(() => {
+      setCaixasSaindo((anteriores) => anteriores.filter((caixa) => !ids.has(caixa.sheetRow)));
+    }, 520);
+    return () => window.clearTimeout(timer);
+  }, [pos.espacos]);
+  const caixasRenderizadas = [
+    ...ocupados.map((caixa) => ({ caixa, saindo: false })),
+    ...caixasSaindo
+      .filter((caixa) => !ocupados.some((atual) => atual.sheetRow === caixa.sheetRow))
+      .map((caixa) => ({ caixa, saindo: true })),
+  ];
   const fisicosOcupados = pos.espacos.filter((e) => (statusEspacos[e.sheetRow] ?? "livre") !== "livre").length;
 
   return (
@@ -1130,18 +1156,19 @@ function VisualizacaoZoomPosicao({
       <div className="rack-position-zoom-object relative z-[1] mt-5 flex w-full flex-1 flex-col items-center justify-end">
         {ocupados.length ? (
           <div className="rack-position-box-stack" role="img" aria-label={ocupados.map((e) => `Caixa ${e.sku}, validade ${rotuloValidade(e.validade) || "não informada"}`).join("; ")}>
-            {ocupados.map((caixa, indiceVisual) => {
+            {caixasRenderizadas.map(({ caixa, saindo }, indiceVisual) => {
               const validade = rotuloValidade(caixa.validade);
+              const retirada = estaRetirada(caixa.status);
               return (
                 <div
-                  className="rack-position-stack-item"
+                  className={cn("rack-position-stack-item", retirada && "is-withdrawn", saindo && "is-exiting")}
                   key={caixa.sheetRow}
                   style={{
                     gridColumn: Math.floor(indiceVisual / 3) + 1,
                     gridRow: 3 - (indiceVisual % 3),
                   }}
                 >
-                  <span className="rack3-load rack-position-stack-carton">
+                  <span className={cn("rack3-load rack-position-stack-carton", retirada && "rack-position-stack-carton-withdrawn")}>
                     <span className="rack3-carton-lid" />
                     <span className="rack3-carton-flap rack3-carton-flap-left" />
                     <span className="rack3-carton-flap rack3-carton-flap-right" />
