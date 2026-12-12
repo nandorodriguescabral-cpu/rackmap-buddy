@@ -4671,3 +4671,70 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
 .rack-position-dialog:has(.rack-position-zoom) {
   max-width:68rem !important;
 }
+
+
+/* Janela de posição: formato horizontal amplo, com proporção equilibrada entre zoom e informações. */
+.rack-position-dialog:has(.rack-position-zoom) {
+  width: min( calc(100vw - 48px), 82rem ) !important;
+  max-width: 82rem !important;
+  max-height: 86dvh !important;
+}
+.rack-position-dialog:has(.rack-position-zoom) > div {
+  max-height: 86dvh !important;
+}
+.rack-position-dialog .rack-position-zoom {
+  min-height: 0 !important;
+  height: 100% !important;
+  padding: 2rem !important;
+}
+.rack-position-dialog .rack-position-zoom-object {
+  min-height: 0 !important;
+  margin-top: 1.25rem !important;
+}
+.rack-position-dialog .rack-position-zoom .rack3-load {
+  width: min(100%, 27rem) !important;
+  height: 19rem !important;
+  min-height: 19rem !important;
+  max-height: 19rem !important;
+  flex-basis: 19rem !important;
+}
+.rack-position-dialog .rack-position-zoom-empty {
+  width: min(100%, 27rem) !important;
+  height: 19rem !important;
+}
+.rack-position-dialog .rack-position-zoom-pallet {
+  width: min(100%, 27rem) !important;
+}
+@media (max-width: 1023px) {
+  .rack-position-dialog:has(.rack-position-zoom) {
+    width: min(calc(100vw - 24px), 48rem) !important;
+  }
+  .rack-position-dialog .rack-position-zoom {
+    min-height: 20rem !important;
+    height: auto !important;
+  }
+}
+@media (max-width: 640px) {
+  .rack-position-dialog:has(.rack-position-zoom) {
+    width: calc(100vw - 16px) !important;
+    max-height: 94dvh !important;
+  }
+  .rack-position-dialog:has(.rack-position-zoom) > div {
+    max-height: 94dvh !important;
+  }
+  .rack-position-dialog .rack-position-zoom {
+    min-height: 17rem !important;
+    padding: 1rem !important;
+  }
+  .rack-position-dialog .rack-position-zoom .rack3-load {
+    width: min(100%, 18rem) !important;
+    height: 13rem !important;
+    min-height: 13rem !important;
+    max-height: 13rem !important;
+    flex-basis: 13rem !important;
+  }
+  .rack-position-dialog .rack-position-zoom-empty {
+    width: min(100%, 18rem) !important;
+    height: 13rem !important;
+  }
+}
