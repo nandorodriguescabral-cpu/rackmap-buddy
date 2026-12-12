@@ -5006,3 +5006,20 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
     filter: blur(2px);
   }
 }
+
+
+/* A fita central deve atravessar a junção entre tampa e frente, não ficar solta no topo. */
+.rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-tape-center {
+  top: 1.16rem !important;
+  left: 43% !important;
+  width: 14% !important;
+  height: .34rem !important;
+  min-height: .34rem !important;
+  max-height: .34rem !important;
+  transform: none !important;
+}
+@media (max-width: 640px) {
+  .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-tape-center {
+    top: .88rem !important;
+  }
+}
