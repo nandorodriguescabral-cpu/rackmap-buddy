@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import {
   Map, Search, History, LayoutDashboard, Upload, Users, Menu, LogOut,
   ChevronDown, Loader2, Clock, Download, Settings, Grid3X3,
-  PackageCheck, PanelsTopLeft, ArrowLeftRight, UserCog, Sun, Moon, MoreHorizontal, ClipboardList,
+  PackageCheck, PanelsTopLeft, ArrowLeftRight, UserCog, Sun, Moon, MoreHorizontal, ClipboardList, CalendarDays,
   Sparkles, X, PanelLeftOpen, PanelLeftClose, Bell,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -24,6 +24,7 @@ const nav = [
   { to: "/caixas-fechadas", label: "Porta-Palete", icon: PackageCheck, admin: false },
   { to: "/reposicao", label: "Reposição", icon: ClipboardList, admin: false },
   { to: "/movimentacao", label: "Movimentação", icon: ArrowLeftRight, admin: false },
+  { to: "/acompanhamento-semanal", label: "Acompanhamento Semanal", icon: CalendarDays, admin: false },
   { to: "/exportacoes", label: "Exportações", icon: Download, admin: false },
   { to: "/importacoes", label: "Importações", icon: Upload, admin: false },
   { to: "/historico", label: "Histórico", icon: History, admin: false },
@@ -192,7 +193,9 @@ export function AppShell({ title, children, hideMobileTitle = false }: { title: 
           ? { icon: ClipboardList, section: "ROTINA OPERACIONAL", description: "Organize as reposições e acompanhe as etapas da operação." }
           : path.startsWith("/movimentacao")
             ? { icon: ArrowLeftRight, section: "ENTRADAS E MOVIMENTAÇÕES", description: "Acompanhe entradas, volumes e endereços vinculados." }
-            : path.startsWith("/historico")
+            : path.startsWith("/acompanhamento-semanal")
+              ? { icon: CalendarDays, section: "GESTÃO DE DESEMPENHO", description: "Compare a evolução semanal do endereçamento, acompanhe a fila pendente e registre os fechamentos." }
+              : path.startsWith("/historico")
               ? { icon: History, section: "RASTREABILIDADE", description: "Consulte alterações e movimentações realizadas no sistema." }
               : path.startsWith("/importacoes")
                 ? { icon: Upload, section: "GESTÃO DE DADOS", description: "Atualize as bases utilizadas pelo VD AMS." }
