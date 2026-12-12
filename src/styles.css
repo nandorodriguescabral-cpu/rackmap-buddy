@@ -5071,3 +5071,28 @@ html body .rack-position-dialog ul.max-h-\\[45vh\\] > li,
 html body .rack-position-dialog ul.max-h-\\[45vh\\] > li .size-6 {
   border-radius: 0 !important;
 }
+
+
+/* Fluxo de retirada integrado ao painel da posição: troca de conteúdo, sem modal empilhado. */
+.rack-withdrawal-screen { min-height: 300px; animation: rack-withdrawal-enter 220ms cubic-bezier(.2,.7,.25,1) both; }
+.rack-withdrawal-header { padding: 2px 0 18px; border-bottom: 1px solid #e2e8f0; }
+.rack-withdrawal-back { display:inline-flex; align-items:center; gap:8px; margin-bottom:20px; padding:0; color:#49627f; font-size:12px; font-weight:650; transition:color 160ms ease; }
+.rack-withdrawal-back:hover { color:#174a80; }
+.rack-withdrawal-back > span { font-size:18px; line-height:1; }
+.rack-withdrawal-step { display:block; margin-bottom:7px; color:#52749a; font-size:9px; font-weight:800; letter-spacing:.13em; }
+.rack-withdrawal-header h3 { margin:0; color:#173657; font-size:clamp(21px,3vw,27px); font-weight:780; letter-spacing:-.035em; }
+.rack-withdrawal-header p { margin-top:7px; color:#718096; font-size:12px; line-height:1.5; }
+.rack-withdrawal-product { display:flex; flex-direction:column; gap:4px; margin:16px 0; padding:13px 15px; border-left:3px solid #28639b; background:#f2f6fb; }
+.rack-withdrawal-product-label { color:#68809a; font-size:9px; font-weight:800; letter-spacing:.1em; }
+.rack-withdrawal-product strong { color:#173b68; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:20px; font-weight:800; }
+.rack-withdrawal-product > span:last-child { color:#64748b; font-size:11px; }
+.rack-withdrawal-people { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; max-height:min(42vh,390px); overflow-y:auto; padding:1px 2px 2px 1px; }
+.rack-withdrawal-person { display:flex; min-width:0; align-items:center; gap:10px; padding:10px; border:1px solid #e1e8f0; background:#fff; color:#263f5c; text-align:left; transition:border-color 150ms ease,background 150ms ease,transform 150ms ease; }
+.rack-withdrawal-person:hover { border-color:#8eafd1; background:#f5f8fc; transform:translateY(-1px); }
+.rack-withdrawal-person > span:nth-child(2) { min-width:0; flex:1; font-size:11px; font-weight:700; overflow-wrap:anywhere; }
+.rack-withdrawal-person-action { display:inline-flex; align-items:center; gap:4px; color:#356b9f; font-size:10px; font-weight:750; white-space:nowrap; }
+.rack-withdrawal-footnote { margin-top:14px; color:#8794a5; font-size:10px; line-height:1.45; }
+.rack-withdrawal-empty { grid-column:1/-1; padding:24px 12px; color:#718096; font-size:12px; text-align:center; }
+@keyframes rack-withdrawal-enter { from { opacity:0; transform:translateX(8px); } to { opacity:1; transform:translateX(0); } }
+@media(max-width:480px) { .rack-withdrawal-people { grid-template-columns:1fr; } .rack-withdrawal-person { min-height:62px; } }
+@media(prefers-reduced-motion:reduce) { .rack-withdrawal-screen,.rack-withdrawal-person { animation:none; transition:none; } }
