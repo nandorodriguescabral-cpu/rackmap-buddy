@@ -1,4 +1,5 @@
 import { skusDaPosicao } from "@/lib/sku";
+import { analisarUnidadesPorCaixa, confirmarUnidadesPorCaixa, type PreviaUnidadesPorCaixa } from "@/lib/unidades-caixa";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Database, FileSpreadsheet, Map as MapIcon, Trash2, Upload } from "lucide-react";
@@ -86,6 +87,9 @@ function Importacoes() {
   const [historico, setHistorico] = useState<RegistroImportacao[]>([]);
 
   const [previaCaixas, setPreviaCaixas] = useState<PreviaCaixas | null>(null);
+  const [previaUnidades, setPreviaUnidades] = useState<PreviaUnidadesPorCaixa | null>(null);
+  const [unidadesOcupado, setUnidadesOcupado] = useState(false);
+  const inputUnidades = useRef<HTMLInputElement>(null);
   const [prioridadeCaixas, setPrioridadeCaixas] = useState<PrioridadeEnderecoCaixas | null>(null);
   const [bancoCaixas, setBancoCaixas] = useState<ResumoBancoCaixas | null>(null);
   const [caixasOcupado, setCaixasOcupado] = useState("");
@@ -206,6 +210,23 @@ function Importacoes() {
       ] as const,
     [materiais.length, posicoes.length],
   );
+
+  const lerUnidades = async (file: File) => {
+    try { setPreviaUnidades(analisarUnidadesPorCaixa(await file.arrayBuffer(), file.name)); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Não consegui ler a planilha de unidades por caixa"); }
+  };
+
+  const confirmarUnidades = async () => {
+    if (!previaUnidades || !previaUnidades.validos.length) return;
+    setUnidadesOcupado(true);
+    try {
+      const total = await confirmarUnidadesPorCaixa(previaUnidades);
+      await recarregarMateriais();
+      setPreviaUnidades(null);
+      toast.success(`${total.toLocaleString("pt-BR")} produtos atualizados com unidades por caixa`);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Falha ao gravar unidades por caixa"); }
+    finally { setUnidadesOcupado(false); }
+  };
 
   const lerBase = async (file: File) => {
     try {
@@ -487,6 +508,30 @@ function Importacoes() {
           </div>
         </section>
       )}
+
+      <section className="mt-5 rounded-2xl border border-border bg-card p-4 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="flex items-center gap-2 text-sm font-semibold tracking-tight uppercase"><FileSpreadsheet className="size-4" /> Unidades por caixa</h3>
+            <p className="mt-1 max-w-2xl text-xs text-muted-foreground">Importe a quantidade de unidades que vem dentro da caixa de cada produto. A planilha deve conter três colunas: código, descrição e quantidade por caixa. Códigos com 4 dígitos recebem automaticamente o zero à esquerda.</p>
+          </div>
+          <Button onClick={() => inputUnidades.current?.click()} disabled={unidadesOcupado}><Upload className="size-4" /> Selecionar planilha</Button>
+        </div>
+        <input ref={inputUnidades} type="file" accept=".xlsx,.xls,.csv" hidden onChange={(e) => { const f=e.target.files?.[0]; if(f) void lerUnidades(f); e.target.value=""; }} />
+        {previaUnidades && <div className="mt-4 rounded-xl border border-primary/40 p-3">
+          <p className="text-sm font-semibold">{previaUnidades.nomeArquivo}</p>
+          <dl className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+            <Item rotulo="Linhas lidas" valor={previaUnidades.total} /><Item rotulo="Válidos" valor={previaUnidades.validos.length} /><Item rotulo="Códigos ajustados" valor={previaUnidades.skusAjustados} /><Item rotulo="Erros" valor={previaUnidades.erros.length} />
+          </dl>
+          <div className="mt-3 max-h-64 overflow-auto rounded-lg border border-border"><table className="w-full text-left text-xs">
+            <thead className="sticky top-0 bg-muted text-muted-foreground"><tr><th className="p-2">SKU</th><th className="p-2">Descrição</th><th className="p-2 text-right">Unidades/caixa</th></tr></thead>
+            <tbody>{previaUnidades.validos.slice(0,100).map(item=><tr key={item.sku} className="border-t border-border"><td className="p-2 font-mono font-semibold">{item.sku}</td><td className="p-2">{item.descricao || "—"}</td><td className="p-2 text-right font-mono font-semibold">{item.unidades}</td></tr>)}</tbody>
+          </table>{previaUnidades.validos.length>100 && <p className="p-2 text-[11px] text-muted-foreground">Exibindo os primeiros 100 itens da prévia.</p>}</div>
+          {previaUnidades.erros.length>0 && <ul className="mt-3 max-h-32 space-y-1 overflow-auto text-[11px] text-destructive">{previaUnidades.erros.map((erro,i)=><li key={i}>Linha {erro.linha}: {erro.motivo}</li>)}</ul>}
+          <p className="mt-2 text-[11px] text-muted-foreground">A importação altera somente o campo Unidades por caixa. Estoque, descrição, endereços e caixas cadastradas permanecem intactos.</p>
+          <div className="mt-3 flex gap-2"><Button variant="secondary" disabled={unidadesOcupado} onClick={()=>setPreviaUnidades(null)}>Cancelar</Button><Button disabled={unidadesOcupado || !previaUnidades.validos.length} onClick={()=>void confirmarUnidades()}>{unidadesOcupado ? "Gravando…" : "Confirmar importação"}</Button></div>
+        </div>}
+      </section>
 
       <section className="mt-5 rounded-2xl border border-border bg-card p-4 shadow-sm">
         <h3 className="flex items-center gap-2 text-sm font-semibold tracking-tight uppercase">
