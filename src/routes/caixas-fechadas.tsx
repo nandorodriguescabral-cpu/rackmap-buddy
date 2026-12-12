@@ -796,10 +796,10 @@ function CaixasFechadas() {
       >
         {posSel && (
           <DialogContent
-            className="rack-position-dialog fixed left-1/2 top-1/2 z-50 max-h-[min(90dvh,54rem)] w-[calc(100vw_-_24px)] max-w-6xl -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border-0 p-0 shadow-2xl"
+            className="rack-position-dialog fixed left-1/2 top-1/2 z-50 max-h-[86dvh] w-[calc(100vw_-_32px)] max-w-none -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border-0 p-0 shadow-2xl"
             onOpenAutoFocus={(evento) => evento.preventDefault()}
           >
-            <div className="grid max-h-[min(90dvh,54rem)] grid-cols-1 overflow-y-auto md:grid-cols-[0.9fr_1.1fr] md:overflow-hidden">
+            <div className="grid max-h-[86dvh] min-h-0 grid-cols-1 overflow-y-auto lg:h-[min(78dvh,48rem)] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:overflow-hidden">
               <VisualizacaoZoomPosicao pos={posSel} statusEspacos={statusEspacos} />
               <div className="min-w-0 space-y-4 bg-card p-4 sm:p-6 md:max-h-[min(90dvh,54rem)] md:overflow-y-auto">
                 <div className="vd-position-header">
