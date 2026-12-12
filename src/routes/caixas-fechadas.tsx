@@ -1093,9 +1093,12 @@ function CelulaCaixa({
           <span className="rack3-carton-tape rack3-carton-tape-right" />
           <span className="rack3-carton-front">
             <span className="rack3-carton-mark" aria-hidden="true">↑↑</span>
-            <span className="rack3-carton-label" aria-label={`SKU ${principal.sku}, validade ${validadeEtiqueta || "não informada"}`}>
-              <span className="rack3-label-date">{validadeEtiqueta || "—"}</span>
-              <strong className="rack3-label-sku">{principal.sku}</strong>
+            <span className="rack3-carton-label" aria-hidden="true">
+              <span className="rack3-label-top"><b>10/29</b><i /></span>
+              <strong className="rack3-label-code">53505</strong>
+              <span className="rack3-label-meta"><span>STAGE COND L/S INT KG</span><b>0.48</b></span>
+              <span className="rack3-label-sub">200ml</span>
+              <i className="rack3-label-barcode" />
             </span>
           </span>
           <span className="rack3-carton-count">{ocupados.length}/6 CAIXAS NA POSIÇÃO</span>
@@ -1177,10 +1180,13 @@ function VisualizacaoZoomPosicao({
                     <span className="rack3-carton-tape rack3-carton-tape-right" />
                     <span className="rack3-carton-front">
                       <span className="rack3-carton-mark" aria-hidden="true">↑↑</span>
-                      <span className="rack3-carton-label">
-                        <span className="rack3-label-date">{validade || "—"}</span>
-                        <strong className="rack3-label-sku">{caixa.sku}</strong>
-                      </span>
+                      <span className="rack3-carton-label" aria-hidden="true">
+                        <span className="rack3-label-top"><b>10/29</b><i /></span>
+                        <strong className="rack3-label-code">53505</strong>
+                        <span className="rack3-label-meta"><span>STAGE COND L/S INT KG</span><b>0.48</b></span>
+                        <span className="rack3-label-sub">200ml</span>
+                        <i className="rack3-label-barcode" />
+            </span>
                     </span>
                   </span>
                 </div>
