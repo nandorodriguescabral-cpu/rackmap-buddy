@@ -150,6 +150,7 @@ function CaixasFechadas() {
   const { endereco: enderecoBuscado, sku: skuBuscado } = Route.useSearch();
   const { pronto, carregar } = useApp();
   const produtos = useApp((s) => s.produtos);
+  const materiais = useApp((s) => s.materiais);
   const [espacos, setEspacos] = useState<EspacoCaixa[]>([]);
   const [avatarPorColaborador, setAvatarPorColaborador] = useState<Record<string, Partial<AvatarConfig>>>({});
   const [movimentacoes, setMovimentacoes] = useState<Movimentacao[]>([]);
@@ -411,7 +412,11 @@ function CaixasFechadas() {
       );
       gravacoes.current = gravacoes.current
         .then(() =>
-          salvarEspacoCaixa(espaco, mudanca, { acao, de: espaco.sku || null }).then(
+          salvarEspacoCaixa(espaco, mudanca, {
+            acao,
+            de: espaco.sku || null,
+            unidadesPorCaixa: materiais.find((material) => material.sku === (mudanca.sku ?? espaco.sku))?.unidades_por_caixa ?? null,
+          }).then(
             (confirmado) => {
               setEspacos((lista) =>
                 lista.map((item) => (item.sheetRow === confirmado.sheetRow ? confirmado : item)),
