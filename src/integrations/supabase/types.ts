@@ -729,6 +729,7 @@ export type Database = {
           estoque: number | null
           sku: string
           updated_at: string
+          unidades_por_caixa: number | null
         }
         ComputedFields: never
         Insert: {
@@ -737,6 +738,7 @@ export type Database = {
           estoque?: number | null
           sku: string
           updated_at?: string
+          unidades_por_caixa?: number | null
         }
         Update: {
           dados_extra?: NonNullable<Json>
@@ -744,6 +746,7 @@ export type Database = {
           estoque?: number | null
           sku?: string
           updated_at?: string
+          unidades_por_caixa?: number | null
         }
         Relationships: []
       }
