@@ -796,51 +796,56 @@ function CaixasFechadas() {
       >
         {posSel && (
           <DialogContent
-            className="rack-position-dialog fixed left-1/2 top-1/2 z-50 max-h-[min(90dvh,48rem)] w-[calc(100vw_-_24px)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-x-hidden overflow-y-auto"
+            className="rack-position-dialog fixed left-1/2 top-1/2 z-50 max-h-[min(90dvh,54rem)] w-[calc(100vw_-_24px)] max-w-6xl -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border-0 p-0 shadow-2xl"
             onOpenAutoFocus={(evento) => evento.preventDefault()}
           >
-            <div className="vd-position-header">
-              <DialogHeader className="pr-8 text-left">
-                <DialogDescription className="vd-position-eyebrow">
-                  Rack {posSel.rack} · Linha {posSel.linha} · Coluna {posSel.coluna}
-                </DialogDescription>
-                <DialogTitle className="vd-position-title">Posição {posSel.endereco}</DialogTitle>
-              </DialogHeader>
-              <div className="vd-position-location">
-                <span>Rack {posSel.rack}</span>
-                <span>Linha {posSel.linha}</span>
-                <span>Coluna {posSel.coluna}</span>
+            <div className="grid max-h-[min(90dvh,54rem)] grid-cols-1 overflow-y-auto md:grid-cols-[0.9fr_1.1fr] md:overflow-hidden">
+              <VisualizacaoZoomPosicao pos={posSel} statusEspacos={statusEspacos} />
+              <div className="min-w-0 space-y-4 bg-card p-4 sm:p-6 md:max-h-[min(90dvh,54rem)] md:overflow-y-auto">
+                <div className="vd-position-header">
+                  <DialogHeader className="pr-8 text-left">
+                    <DialogDescription className="vd-position-eyebrow">
+                      Rack {posSel.rack} · Linha {posSel.linha} · Coluna {posSel.coluna}
+                    </DialogDescription>
+                    <DialogTitle className="vd-position-title">Posição {posSel.endereco}</DialogTitle>
+                  </DialogHeader>
+                  <div className="vd-position-location">
+                    <span>Rack {posSel.rack}</span>
+                    <span>Linha {posSel.linha}</span>
+                    <span>Coluna {posSel.coluna}</span>
+                  </div>
+                </div>
+                <div className="vd-position-summary">
+                  <div className="vd-position-metric">
+                    <strong>{posSel.espacos.filter((e) => e.sku).length}/6</strong>
+                    <span>SKUs cadastrados</span>
+                  </div>
+                  <div className="vd-position-metric">
+                    <strong>{Math.round((posSel.espacos.filter((e) => e.sku).length / 6) * 100)}%</strong>
+                    <span>Capacidade utilizada</span>
+                  </div>
+                  <div className="vd-position-status">
+                    <span className={posSel.espacos.some((e) => e.sku) ? "is-occupied" : "is-free"}>
+                      {posSel.espacos.some((e) => e.sku) ? "Ocupada" : "Livre"}
+                    </span>
+                  </div>
+                </div>
+                <PainelPosicaoCaixa
+                  key={posSel.endereco}
+                  pos={posSel}
+                  edicao={edicao}
+                  nomes={nomesResponsaveis}
+                  avatarPorColaborador={avatarPorColaborador}
+                  descricoesPorSku={descricoesPorSku}
+                  statusDisponivel={statusDisponivel}
+                  statusRetirado={statusRetirado}
+                  statusEspacos={statusEspacos}
+                  slotAberto={slotAberto}
+                  onStatusEspaco={alterarStatusEspaco}
+                  onAplicar={aplicar}
+                />
               </div>
             </div>
-            <div className="vd-position-summary">
-              <div className="vd-position-metric">
-                <strong>{posSel.espacos.filter((e) => e.sku).length}/6</strong>
-                <span>SKUs cadastrados</span>
-              </div>
-              <div className="vd-position-metric">
-                <strong>{Math.round((posSel.espacos.filter((e) => e.sku).length / 6) * 100)}%</strong>
-                <span>Capacidade utilizada</span>
-              </div>
-              <div className="vd-position-status">
-                <span className={posSel.espacos.some((e) => e.sku) ? "is-occupied" : "is-free"}>
-                  {posSel.espacos.some((e) => e.sku) ? "Ocupada" : "Livre"}
-                </span>
-              </div>
-            </div>
-            <PainelPosicaoCaixa
-              key={posSel.endereco}
-              pos={posSel}
-              edicao={edicao}
-              nomes={nomesResponsaveis}
-              avatarPorColaborador={avatarPorColaborador}
-              descricoesPorSku={descricoesPorSku}
-              statusDisponivel={statusDisponivel}
-              statusRetirado={statusRetirado}
-              statusEspacos={statusEspacos}
-              slotAberto={slotAberto}
-              onStatusEspaco={alterarStatusEspaco}
-              onAplicar={aplicar}
-            />
           </DialogContent>
         )}
       </Dialog>
@@ -1099,6 +1104,64 @@ function CelulaCaixa({
       <span className="rack3-pallet" aria-hidden="true"><i /><i /><i /></span>
       <span className="rack3-physical-count">{fisicosOcupados}/6 espaços físicos</span>
     </button>
+  );
+}
+
+/** Ampliação visual da posição selecionada, reutilizando o mesmo desenho da caixa do mapa. */
+function VisualizacaoZoomPosicao({
+  pos,
+  statusEspacos,
+}: {
+  pos: PosicaoCaixa;
+  statusEspacos: MapaStatusEspacos;
+}) {
+  const ocupados = pos.espacos.filter((e) => e.sku);
+  const principal = [...ocupados].sort((a, b) => a.slot - b.slot)[ocupados.length - 1];
+  const fisicosOcupados = pos.espacos.filter((e) => (statusEspacos[e.sheetRow] ?? "livre") !== "livre").length;
+  const validade = principal ? rotuloValidade(principal.validade) : "";
+
+  return (
+    <div className="rack-position-zoom relative flex min-h-[300px] flex-col items-center justify-center overflow-hidden p-6 sm:min-h-[380px] md:min-h-[540px]">
+      <div className="rack-position-zoom-grid" aria-hidden="true" />
+      <div className="relative z-[1] flex w-full items-center justify-between gap-3">
+        <span className="text-[10px] font-extrabold tracking-[0.18em] text-slate-500 uppercase">Visualização da posição</span>
+        <span className="rounded-md border border-slate-300/80 bg-white/80 px-2.5 py-1 font-mono text-xs font-bold text-slate-700 shadow-sm">
+          {pos.endereco}
+        </span>
+      </div>
+      <div className="rack-position-zoom-object relative z-[1] mt-8 flex w-full flex-1 flex-col items-center justify-center">
+        {principal ? (
+          <>
+            <span className="rack3-load rack-position-zoom-carton" aria-label={`Caixa ${principal.sku}, validade ${validade || "não informada"}`}>
+              <span className="rack3-carton-lid" />
+              <span className="rack3-carton-flap rack3-carton-flap-left" />
+              <span className="rack3-carton-flap rack3-carton-flap-right" />
+              <span className="rack3-carton-tape rack3-carton-tape-center" />
+              <span className="rack3-carton-tape rack3-carton-tape-left" />
+              <span className="rack3-carton-tape rack3-carton-tape-right" />
+              <span className="rack3-carton-front">
+                <span className="rack3-carton-mark" aria-hidden="true">↑↑</span>
+                <span className="rack3-carton-label">
+                  <span className="rack3-label-date">{validade || "—"}</span>
+                  <strong className="rack3-label-sku">{principal.sku}</strong>
+                </span>
+              </span>
+              <span className="rack3-carton-count">{ocupados.length}/6 CAIXAS NA POSIÇÃO</span>
+            </span>
+            <span className="rack3-pallet rack-position-zoom-pallet" aria-hidden="true"><i /><i /><i /></span>
+          </>
+        ) : (
+          <div className="rack-position-zoom-empty">
+            <span className="text-xs font-extrabold tracking-[0.2em]">VÃO DISPONÍVEL</span>
+            <span className="rack3-pallet rack-position-zoom-pallet" aria-hidden="true"><i /><i /><i /></span>
+          </div>
+        )}
+      </div>
+      <div className="relative z-[1] mt-6 flex w-full flex-wrap items-center justify-between gap-2 border-t border-slate-300/70 pt-4 text-[11px] font-semibold text-slate-600">
+        <span>{ocupados.length} de 6 espaços com caixa</span>
+        <span>{fisicosOcupados} de 6 espaços físicos ocupados</span>
+      </div>
+    </div>
   );
 }
 
