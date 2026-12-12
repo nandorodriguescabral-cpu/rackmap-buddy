@@ -344,7 +344,7 @@ export function iniciarSyncCaixas() {
 export async function salvarEspacoCaixa(
   espaco: EspacoCaixa,
   mudanca: MudancaCaixa,
-  contexto: { acao: string; de?: string | null; responsavel?: string | null },
+  contexto: { acao: string; de?: string | null; responsavel?: string | null; unidadesPorCaixa?: number | null },
 ): Promise<EspacoCaixa> {
   const mudancaSegura = normalizarMudancaCaixa(mudanca);
   const novo: EspacoCaixa = { ...espaco, ...mudancaSegura };
@@ -388,6 +388,11 @@ export async function salvarEspacoCaixa(
       validadeAnterior: espaco.validade,
       validadeNova: novo.validade,
       responsavelAlteracao: responsavelAcao,
+      // Snapshot do cadastro no momento da operação.
+      unidadesPorCaixa: contexto.unidadesPorCaixa ?? null,
+      ...(contexto.acao.toLowerCase().includes("retirada em caixas fechadas") && contexto.unidadesPorCaixa
+        ? { quantidadeCaixas: 1, quantidadeUnidades: contexto.unidadesPorCaixa }
+        : {}),
     },
   });
 
