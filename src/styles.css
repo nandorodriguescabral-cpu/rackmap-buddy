@@ -5457,3 +5457,17 @@ html body .rack3-label-top > i {
   ) !important;
   border-left: 1px solid rgba(0,0,0,.12) !important;
 }
+
+
+/* Dá mais respiro ao SKU e à descrição, aproximando-os um pouco da validade. */
+html body .rack3-label-top {
+  flex: 0 0 26% !important;
+}
+html body .rack3-label-code {
+  flex: 0 0 31% !important;
+  padding-top: 0 !important;
+}
+html body .rack3-label-meta {
+  flex: 0 0 14% !important;
+  line-height: 1.15 !important;
+}
