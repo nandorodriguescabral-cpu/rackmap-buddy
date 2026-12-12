@@ -1115,7 +1115,9 @@ function VisualizacaoZoomPosicao({
   pos: PosicaoCaixa;
   statusEspacos: MapaStatusEspacos;
 }) {
-  const ocupados = [...pos.espacos].filter((e) => e.sku).sort((a, b) => a.slot - b.slot);
+  const ocupados = [...pos.espacos]
+    .filter((e) => String(e.sku ?? "").trim().length > 0)
+    .sort((a, b) => a.slot - b.slot);
   const fisicosOcupados = pos.espacos.filter((e) => (statusEspacos[e.sheetRow] ?? "livre") !== "livre").length;
 
   return (
@@ -1128,15 +1130,15 @@ function VisualizacaoZoomPosicao({
       <div className="rack-position-zoom-object relative z-[1] mt-5 flex w-full flex-1 flex-col items-center justify-end">
         {ocupados.length ? (
           <div className="rack-position-box-stack" role="img" aria-label={ocupados.map((e) => `Caixa ${e.sku}, validade ${rotuloValidade(e.validade) || "não informada"}`).join("; ")}>
-            {ocupados.map((caixa) => {
+            {ocupados.map((caixa, indiceVisual) => {
               const validade = rotuloValidade(caixa.validade);
               return (
                 <div
                   className="rack-position-stack-item"
                   key={caixa.sheetRow}
                   style={{
-                    gridColumn: caixa.slot <= 3 ? 1 : 2,
-                    gridRow: 4 - ((caixa.slot - 1) % 3),
+                    gridColumn: Math.floor(indiceVisual / 3) + 1,
+                    gridRow: 3 - (indiceVisual % 3),
                   }}
                 >
                   <span className="rack3-load rack-position-stack-carton">
