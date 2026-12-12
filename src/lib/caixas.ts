@@ -36,20 +36,15 @@ export function estadoValidade(iso: string | null, hoje = new Date()): EstadoVal
 export const rotuloValidade = (iso: string | null) =>
   iso ? `${iso.slice(5, 7)}/${iso.slice(2, 4)}` : "";
 
-/** "04/2030", "042030" ou "4/30" -> "2030-04-01". */
+/** Aceita MM/AA, MM/AAAA e versões sem separador; mantém o ano completo internamente. */
 export function validadeParaIso(texto: string): string | null {
-  const d = (texto ?? "").replace(/\D/g, "");
-  if (d.length === 6) {
-    const mes = Number(d.slice(0, 2));
-    const ano = Number(d.slice(2));
-    if (mes >= 1 && mes <= 12) return `${ano}-${String(mes).padStart(2, "0")}-01`;
-  }
-  if (d.length === 4) {
-    const mes = Number(d.slice(0, 1));
-    const ano = 2000 + Number(d.slice(2));
-    if (mes >= 1 && mes <= 12) return `${ano}-${String(mes).padStart(2, "0")}-01`;
-  }
-  return null;
+  const match = (texto ?? "").trim().match(/^(\d{1,2})\s*[/. -]?\s*(\d{2}|\d{4})$/);
+  if (!match) return null;
+  const mes = Number(match[1]);
+  const anoBruto = match[2];
+  const ano = anoBruto.length === 2 ? 2000 + Number(anoBruto) : Number(anoBruto);
+  if (mes < 1 || mes > 12 || ano < 2000) return null;
+  return `${ano}-${String(mes).padStart(2, "0")}-01`;
 }
 
 /* ---------------- carga ---------------- */
