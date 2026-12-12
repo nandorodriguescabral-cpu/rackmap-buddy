@@ -170,7 +170,7 @@ function Painel() {
         historicoImportacoes(),
       ]);
       if (historico.error) throw historico.error;
-      setMovimentacoes((historico.data ?? []) as MovimentoDashboard[]);
+      setMovimentacoes((historico.data ?? []) as unknown as MovimentoDashboard[]);
       setEspacosCaixa(caixasCarregadas);
       setCaixas(resumoCaixas(caixasCarregadas));
       setImportacoes(imports);
