@@ -1229,6 +1229,7 @@ function PainelPosicaoCaixa({
   onStatusEspaco: (espaco: EspacoCaixa, status: StatusFisicoCaixa) => void;
   onAplicar: (espaco: EspacoCaixa, mudanca: MudancaCaixa, acao: string) => void;
 }) {
+  const materiais = useApp((s) => s.materiais);
   const ocupados = pos.espacos.filter((e) => e.sku).length;
   const primeiroSlotVazio = pos.espacos.find((e) => e.slot <= 6 && !e.sku)?.slot ?? null;
   /** A identificação é solicitada somente quando alguém inicia uma retirada. */
@@ -1263,14 +1264,21 @@ function PainelPosicaoCaixa({
                 <div className="min-w-0 flex-1">
                   {e.sku ? (
                     <>
-                      <p className="flex items-center gap-1.5 font-mono text-sm font-semibold">
-                        {e.sku}
-                        {retirado && (
-                          <span className="rounded bg-muted px-1 text-[9px] font-semibold uppercase">
-                            retirado
-                          </span>
-                        )}
-                      </p>
+                      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                        <p className="flex items-center gap-1.5 font-mono text-sm font-semibold">
+                          {e.sku}
+                          {retirado && (
+                            <span className="bg-muted px-1 text-[9px] font-semibold uppercase">
+                              retirado
+                            </span>
+                          )}
+                        </p>
+                        <span className="text-[10px] font-semibold tabular-nums text-muted-foreground">
+                          {materiais.find((material) => material.sku === e.sku)?.unidades_por_caixa != null
+                            ? `${materiais.find((material) => material.sku === e.sku)?.unidades_por_caixa?.toLocaleString("pt-BR")} un./caixa`
+                            : "Un./caixa —"}
+                        </span>
+                      </div>
                       <p className="truncate text-[11px] text-muted-foreground">
                         {e.descricao || "Produto"}
                       </p>
