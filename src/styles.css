@@ -4738,3 +4738,69 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
     height: 13rem !important;
   }
 }
+
+
+/* Zoom da posição: empilhamento de todas as caixas cadastradas, de baixo para cima. */
+.rack-position-dialog .rack-position-box-stack {
+  display: flex;
+  width: min(100%, 25rem);
+  flex-direction: column-reverse;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 0 .8rem;
+}
+.rack-position-dialog .rack-position-stack-item {
+  position: relative;
+  width: 100%;
+  height: clamp(2.6rem, 5.2vh, 3.5rem);
+  min-height: 2.6rem;
+  filter: drop-shadow(0 2px 2px rgba(45,32,18,.16));
+}
+.rack-position-dialog .rack-position-stack-carton {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  flex-basis: auto !important;
+}
+.rack-position-dialog .rack-position-stack-carton .rack3-carton-front {
+  inset: .72rem 0 .05rem !important;
+}
+.rack-position-dialog .rack-position-stack-carton .rack3-carton-flap {
+  height: .82rem !important;
+}
+.rack-position-dialog .rack-position-stack-carton .rack3-carton-tape {
+  height: .78rem !important;
+}
+.rack-position-dialog .rack-position-stack-carton .rack3-carton-label {
+  top: .42rem !important;
+  right: .7rem !important;
+  width: 34% !important;
+  min-height: 1.85rem !important;
+  padding: .12rem .2rem !important;
+}
+.rack-position-dialog .rack-position-stack-carton .rack3-label-date,
+.rack-position-dialog .rack-position-stack-carton .rack3-label-sku {
+  font-size: clamp(8px, .72vw, 11px) !important;
+  line-height: 1.05 !important;
+}
+.rack-position-dialog .rack-position-stack-carton .rack3-carton-mark {
+  font-size: 9px !important;
+}
+.rack-position-dialog .rack-position-zoom-pallet {
+  flex: 0 0 13px;
+  margin-top: 0;
+}
+.rack-position-dialog .rack-position-zoom-object {
+  justify-content: flex-end !important;
+}
+@media (max-height: 760px) and (min-width: 1024px) {
+  .rack-position-dialog .rack-position-stack-item { height: 2.45rem; min-height: 2.45rem; }
+}
+@media (max-width: 640px) {
+  .rack-position-dialog .rack-position-box-stack { width: min(100%, 18rem); }
+  .rack-position-dialog .rack-position-stack-item { height: 2.5rem; min-height: 2.5rem; }
+}
