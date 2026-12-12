@@ -956,6 +956,22 @@ function Pesquisa() {
                                 <p className="mt-1 text-xl font-bold tabular-nums">{internos.length} <span className="text-xs font-medium text-muted-foreground">posições</span></p>
                               </div>
                             </div>
+                            {(() => {
+                              const unidadesPorCaixa = materiais.find((material) => material.sku === r.codigo)?.unidades_por_caixa;
+                              return unidadesPorCaixa ? (
+                                <div className="mt-5 flex items-center gap-3 border border-primary/20 bg-primary/[0.04] px-4 py-3">
+                                  <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">📦</div>
+                                  <div>
+                                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Quantidade por caixa</p>
+                                    <p className="mt-0.5 text-lg font-extrabold tabular-nums text-primary">{unidadesPorCaixa.toLocaleString("pt-BR")} <span className="text-xs font-semibold">unidades por caixa</span></p>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="mt-5 border border-dashed border-border px-4 py-3 text-xs text-muted-foreground">
+                                  Quantidade por caixa não cadastrada para este produto.
+                                </div>
+                              );
+                            })()}
                             <section className="mt-6">
                               <h3 className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-muted-foreground">Endereços oficiais</h3>
                               {enderecosDoSku.length ? (
