@@ -4850,3 +4850,67 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
     height: 1.9rem !important;
   }
 }
+
+
+/* Zoom: replica a caixa do Porta-Palete em escala, sem redesenhar sua face. */
+.rack-position-dialog .rack-position-box-stack {
+  grid-template-rows: repeat(3, 8.15rem) !important;
+}
+.rack-position-dialog .rack-position-stack-item {
+  height: 8.15rem !important;
+  min-height: 8.15rem !important;
+}
+.rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-front {
+  inset: 1.62rem 0 .12rem !important;
+}
+.rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-flap {
+  top: 1.02rem !important;
+  height: 1.78rem !important;
+}
+.rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-label {
+  width: 19% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: 1 / 1 !important;
+  padding: 1px !important;
+}
+.rack-position-dialog .rack-position-stack-item.is-withdrawn .rack3-carton-front {
+  background:
+    repeating-linear-gradient(135deg,rgba(255,255,255,.10) 0 8px,transparent 8px 16px),
+    linear-gradient(145deg,#ef7777 0%,#d83b3b 58%,#a91f2b 100%) !important;
+  border-color: #9f1d29 !important;
+  box-shadow: inset 0 0 0 2px rgba(112,12,25,.28),0 4px 7px rgba(38,29,20,.2) !important;
+}
+.rack-position-dialog .rack-position-stack-item.is-withdrawn .rack3-carton-flap {
+  background: linear-gradient(180deg,#f5a0a0 0%,#d94a50 100%) !important;
+  border-color: #a92731 !important;
+}
+.rack-position-dialog .rack-position-stack-item.is-exiting {
+  pointer-events: none;
+  animation: rack-carton-exit-bottom-up 500ms cubic-bezier(.2,.72,.25,1) forwards;
+  transform-origin: center bottom;
+}
+@keyframes rack-carton-exit-bottom-up {
+  0% { opacity: 1; transform: translateY(0) scaleY(1); filter: blur(0); }
+  45% { opacity: .72; transform: translateY(22px) scaleY(.88); }
+  100% { opacity: 0; transform: translateY(76px) scaleY(.62); filter: blur(3px); }
+}
+@media (max-width: 640px) {
+  .rack-position-dialog .rack-position-box-stack {
+    grid-template-rows: repeat(3, 5.8rem) !important;
+  }
+  .rack-position-dialog .rack-position-stack-item {
+    height: 5.8rem !important;
+    min-height: 5.8rem !important;
+  }
+  .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-front {
+    inset: 1.05rem 0 .12rem !important;
+  }
+  .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-flap {
+    top: .72rem !important;
+    height: 1.2rem !important;
+  }
+  .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-label {
+    width: 22% !important;
+  }
+}
