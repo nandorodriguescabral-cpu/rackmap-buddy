@@ -7,8 +7,9 @@ import {
   Info,
   ClipboardCheck,
   FileSpreadsheet,
-  CheckCircle2,
+  CheckCircle2, ArrowLeftRight, Boxes, History,
 } from "lucide-react";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ import { useApp } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { historicoImportacoes, type RegistroImportacao } from "@/lib/materiais";
 import { indicadoresProdutos } from "@/lib/indicadores";
-import { carregarCaixas, resumoCaixas } from "@/lib/caixas";
+import { carregarCaixas, resumoCaixas, estadoValidade, rotuloValidade, estaRetirada, type EspacoCaixa } from "@/lib/caixas";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/")({
@@ -50,6 +51,7 @@ const fmt = (n: number) => n.toLocaleString("pt-BR");
 const fmtPct = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 1, minimumFractionDigits: 1 })}%`;
 
 type RegistroRotina = { created_at: string; usuario_nome: string } | null;
+type MovimentoDashboard = { id: string; tipo: string; acao: string; sku: string | null; de_valor: string | null; para_valor: string | null; usuario_nome: string | null; detalhes: Record<string, unknown> | null; created_at: string };
 
 const inicioDoDia = (data: Date) =>
   new Date(data.getFullYear(), data.getMonth(), data.getDate()).getTime();
@@ -82,7 +84,10 @@ function Painel() {
   } = useApp();
   const [atualizando, setAtualizando] = useState(false);
   const [importacoes, setImportacoes] = useState<RegistroImportacao[]>([]);
-  /** Resumo das Caixas Fechadas (planilha online): ocupação e validade. */
+  const [espacosCaixa, setEspacosCaixa] = useState<EspacoCaixa[]>([]);
+  const [movimentacoes, setMovimentacoes] = useState<MovimentoDashboard[]>([]);
+  const [carregandoGerencial, setCarregandoGerencial] = useState(true);
+  /** Resumo das Caixas Fechadas: ocupação e validade. */
   const [caixas, setCaixas] = useState({ total: 0, ocupados: 0, vencidos: 0, criticos: 0, atencao: 0 });
   const [rotinas, setRotinas] = useState<{
     exportacao: RegistroRotina;
@@ -156,18 +161,31 @@ function Painel() {
     if (!pronto) void carregar();
   }, [pronto, carregar]);
 
-  useEffect(() => {
-    let ativo = true;
-    void historicoImportacoes()
-      .then((registros) => { if (ativo) setImportacoes(registros); })
-      .catch((erro) => console.warn("[histórico do dashboard]", erro));
-    return () => { ativo = false; };
+  const carregarDadosGerenciais = useCallback(async () => {
+    setCarregandoGerencial(true);
+    try {
+      const [historico, caixasCarregadas, imports] = await Promise.all([
+        supabase.from("historico").select("id,tipo,acao,sku,de_valor,para_valor,usuario_nome,detalhes,created_at").order("created_at", { ascending: false }).limit(250),
+        carregarCaixas(),
+        historicoImportacoes(),
+      ]);
+      if (historico.error) throw historico.error;
+      setMovimentacoes((historico.data ?? []) as MovimentoDashboard[]);
+      setEspacosCaixa(caixasCarregadas);
+      setCaixas(resumoCaixas(caixasCarregadas));
+      setImportacoes(imports);
+    } catch (erro) {
+      console.warn("[dados gerenciais do dashboard]", erro);
+    } finally {
+      setCarregandoGerencial(false);
+    }
   }, []);
 
-  // Caixas Fechadas têm indicador próprio e nunca contam como endereço oficial.
   useEffect(() => {
-    void carregarCaixas().catch(() => []).then((cx) => setCaixas(resumoCaixas(cx)));
-  }, [ultimaSync]);
+    void carregarDadosGerenciais();
+    window.addEventListener("focus", carregarDadosGerenciais);
+    return () => window.removeEventListener("focus", carregarDadosGerenciais);
+  }, [carregarDadosGerenciais, ultimaSync]);
 
   const s = useMemo(
     () => indicadoresProdutos(materiais, posicoes, produtos),
@@ -227,7 +245,7 @@ function Painel() {
           <h2 className="text-[25px] font-semibold tracking-[-0.04em] text-white sm:text-[32px]">
             Olá{primeiroNome ? `, ${primeiroNome}` : ""}!
           </h2>
-          <p className="mt-1 text-sm text-white/65">Resumo operacional do estoque e endereçamento.</p>
+          <p className="mt-1 text-sm text-white/65">Central gerencial de estoque, endereçamento, caixas, validade e movimentações.</p>
         </div>
         <div className="flex items-center gap-3">
         <Button
@@ -237,7 +255,7 @@ function Painel() {
           onClick={async () => {
             setAtualizando(true);
             try {
-              await Promise.all([sincronizarDaNuvem(), recarregarMateriais()]);
+              await Promise.all([sincronizarDaNuvem(), recarregarMateriais(), carregarDadosGerenciais()]);
               toast.success("Indicadores atualizados com o banco central");
             } finally {
               setAtualizando(false);
@@ -313,6 +331,8 @@ function Painel() {
           nota={`${fmt(caixas.vencidos)} vencidas • ${fmt(caixas.criticos)} em até 3 meses`}
         />
       </div>
+
+      <DashboardGerencial materiais={materiais} espacosCaixa={espacosCaixa} movimentacoes={movimentacoes} importacoes={importacoes} carregando={carregandoGerencial} fmt={fmt} />
 
       <div className="mt-4">
         <Painelzinho titulo="Rotinas e auditorias">
@@ -447,6 +467,93 @@ function Painel() {
 
     </AppShell>
   );
+}
+
+
+type DashboardGerencialProps = {
+  materiais: { sku: string; descricao: string; unidades_por_caixa?: number | null }[];
+  espacosCaixa: EspacoCaixa[];
+  movimentacoes: MovimentoDashboard[];
+  importacoes: RegistroImportacao[];
+  carregando: boolean;
+  fmt: (n: number) => string;
+};
+
+const CORES_VALIDADE = ["#ef4444", "#f97316", "#eab308", "#10b981", "#94a3b8"];
+
+function DashboardGerencial({ materiais, espacosCaixa, movimentacoes, importacoes, carregando, fmt }: DashboardGerencialProps) {
+  const caixasAtuais = useMemo(() => espacosCaixa.filter((e) => e.sku?.trim() && !estaRetirada(e.status)), [espacosCaixa]);
+  const validade = useMemo(() => {
+    const v = { vencido: 0, critico: 0, atencao: 0, ok: 0, semData: 0 };
+    caixasAtuais.forEach((e) => { const estado = estadoValidade(e.validade); if (estado) v[estado]++; else v.semData++; });
+    return [
+      { name: "Vencidas", value: v.vencido }, { name: "Até 3 meses", value: v.critico },
+      { name: "Até 6 meses", value: v.atencao }, { name: "No prazo", value: v.ok }, { name: "Sem validade", value: v.semData },
+    ];
+  }, [caixasAtuais]);
+  const produtos = useMemo(() => {
+    const mapa = new Map<string, { sku: string; descricao: string; validade: string | null; caixas: number; unPorCaixa: number | null }>();
+    for (const e of caixasAtuais) {
+      const chave = e.sku + "|" + (e.validade ?? "");
+      const material = materiais.find((m) => m.sku === e.sku);
+      const item = mapa.get(chave) ?? { sku: e.sku, descricao: e.descricao || material?.descricao || "", validade: e.validade, caixas: 0, unPorCaixa: material?.unidades_por_caixa ?? null };
+      item.caixas++; mapa.set(chave, item);
+    }
+    return [...mapa.values()].sort((a,b) => a.sku.localeCompare(b.sku) || (a.validade ?? "9999").localeCompare(b.validade ?? "9999"));
+  }, [caixasAtuais, materiais]);
+  const topProdutos = useMemo(() => {
+    const m = new Map<string, number>();
+    caixasAtuais.forEach((e) => m.set(e.sku, (m.get(e.sku) ?? 0) + 1));
+    return [...m.entries()].map(([sku, caixas]) => ({ sku, caixas })).sort((a,b) => b.caixas-a.caixas).slice(0,10);
+  }, [caixasAtuais]);
+  const movimentosDia = useMemo(() => {
+    const dias = Array.from({length:14},(_,i) => { const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-(13-i)); return { chave:d.toISOString().slice(0,10), dia:d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}), Endereçamentos:0, Relocações:0, Retiradas:0 }; });
+    const mapa = new Map(dias.map(d=>[d.chave,d]));
+    for (const r of movimentacoes) {
+      const dia=mapa.get(new Date(r.created_at).toISOString().slice(0,10)); if(!dia) continue;
+      const a=(r.acao||"").toLowerCase();
+      const retirada=a.includes("retirada")||a.includes("remoção")||a.includes("remocao")||r.tipo==="remocao";
+      const origem=r.de_valor||"", destino=r.para_valor||"";
+      const relocacao=!retirada && origem && destino && origem!==destino && !origem.toLowerCase().includes("sem endereço") && !destino.toLowerCase().includes("sem endereço");
+      if(retirada) dia.Retiradas++; else if(relocacao) dia.Relocações++; else if(["enderecamento","reversao","porta_palete"].includes(r.tipo)) dia.Endereçamentos++;
+    }
+    return dias;
+  },[movimentacoes]);
+  const retiradas = useMemo(() => movimentacoes.filter(r => { const a=(r.acao||"").toLowerCase(); return a.includes("retirada")||a.includes("remoção")||a.includes("remocao")||r.tipo==="remocao"; }),[movimentacoes]);
+  const porColaborador = useMemo(() => {
+    const m=new Map<string,number>();
+    retiradas.forEach(r=>{ const p=String(r.detalhes?.["responsavelAlteracao"]||r.usuario_nome||"Não identificado"); m.set(p,(m.get(p)||0)+1); });
+    return [...m.entries()].map(([colaborador,retiradas])=>({colaborador,retiradas})).sort((a,b)=>b.retiradas-a.retiradas).slice(0,8);
+  },[retiradas]);
+  const importsDia = useMemo(() => {
+    const m=new Map<string,{dia:string;registros:number}>();
+    importacoes.filter(i=>i.tipo_base==="base_geral").forEach(i=>{const d=new Date(i.created_at),k=d.toISOString().slice(0,10),x=m.get(k)||{dia:d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}),registros:0};x.registros+=i.validos;m.set(k,x);});
+    return [...m.values()].slice(-10);
+  },[importacoes]);
+  const totalUnidades = produtos.reduce((n,p)=>n+p.caixas*(p.unPorCaixa??0),0);
+  const hora = (d:string) => new Date(d).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  return <div className="mt-5 space-y-4">
+    <div className="flex items-end justify-between gap-2"><div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Visão gerencial</p><h3 className="text-lg font-bold">Indicadores detalhados da operação</h3><p className="text-xs text-muted-foreground">Dados atuais e eventos registrados no sistema.</p></div>{carregando&&<span className="text-xs text-muted-foreground">Atualizando…</span>}</div>
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <Kpi icone={ArrowLeftRight} tom="primary" valor={movimentacoes.length} rotulo="Eventos no histórico" nota="Até 250 registros recentes"/>
+      <Kpi icone={Boxes} tom="success" valor={caixasAtuais.length} rotulo="Caixas ocupadas" nota="Posições atualmente com produto"/>
+      <Kpi icone={Package} tom="accent" valor={totalUnidades} rotulo="Unidades em caixas" nota="Calculado com unidades por caixa cadastradas"/>
+      <Kpi icone={History} tom="warning" valor={importacoes.filter(i=>i.tipo_base==="base_geral").length} rotulo="Importações da Base Geral" nota="Registros recentes disponíveis"/>
+    </div>
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <Painelzinho titulo="Movimentação e evolução do endereçamento"><p className="mb-3 text-xs text-muted-foreground">Endereçamentos, relocações e retiradas — últimos 14 dias.</p><div className="h-[270px]"><ResponsiveContainer width="100%" height="100%"><AreaChart data={movimentosDia}><defs><linearGradient id="endArea" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#2563eb" stopOpacity={.3}/><stop offset="95%" stopColor="#2563eb" stopOpacity={0}/></linearGradient></defs><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)"/><XAxis dataKey="dia" tick={{fontSize:10}}/><YAxis allowDecimals={false} tick={{fontSize:10}}/><Tooltip/><Legend wrapperStyle={{fontSize:11}}/><Area type="monotone" dataKey="Endereçamentos" stroke="#2563eb" fill="url(#endArea)"/><Area type="monotone" dataKey="Relocações" stroke="#0d9488" fill="#0d9488" fillOpacity={.12}/><Area type="monotone" dataKey="Retiradas" stroke="#f97316" fill="#f97316" fillOpacity={.1}/></AreaChart></ResponsiveContainer></div></Painelzinho>
+      <Painelzinho titulo="Validade das caixas"><p className="mb-2 text-xs text-muted-foreground">Distribuição das caixas ocupadas por situação de validade.</p><div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-2"><div className="h-[230px]"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={validade} dataKey="value" nameKey="name" innerRadius={55} outerRadius={88} paddingAngle={3}>{validade.map((v,i)=><Cell key={v.name} fill={CORES_VALIDADE[i]}/>)}</Pie><Tooltip/></PieChart></ResponsiveContainer></div><div className="space-y-3">{validade.map((v,i)=><div key={v.name} className="flex justify-between gap-2 text-xs"><span className="flex items-center gap-2"><i className="size-2.5 rounded-full" style={{background:CORES_VALIDADE[i]}}/>{v.name}</span><b>{fmt(v.value)}</b></div>)}<p className="border-t border-border pt-2 text-[11px] text-muted-foreground">{fmt(caixasAtuais.length)} caixas analisadas.</p></div></div></Painelzinho>
+    </div>
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <Painelzinho titulo="Quantidade de caixas por produto"><p className="mb-2 text-xs text-muted-foreground">10 produtos com maior quantidade de caixas.</p><div className="h-[280px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={topProdutos} layout="vertical" margin={{left:5,right:12}}><CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--border)"/><XAxis type="number" allowDecimals={false}/><YAxis type="category" dataKey="sku" width={62} tick={{fontSize:10}}/><Tooltip/><Bar dataKey="caixas" name="Caixas" fill="#2563eb" radius={[0,6,6,0]}/></BarChart></ResponsiveContainer></div></Painelzinho>
+      <Painelzinho titulo="Retiradas por colaborador"><p className="mb-2 text-xs text-muted-foreground">Eventos de retirada identificados por responsável.</p><div className="h-[280px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={porColaborador} margin={{left:-15,bottom:25}}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)"/><XAxis dataKey="colaborador" tick={{fontSize:9}} angle={-18} textAnchor="end"/><YAxis allowDecimals={false}/><Tooltip/><Bar dataKey="retiradas" name="Retiradas" fill="#f97316" radius={[5,5,0,0]}/></BarChart></ResponsiveContainer></div></Painelzinho>
+    </div>
+    <Painelzinho titulo="Caixas por produto, validade e quantidade"><p className="mb-3 text-xs text-muted-foreground">Uma linha por produto e validade, com a quantidade de unidades calculada pelo cadastro por caixa.</p><div className="max-h-[400px] overflow-auto"><table className="w-full min-w-[680px] text-left text-xs"><thead className="sticky top-0 bg-muted text-[10px] uppercase text-muted-foreground"><tr><th className="p-2">SKU / Produto</th><th className="p-2">Validade</th><th className="p-2 text-right">Caixas</th><th className="p-2 text-right">Un./caixa</th><th className="p-2 text-right">Unidades totais</th></tr></thead><tbody>{produtos.map(p=><tr key={p.sku+(p.validade||"sem")} className="border-t border-border/70"><td className="p-2"><b className="font-mono">{p.sku}</b><span className="ml-2 text-muted-foreground">{p.descricao}</span></td><td className="p-2">{p.validade?rotuloValidade(p.validade):"Sem validade"}</td><td className="p-2 text-right font-semibold">{fmt(p.caixas)}</td><td className="p-2 text-right">{p.unPorCaixa==null?"—":fmt(p.unPorCaixa)}</td><td className="p-2 text-right">{p.unPorCaixa==null?"—":fmt(p.caixas*p.unPorCaixa)}</td></tr>)}{!produtos.length&&<tr><td colSpan={5} className="p-5 text-center text-muted-foreground">Nenhuma caixa ocupada encontrada.</td></tr>}</tbody></table></div></Painelzinho>
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <Painelzinho titulo="Quem retirou as caixas e quando"><div className="max-h-[350px] space-y-2 overflow-auto">{retiradas.slice(0,12).map(r=><div key={r.id} className="rounded-lg border border-border/70 p-3"><div className="flex justify-between gap-2"><b className="font-mono text-xs">{r.sku||"Sem SKU"}</b><span className="text-[10px] text-muted-foreground">{hora(r.created_at)}</span></div><p className="mt-1 text-xs font-semibold">{String(r.detalhes?.["responsavelAlteracao"]||r.usuario_nome||"Responsável não identificado")}</p><p className="text-[11px] text-muted-foreground">{r.acao} · {String(r.detalhes?.["endereco"]||r.de_valor||"Endereço não informado")}</p>{Number(r.detalhes?.["quantidadeUnidades"]||0)>0&&<p className="mt-1 text-[11px] text-muted-foreground">{fmt(Number(r.detalhes?.["quantidadeUnidades"]))} un. · {fmt(Number(r.detalhes?.["quantidadeCaixas"]||1))} caixa(s)</p>}</div>)}{!retiradas.length&&<p className="py-6 text-center text-xs text-muted-foreground">Nenhuma retirada identificada nos registros carregados.</p>}</div></Painelzinho>
+      <Painelzinho titulo="Importações da Base Geral"><p className="mb-2 text-xs text-muted-foreground">Volume de registros válidos por data de importação.</p><div className="h-[180px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={importsDia}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)"/><XAxis dataKey="dia" tick={{fontSize:10}}/><YAxis allowDecimals={false} tick={{fontSize:10}}/><Tooltip/><Bar dataKey="registros" name="Registros importados" fill="#0ea5e9" radius={[5,5,0,0]}/></BarChart></ResponsiveContainer></div><div className="mt-3 max-h-[170px] space-y-2 overflow-auto">{importacoes.filter(i=>i.tipo_base==="base_geral").slice(0,8).map(i=><div key={i.id} className="flex justify-between gap-3 border-t border-border/70 pt-2 text-xs"><div className="min-w-0"><p className="truncate font-semibold">{i.nome_arquivo}</p><p className="text-[10px] text-muted-foreground">{fmt(i.validos)} válidos · {i.erros} erros</p></div><div className="shrink-0 text-right"><p>{hora(i.created_at)}</p><p className="text-[10px] text-muted-foreground">{i.usuario_nome||"Usuário não identificado"}</p></div></div>)}{!importacoes.some(i=>i.tipo_base==="base_geral")&&<p className="py-5 text-center text-xs text-muted-foreground">Nenhuma importação da Base Geral registrada.</p>}</div></Painelzinho>
+    </div>
+  </div>;
 }
 
 function RotinaLinha({
