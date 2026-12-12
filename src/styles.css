@@ -4750,7 +4750,7 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
 }
 .rack-position-dialog .rack-position-box-stack {
   display: flex;
-  width: min(100%, 16rem);
+  width: min(100%, 20rem);
   max-height: 100%;
   flex-direction: column-reverse;
   align-items: stretch;
@@ -4760,10 +4760,10 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
 }
 .rack-position-dialog .rack-position-stack-item {
   position: relative;
-  flex: 0 0 clamp(3rem, 6vh, 3.6rem);
+  flex: 0 0 clamp(5.2rem, 10vh, 6.4rem);
   width: 100%;
-  height: clamp(3rem, 6vh, 3.6rem);
-  min-height: clamp(3rem, 6vh, 3.6rem);
+  height: clamp(5.2rem, 10vh, 6.4rem);
+  min-height: clamp(5.2rem, 10vh, 6.4rem);
   filter: drop-shadow(0 2px 2px rgba(45,32,18,.16));
 }
 .rack-position-dialog .rack-position-zoom .rack-position-stack-carton {
@@ -4791,8 +4791,8 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
   top: 50% !important;
   left: 50% !important;
   right: auto !important;
-  width: 2.55rem !important;
-  height: 2.55rem !important;
+  width: 3.3rem !important;
+  height: 3.3rem !important;
   min-height: 0 !important;
   max-height: none !important;
   padding: 1px !important;
@@ -4810,30 +4810,30 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
 }
 .rack-position-dialog .rack-position-zoom-pallet {
   flex: 0 0 11px !important;
-  width: min(100%, 16rem) !important;
+  width: min(100%, 20rem) !important;
   height: 11px !important;
   margin-top: 0 !important;
 }
 @media (max-height: 760px) and (min-width: 1024px) {
   .rack-position-dialog .rack-position-stack-item {
-    flex-basis: 2.8rem;
-    height: 2.8rem;
-    min-height: 2.8rem;
+    flex-basis: 5rem;
+    height: 5rem;
+    min-height: 5rem;
   }
   .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-label {
-    width: 2.2rem !important;
-    height: 2.2rem !important;
+    width: 3rem !important;
+    height: 3rem !important;
   }
 }
 @media (max-width: 640px) {
-  .rack-position-dialog .rack-position-box-stack { width: min(100%, 14rem); }
+  .rack-position-dialog .rack-position-box-stack { width: min(100%, 16rem); }
   .rack-position-dialog .rack-position-stack-item {
     flex-basis: 2.8rem;
     height: 2.8rem;
     min-height: 2.8rem;
   }
   .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-label {
-    width: 2.1rem !important;
-    height: 2.1rem !important;
+    width: 2.7rem !important;
+    height: 2.7rem !important;
   }
 }
