@@ -4987,7 +4987,7 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
   0% {
     opacity: 1;
     clip-path: inset(0 0 0 0);
-    transform: translateY(0) scale(.0 + 1);
+    transform: translateY(0) scale(1);
     filter: blur(0);
   }
   45% {
