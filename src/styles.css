@@ -5096,3 +5096,131 @@ html body .rack-position-dialog ul.max-h-\\[45vh\\] > li .size-6 {
 @keyframes rack-withdrawal-enter { from { opacity:0; transform:translateX(8px); } to { opacity:1; transform:translateX(0); } }
 @media(max-width:480px) { .rack-withdrawal-people { grid-template-columns:1fr; } .rack-withdrawal-person { min-height:62px; } }
 @media(prefers-reduced-motion:reduce) { .rack-withdrawal-screen,.rack-withdrawal-person { animation:none; transition:none; } }
+
+
+
+/* Etiqueta decorativa inspirada na referência fotográfica: não exibe dados do produto. */
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label {
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 0 !important;
+  width: 47% !important;
+  height: 54% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  padding: 3px 4px 3px !important;
+  overflow: hidden !important;
+  border: 1px solid #d1d5da !important;
+  border-radius: 1px !important;
+  background: linear-gradient(145deg,#fff 0%,#f7f8f9 100%) !important;
+  box-shadow: 0 2px 4px rgba(0,0,0,.2) !important;
+  transform: translateX(-50%) rotate(7deg) skewX(-2deg) !important;
+  transform-origin: center center !important;
+  color: #111 !important;
+  text-align: left !important;
+}
+html body .rack3-label-top {
+  display: flex !important;
+  align-items: stretch !important;
+  justify-content: space-between !important;
+  width: 100% !important;
+  height: 31% !important;
+  min-height: 0 !important;
+  gap: 3px !important;
+}
+html body .rack3-label-top > b {
+  display: flex !important;
+  align-items: center !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  padding: 0 3px !important;
+  background: #050505 !important;
+  color: #fff !important;
+  font: 900 clamp(8px,1.05vw,15px)/.95 Arial,sans-serif !important;
+  letter-spacing: -.04em !important;
+  white-space: nowrap !important;
+}
+html body .rack3-label-top > i {
+  display: block !important;
+  flex: 0 0 12% !important;
+  min-width: 4px !important;
+  background: repeating-linear-gradient(90deg,#111 0 1px,#fff 1px 2px,#111 2px 3px,#fff 3px 4px) !important;
+}
+html body .rack3-label-code {
+  display: block !important;
+  flex: 0 0 34% !important;
+  padding: 1px 0 0 !important;
+  color: #080808 !important;
+  font: 900 clamp(10px,1.35vw,19px)/.98 Arial,sans-serif !important;
+  letter-spacing: -.035em !important;
+  white-space: nowrap !important;
+}
+html body .rack3-label-meta {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 2px !important;
+  width: 100% !important;
+  color: #20252a !important;
+  font: 800 clamp(4px,.42vw,6px)/1 Arial,sans-serif !important;
+  white-space: nowrap !important;
+}
+html body .rack3-label-meta > span { overflow: hidden; text-overflow: clip; }
+html body .rack3-label-meta > b { font-size: 1.15em !important; }
+html body .rack3-label-sub {
+  display: block !important;
+  color: #252a30 !important;
+  font: 700 clamp(4px,.38vw,5px)/1 Arial,sans-serif !important;
+}
+html body .rack3-label-barcode {
+  display: block !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-height: 5px !important;
+  margin-top: 2px !important;
+  background: repeating-linear-gradient(90deg,#101010 0 1px,transparent 1px 2px,#101010 2px 4px,transparent 4px 5px,#101010 5px 6px,transparent 6px 8px) !important;
+  opacity: .95 !important;
+}
+html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-label {
+  width: 47% !important;
+  height: 54% !important;
+  min-height: 0 !important;
+  aspect-ratio: auto !important;
+  padding: 5px 6px 4px !important;
+  transform: translate(-50%,-50%) rotate(7deg) skewX(-2deg) !important;
+}
+html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-label-top > b {
+  font-size: clamp(13px,1.35vw,19px) !important;
+}
+html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-label-code {
+  font-size: clamp(18px,2vw,28px) !important;
+}
+html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-label-meta {
+  font-size: clamp(6px,.55vw,8px) !important;
+}
+html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-label-sub {
+  font-size: clamp(5px,.45vw,7px) !important;
+}
+html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-label-barcode {
+  min-height: 9px !important;
+}
+@media (max-width: 640px) {
+  html body .rack3-load .rack3-carton-front > span.rack3-carton-label {
+    width: 50% !important;
+    height: 54% !important;
+    padding: 2px 3px !important;
+  }
+  html body .rack3-label-top > b { font-size: clamp(7px,2.3vw,10px) !important; }
+  html body .rack3-label-code { font-size: clamp(9px,2.8vw,13px) !important; }
+  html body .rack3-label-meta { font-size: clamp(3px,1.2vw,5px) !important; }
+  html body .rack3-label-sub { font-size: 4px !important; }
+  html body .rack3-label-barcode { min-height: 4px !important; }
+  html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-label {
+    width: 50% !important;
+    height: 54% !important;
+  }
+}
