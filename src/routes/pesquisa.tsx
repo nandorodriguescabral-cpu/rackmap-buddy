@@ -694,7 +694,11 @@ function Pesquisa() {
                               </span>
                             )}
                           </div>
-                          <p className="mt-1.5 line-clamp-2 text-sm leading-snug text-muted-foreground">
+                          {(() => {
+                            const unidades = materiais.find((material) => material.sku === r.codigo)?.unidades_por_caixa;
+                            return unidades ? <p className="mt-1 text-[11px] font-semibold text-primary">📦 {unidades.toLocaleString("pt-BR")} unidades por caixa</p> : null;
+                          })()}
+<p className="mt-1.5 line-clamp-2 text-sm leading-snug text-muted-foreground">
                             {r.naBaseGeral ? r.descricao || "Produto sem descrição" : "SKU não encontrado na Base Geral"}
                           </p>
                         </div>
