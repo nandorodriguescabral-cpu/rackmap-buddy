@@ -421,6 +421,14 @@ function Historico() {
                   </span>
                 </div>
                 <p className="truncate text-xs text-muted-foreground">{r.acao}</p>
+                {r.acao.toLowerCase().includes("retirada em caixas fechadas") && Number(r.detalhes["quantidadeUnidades"]) > 0 && (
+                  <p className="mt-1 text-xs font-semibold text-destructive">
+                    {responsavelRegistro(r) || "Colaborador"} retirou {Number(r.detalhes["quantidadeUnidades"]).toLocaleString("pt-BR")} un. da posição {String(r.detalhes["endereco"] ?? r.de ?? "—")} (1 caixa).
+                  </p>
+                )}
+                {r.tipo === "porta_palete" && Number(r.detalhes["unidadesPorCaixa"]) > 0 && !r.acao.toLowerCase().includes("retirada em caixas fechadas") && (
+                  <p className="mt-1 text-[10px] text-muted-foreground">Conteúdo da caixa: {Number(r.detalhes["unidadesPorCaixa"]).toLocaleString("pt-BR")} unidades</p>
+                )}
                 {descricoes.get(r.sku ?? "") && (
                   <p className="truncate text-[11px] text-muted-foreground">
                     {descricoes.get(r.sku ?? "")}
