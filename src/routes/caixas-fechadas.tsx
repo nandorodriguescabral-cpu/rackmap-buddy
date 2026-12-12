@@ -151,6 +151,7 @@ function CaixasFechadas() {
   const { pronto, carregar } = useApp();
   const produtos = useApp((s) => s.produtos);
   const materiais = useApp((s) => s.materiais);
+  const materiais = useApp((s) => s.materiais);
   const [espacos, setEspacos] = useState<EspacoCaixa[]>([]);
   const [avatarPorColaborador, setAvatarPorColaborador] = useState<Record<string, Partial<AvatarConfig>>>({});
   const [movimentacoes, setMovimentacoes] = useState<Movimentacao[]>([]);
@@ -313,7 +314,7 @@ function CaixasFechadas() {
   }, [espacos, produtos]);
 
   const relatorioProdutos = useMemo(() => {
-    const porSku = new Map<string, { sku: string; descricao: string; caixas: number; saidas: number; unidadesSaida: number }>();
+    const porSku = new Map<string, { sku: string; descricao: string; caixas: number; saidas: number; unidadesSaida: number; unidadesPorCaixa: number | null }>();
     // Considera apenas caixas que continuam disponíveis fisicamente no Porta-Palete.
     for (const espaco of espacos) {
       const sku = espaco.sku.trim();
@@ -324,6 +325,7 @@ function CaixasFechadas() {
         caixas: 0,
         saidas: 0,
         unidadesSaida: 0,
+        unidadesPorCaixa: materiais.find((material) => material.sku === sku)?.unidades_por_caixa ?? null,
       };
       atual.caixas += 1;
       if (!atual.descricao) atual.descricao = espaco.descricao || descricoesPorSku.get(sku) || "";
@@ -341,7 +343,7 @@ function CaixasFechadas() {
     return [...porSku.values()].sort((a, b) =>
       b.caixas - a.caixas || a.sku.localeCompare(b.sku),
     );
-  }, [espacos, movimentacoes, descricoesPorSku]);
+  }, [espacos, movimentacoes, descricoesPorSku, materiais]);
 
   const relatorioFiltrado = useMemo(() => {
     const termo = buscaRelatorio.trim().toLocaleLowerCase("pt-BR");
@@ -758,6 +760,8 @@ function CaixasFechadas() {
                 <tr>
                   <th className="px-3 py-2.5 font-semibold">Produto</th>
                   <th className="px-3 py-2.5 text-right font-semibold">Caixas</th>
+                  <th className="px-3 py-2.5 text-right font-semibold">Unid./caixa</th>
+                  <th className="px-3 py-2.5 text-right font-semibold">Unidades em estoque</th>
                   <th className="px-3 py-2.5 text-right font-semibold">Saídas</th>
                   <th className="px-3 py-2.5 text-right font-semibold">Unid. saída</th>
                 </tr>
