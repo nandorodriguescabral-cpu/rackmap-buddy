@@ -5435,3 +5435,25 @@ html body .rack3-label-barcode {
     min-height: 2px !important;
   }
 }
+
+/* Mini código de barras vertical ao lado da validade da etiqueta. */
+html body .rack3-label-top > i {
+  display: block !important;
+  flex: 0 0 18% !important;
+  align-self: stretch !important;
+  min-width: 5px !important;
+  height: 100% !important;
+  background-color: #fff !important;
+  background-image: repeating-linear-gradient(
+    90deg,
+    #080808 0 1px,
+    #fff 1px 2px,
+    #080808 2px 3px,
+    #fff 3px 4px,
+    #080808 4px 5px,
+    #fff 5px 6px,
+    #080808 6px 7px,
+    #fff 7px 8px
+  ) !important;
+  border-left: 1px solid rgba(0,0,0,.12) !important;
+}
