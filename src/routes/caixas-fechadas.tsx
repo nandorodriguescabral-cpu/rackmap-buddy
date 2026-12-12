@@ -1560,7 +1560,7 @@ function EditorSku({
         const ano = anoBruto.slice(-2);
         return `${mesFormatado}/${ano}`;
       }).filter((data) => {
-        const ano = Number(data.slice(3));
+        const ano = 2000 + Number(data.slice(3));
         return ano >= new Date().getFullYear() - 1 && ano <= new Date().getFullYear() + 15;
       });
       const detectada = datas[0];
