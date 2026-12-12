@@ -13,6 +13,7 @@ export type AvatarConfig = {
   accessory: string;
   necklace: string;
   skin_color: string;
+  background_color?: string;
 };
 
 export type AvatarCatalog = {
