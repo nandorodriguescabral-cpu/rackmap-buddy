@@ -5565,3 +5565,107 @@ html body .rack3-label-meta {
   .vd-warehouse-sign { min-height:38px; padding:8px 11px; }
   .vd-map-area-button { min-width:100px; }
 }
+
+
+/* Placas da aba Porta-Palete seguindo a placa física "Área de Recebimento". */
+html body .rack3-rack-nav-sign,
+html body .rack3-warehouse-plaque,
+html body .rack3-level-name,
+html body .rack3-column-sign {
+  position:relative !important;
+  isolation:isolate;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.22) !important;
+  border-radius:3px !important;
+  background:#666273 !important;
+  color:#f7f5fa !important;
+  box-shadow:0 2px 5px rgba(25,20,35,.24),inset 0 0 0 1px rgba(255,255,255,.05) !important;
+}
+html body .rack3-rack-nav-sign::before,
+html body .rack3-rack-nav-sign::after,
+html body .rack3-warehouse-plaque::before,
+html body .rack3-warehouse-plaque::after,
+html body .rack3-level-name::before,
+html body .rack3-level-name::after,
+html body .rack3-column-sign::before,
+html body .rack3-column-sign::after {
+  content:"";
+  position:absolute;
+  z-index:2;
+  left:0;
+  right:0;
+  height:5px;
+  background:linear-gradient(90deg,#8eb9b5 0 25%,#d65b91 25% 50%,#854d58 50% 75%,#594452 75% 100%) !important;
+}
+html body .rack3-rack-nav-sign::before,
+html body .rack3-warehouse-plaque::before,
+html body .rack3-level-name::before,
+html body .rack3-column-sign::before { top:0 !important; }
+html body .rack3-rack-nav-sign::after,
+html body .rack3-warehouse-plaque::after,
+html body .rack3-level-name::after,
+html body .rack3-column-sign::after { bottom:0 !important; }
+html body .rack3-rack-nav-sign {
+  padding:10px 13px !important;
+  color:#fff !important;
+  background:#666273 !important;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+}
+html body .rack3-rack-nav-sign[aria-current="true"] {
+  background:#514b60 !important;
+  border-color:rgba(255,255,255,.62) !important;
+  box-shadow:0 0 0 2px rgba(214,91,145,.24),0 3px 9px rgba(25,20,35,.25) !important;
+}
+html body .rack3-warehouse-plaque {
+  display:flex;
+  width:max-content;
+  min-width:175px;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:3px;
+  padding:12px 15px 11px;
+}
+html body .rack3-warehouse-plaque small,
+html body .rack3-warehouse-plaque strong {
+  position:relative;
+  z-index:3;
+  display:block;
+  color:#f7f5fa !important;
+  text-shadow:0 1px 2px rgba(0,0,0,.25);
+}
+html body .rack3-warehouse-plaque small {
+  font-size:8px;
+  font-weight:800;
+  letter-spacing:.15em;
+}
+html body .rack3-warehouse-plaque strong {
+  font-size:21px;
+  line-height:1;
+  font-weight:900;
+  letter-spacing:.025em;
+}
+html body .rack3-level-name {
+  color:#fff !important;
+  background:#666273 !important;
+  border-radius:3px !important;
+}
+html body .rack3-level-name small,
+html body .rack3-level-name strong {
+  position:relative;
+  z-index:3;
+  color:#fff !important;
+  text-shadow:0 1px 2px rgba(0,0,0,.25);
+}
+html body .rack3-column-sign {
+  border-radius:3px !important;
+  background:#666273 !important;
+}
+html body .rack3-column-sign > span {
+  position:relative;
+  z-index:3;
+  background:transparent !important;
+  color:#fff !important;
+  text-shadow:0 1px 2px rgba(0,0,0,.25);
+  padding-top:0 !important;
+}
