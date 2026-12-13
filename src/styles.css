@@ -5567,14 +5567,20 @@ html body .rack3-label-meta {
 }
 
 
-/* Placas da aba Porta-Palete seguindo a placa física "Área de Recebimento". */
+/* Placas da aba Porta-Palete: preservar rigorosamente o posicionamento original das caixas e plaquetas. */
 html body .rack3-rack-nav-sign,
-html body .rack3-warehouse-plaque,
-html body .rack3-level-name,
-html body .rack3-column-sign {
-  position:relative !important;
+html body .rack3-warehouse-plaque {
+  position:relative;
   isolation:isolate;
   overflow:hidden;
+  border:1px solid rgba(255,255,255,.22) !important;
+  border-radius:3px !important;
+  background:#666273 !important;
+  color:#f7f5fa !important;
+  box-shadow:0 2px 5px rgba(25,20,35,.24),inset 0 0 0 1px rgba(255,255,255,.05) !important;
+}
+html body .rack3-level-name,
+html body .rack3-column-sign {
   border:1px solid rgba(255,255,255,.22) !important;
   border-radius:3px !important;
   background:#666273 !important;
@@ -5600,15 +5606,14 @@ html body .rack3-column-sign::after {
 html body .rack3-rack-nav-sign::before,
 html body .rack3-warehouse-plaque::before,
 html body .rack3-level-name::before,
-html body .rack3-column-sign::before { top:0 !important; }
+html body .rack3-column-sign::before { top:0; }
 html body .rack3-rack-nav-sign::after,
 html body .rack3-warehouse-plaque::after,
 html body .rack3-level-name::after,
-html body .rack3-column-sign::after { bottom:0 !important; }
+html body .rack3-column-sign::after { bottom:0; }
 html body .rack3-rack-nav-sign {
   padding:10px 13px !important;
   color:#fff !important;
-  background:#666273 !important;
   text-transform:uppercase;
   letter-spacing:.04em;
 }
@@ -5634,32 +5639,14 @@ html body .rack3-warehouse-plaque strong {
   color:#f7f5fa !important;
   text-shadow:0 1px 2px rgba(0,0,0,.25);
 }
-html body .rack3-warehouse-plaque small {
-  font-size:8px;
-  font-weight:800;
-  letter-spacing:.15em;
-}
-html body .rack3-warehouse-plaque strong {
-  font-size:21px;
-  line-height:1;
-  font-weight:900;
-  letter-spacing:.025em;
-}
-html body .rack3-level-name {
-  color:#fff !important;
-  background:#666273 !important;
-  border-radius:3px !important;
-}
+html body .rack3-warehouse-plaque small { font-size:8px; font-weight:800; letter-spacing:.15em; }
+html body .rack3-warehouse-plaque strong { font-size:21px; line-height:1; font-weight:900; letter-spacing:.025em; }
 html body .rack3-level-name small,
 html body .rack3-level-name strong {
   position:relative;
   z-index:3;
   color:#fff !important;
   text-shadow:0 1px 2px rgba(0,0,0,.25);
-}
-html body .rack3-column-sign {
-  border-radius:3px !important;
-  background:#666273 !important;
 }
 html body .rack3-column-sign > span {
   position:relative;
