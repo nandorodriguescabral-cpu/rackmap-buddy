@@ -5471,3 +5471,97 @@ html body .rack3-label-meta {
   flex: 0 0 14% !important;
   line-height: 1.15 !important;
 }
+
+
+/* Identidade visual das placas físicas do depósito: referência "Área de Recebimento". */
+.vd-warehouse-sign,
+.vd-map-area-button,
+.vd-map-rack-button {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.18) !important;
+  border-radius:3px !important;
+  background:#666273 !important;
+  color:#f7f5fa !important;
+  box-shadow:0 2px 5px rgba(25,20,35,.2), inset 0 0 0 1px rgba(255,255,255,.06);
+}
+.vd-warehouse-sign::before,
+.vd-warehouse-sign::after,
+.vd-map-area-button::before,
+.vd-map-area-button::after,
+.vd-map-rack-button::before,
+.vd-map-rack-button::after {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  left:0;
+  right:0;
+  height:5px;
+  background:linear-gradient(90deg,#8eb9b5 0 25%,#d65b91 25% 50%,#854d58 50% 75%,#594452 75% 100%);
+}
+.vd-warehouse-sign::before,
+.vd-map-area-button::before,
+.vd-map-rack-button::before { top:0; }
+.vd-warehouse-sign::after,
+.vd-map-area-button::after,
+.vd-map-rack-button::after { bottom:0; }
+.vd-warehouse-sign > span,
+.vd-map-sign-text,
+.vd-map-rack-prefix,
+.vd-map-rack-number {
+  position:relative;
+  z-index:1;
+  display:block;
+  text-align:center;
+  text-shadow:0 1px 2px rgba(0,0,0,.22);
+}
+.vd-warehouse-sign {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:42px;
+  padding:9px 15px;
+  font-weight:800;
+  letter-spacing:.055em;
+  text-transform:uppercase;
+}
+.vd-warehouse-sign--area { font-size:11px; }
+.vd-warehouse-sign--rack { font-size:15px; }
+.vd-map-area-button {
+  min-width:112px;
+  justify-content:center;
+  padding:10px 14px !important;
+  font-size:12px !important;
+  letter-spacing:.035em;
+  text-transform:uppercase;
+}
+.vd-map-rack-button {
+  min-width:76px !important;
+  padding:9px 12px !important;
+}
+.vd-map-sign-active {
+  background:#514b60 !important;
+  border-color:rgba(255,255,255,.55) !important;
+  box-shadow:0 0 0 2px rgba(214,91,145,.24),0 3px 9px rgba(25,20,35,.25) !important;
+}
+.vd-map-sign-idle { opacity:.86; }
+.vd-map-rack-prefix {
+  font-size:8px;
+  font-weight:800;
+  letter-spacing:.16em;
+  line-height:1.25;
+  text-transform:uppercase;
+  color:rgba(255,255,255,.76);
+}
+.vd-map-rack-number {
+  margin-top:1px;
+  font-family:Arial,Helvetica,sans-serif;
+  font-size:17px;
+  font-weight:800;
+  line-height:1.1;
+}
+@media(max-width:640px) {
+  .vd-warehouse-sign { min-height:38px; padding:8px 11px; }
+  .vd-map-area-button { min-width:100px; }
+}
