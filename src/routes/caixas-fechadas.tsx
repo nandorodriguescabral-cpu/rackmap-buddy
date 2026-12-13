@@ -603,7 +603,7 @@ function CaixasFechadas() {
                   variant={rackBloco.rack === bloco?.rack ? "default" : "outline"}
                   aria-current={rackBloco.rack === bloco?.rack ? "true" : undefined}
                   onClick={() => navegarParaRack(rackBloco.rack)}
-                  className="h-8 shrink-0 rounded-md px-3 text-[11px] font-bold"
+                  className="rack3-rack-nav-sign h-9 shrink-0 px-3 text-[11px] font-bold"
                 >
                   Rack {rackIndex + 1}
                 </Button>
@@ -996,8 +996,7 @@ function RackCaixas({
     <section className="rack3-stage">
       <header className="rack3-info">
         <div>
-          <p>ESTRUTURA DE ARMAZENAGEM</p>
-          <h2>RACK {String(bloco.rack).padStart(2, "0")}</h2>
+          <div className="rack3-warehouse-plaque"><small>ESTRUTURA DE ARMAZENAGEM</small><strong>RACK {String(bloco.rack).padStart(2, "0")}</strong></div>
           <span>{ocupadas} de {bloco.posicoes.length} posições ocupadas</span>
         </div>
         <div className="flex items-center gap-3">
