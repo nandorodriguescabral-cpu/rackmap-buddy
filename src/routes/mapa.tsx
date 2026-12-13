@@ -115,14 +115,13 @@ function Mapa() {
                       aria-pressed={ativa}
                       onClick={() => setRackKey(racks.find((r) => r.estacao === e)?.key ?? null)}
                       className={cn(
-                        "group flex min-h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-all",
+                        "vd-map-area-button group flex min-h-10 shrink-0 items-center rounded-sm px-3 py-2 text-[11px] font-semibold transition-all",
                         ativa
-                          ? "border-primary/25 bg-primary/10 text-primary shadow-[inset_0_0_0_1px_rgba(37,99,235,0.04)]"
-                          : "border-border/75 bg-background text-muted-foreground hover:border-primary/25 hover:bg-muted/60 hover:text-foreground",
+                          ? "vd-map-sign-active text-white shadow-md"
+                          : "vd-map-sign-idle text-white/90 hover:brightness-110",
                       )}
                     >
-                      <span className={cn("size-1.5 rounded-full", ativa ? "bg-primary" : "bg-muted-foreground/35")} />
-                      {e || "Rua —"}
+                      <span className="vd-map-sign-text">{e || "Rua —"}</span>
                     </button>
                   );
                 })}
@@ -145,14 +144,14 @@ function Mapa() {
                     aria-pressed={ativo}
                     onClick={() => setRackKey(r.key)}
                     className={cn(
-                      "flex min-h-9 min-w-[48px] shrink-0 flex-col items-center justify-center gap-0 rounded-lg border px-2.5 py-1 transition-all",
+                      "vd-map-rack-button flex min-h-10 min-w-[76px] shrink-0 flex-col items-center justify-center gap-0 px-3 py-1 transition-all",
                       ativo
-                        ? "border-primary bg-primary text-primary-foreground shadow-[0_3px_10px_rgba(37,99,235,0.18)]"
-                        : "border-border/75 bg-background text-foreground hover:border-primary/30 hover:bg-primary/[0.045]",
+                        ? "vd-map-sign-active text-white shadow-md"
+                        : "vd-map-sign-idle text-white/90 hover:brightness-110",
                     )}
                   >
-                    <span className={cn("text-[8px] font-semibold uppercase tracking-[0.12em]", ativo ? "text-primary-foreground/75" : "text-muted-foreground")}>Rack</span>
-                    <span className="font-mono text-sm font-extrabold tabular-nums">{String(r.rack).padStart(2, "0")}</span>
+                    <span className="vd-map-rack-prefix">RACK</span>
+                    <span className="vd-map-rack-number">{String(r.rack).padStart(2, "0")}</span>
                   </button>
                 );
               })}
