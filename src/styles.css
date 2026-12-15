@@ -5720,12 +5720,13 @@ html body .rack3-column-sign > span {
 }
 @media (max-width: 640px) {
   .rack3-rack-unit + .rack3-rack-unit {
-    margin-left: -3rem !important;
+    margin-left: -3.8rem !important;
   }
   .rack3-info {
     min-height: 4.4rem;
   }
   .rack3-info .rack3-warehouse-plaque {
+    transform: translateX(calc(-50% + 1.1rem));
     min-width: 145px;
     padding: 10px 12px 9px !important;
   }
