@@ -196,7 +196,7 @@ export function RackView({
       <div className="rack-visual-stage max-h-[68vh] overflow-auto overscroll-contain px-2 pb-5 pt-3 [scrollbar-gutter:stable] sm:max-h-[74vh] sm:px-4 lg:max-h-[80vh]">
         <div
           className="rack-visual-grid relative grid w-max items-end gap-x-2 gap-y-3 sm:gap-x-3 sm:gap-y-4"
-          style={{ gridTemplateColumns: `3rem repeat(${rack.colunas.length}, minmax(6.5rem, 8.5rem))` }}
+          style={{ gridTemplateColumns: `3.8rem repeat(${rack.colunas.length}, minmax(6.5rem, 8.5rem))` }}
         >
           {rack.linhas.map((linha) => (
             <FragmentRow
