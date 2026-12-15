@@ -438,13 +438,16 @@ function Pesquisa() {
     <AppShell title="Pesquisa">
       <style>{`
         @keyframes pesquisa-controls-enter {
-          from { opacity: 0; transform: translate3d(0, 22px, 0); filter: blur(4px); }
-          to { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
+          from { opacity: 0; transform: translate3d(0, 30px, 0); }
+          to { opacity: 1; transform: translate3d(0, 0, 0); }
         }
-        .pesquisa-controls { animation: pesquisa-controls-enter 850ms cubic-bezier(.2,.75,.25,1) both; }
+        .pesquisa-controls {
+          animation: pesquisa-controls-enter 1450ms cubic-bezier(.16, 1, .3, 1) 120ms both;
+          will-change: opacity, transform;
+        }
         @keyframes catalog-product-rise {
-          from { opacity: 0; transform: translate3d(0, 90px, 0) scale(.94); filter: blur(5px); }
-          to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+          from { opacity: 0; transform: translate3d(0, 55px, 0); }
+          to { opacity: 1; transform: translate3d(0, 0, 0); }
         }
         @supports (animation-timeline: view()) {
           .catalog-product-card {
