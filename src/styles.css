@@ -5658,12 +5658,16 @@ html body .rack3-column-sign > span {
 }
 
 
-/* Porta-palete: seis módulos unidos em um único pórtico contínuo. */
+/* Porta-palete: módulos contíguos sem invadir a área útil das caixas.
+   O encaixe acontece apenas na faixa estrutural vazia da cena, nunca no módulo inteiro. */
 .rack3-rack-unit + .rack3-rack-unit {
-  margin-left: -3.8rem !important;
+  margin-left: 0 !important;
 }
 .rack3-rack-unit + .rack3-rack-unit .rack3-uprights span:first-child {
-  visibility: hidden !important;
+  visibility: visible !important;
+}
+.rack3-rack-unit + .rack3-rack-unit .rack3-scene {
+  margin-left: -3.8rem !important;
 }
 .rack3-rack-unit .rack3-stage {
   position: relative;
@@ -5695,20 +5699,26 @@ html body .rack3-column-sign > span {
   left: .25rem;
   bottom: .7rem;
 }
+/* Montantes em azul-marinho industrial, com duas colunas verticais de furos. */
 .rack3-uprights span {
+  box-sizing: border-box !important;
   width: 25px !important;
-  border: 2px solid #102f49 !important;
+  border: 2px solid #092b4b !important;
   background:
-    radial-gradient(circle, #082943 0 1.7px, #75a3bd 1.9px 2.7px, transparent 2.9px) 50% 8px / 9px 18px repeat-y,
-    linear-gradient(90deg, #0b2e49 0%, #2d6487 20%, #6094b0 36%, #1c5276 62%, #092b46 100%) !important;
+    radial-gradient(circle, #061d35 0 1.6px, #8da6ba 1.8px 2.5px, transparent 2.7px) 30% 8px / 7px 18px repeat-y,
+    radial-gradient(circle, #061d35 0 1.6px, #8da6ba 1.8px 2.5px, transparent 2.7px) 70% 8px / 7px 18px repeat-y,
+    linear-gradient(90deg, #082746 0%, #123e68 24%, #1b4c78 43%, #10375e 72%, #061f3b 100%) !important;
   box-shadow:
-    inset 2px 0 2px rgba(255,255,255,.34),
-    inset -2px 0 3px rgba(0,0,0,.28),
+    inset 2px 0 2px rgba(255,255,255,.18),
+    inset -2px 0 3px rgba(0,0,0,.34),
     3px 0 6px rgba(0,0,0,.28) !important;
 }
-.rack3-beam {
+/* Regra específica do nível vence a antiga altura fixa de 13px. */
+html body .rack3-level > .rack3-beam {
+  box-sizing: border-box !important;
   height: 29px !important;
-  bottom: .15rem !important;
+  min-height: 29px !important;
+  bottom: .45rem !important;
   border: 2px solid #984b1c !important;
   background:
     linear-gradient(180deg, rgba(255,226,164,.7) 0 12%, transparent 28%),
@@ -5720,7 +5730,10 @@ html body .rack3-column-sign > span {
 }
 @media (max-width: 640px) {
   .rack3-rack-unit + .rack3-rack-unit {
-    margin-left: -3.8rem !important;
+    margin-left: 0 !important;
+  }
+  .rack3-rack-unit + .rack3-rack-unit .rack3-scene {
+    margin-left: -3rem !important;
   }
   .rack3-info {
     min-height: 4.4rem;
@@ -5733,7 +5746,8 @@ html body .rack3-column-sign > span {
   .rack3-uprights span {
     width: 21px !important;
   }
-  .rack3-beam {
+  html body .rack3-level > .rack3-beam {
     height: 25px !important;
+    min-height: 25px !important;
   }
 }
