@@ -6143,3 +6143,31 @@ html body .rack3-level > .rack3-bays {
     width: 12rem !important;
   }
 }
+
+
+/* Plaquetas alinhadas ao centro geométrico de cada vão real do porta-palete. */
+html body .rack3-level > .rack3-signs {
+  left: 4.1rem !important;
+  gap: 1.5rem !important;
+  width: max-content !important;
+}
+html body .rack3-level > .rack3-signs > .rack3-sign-slot {
+  box-sizing: border-box !important;
+  flex: 0 0 13.5rem !important;
+  width: 13.5rem !important;
+  min-width: 13.5rem !important;
+  max-width: 13.5rem !important;
+  justify-content: center !important;
+}
+@media (max-width: 640px) {
+  html body .rack3-level > .rack3-signs {
+    left: 4.85rem !important;
+    gap: 3rem !important;
+  }
+  html body .rack3-level > .rack3-signs > .rack3-sign-slot {
+    flex: 0 0 12rem !important;
+    width: 12rem !important;
+    min-width: 12rem !important;
+    max-width: 12rem !important;
+  }
+}
