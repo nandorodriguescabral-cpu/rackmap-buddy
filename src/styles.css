@@ -5899,3 +5899,51 @@ html body .rack3-scene > .rack3-foot {
     right: calc(.45rem + 10.5px) !important;
   }
 }
+
+/* Alinhamento final do porta-palete: todos os elementos usam o mesmo passo
+   horizontal dos vãos. Cada rack mantém seus dois montantes completos, sem
+   deslocar a cena seguinte por cima da coluna do rack anterior. */
+html body .rack3-rack-unit + .rack3-rack-unit .rack3-scene { margin-left:0 !important; }
+html body .rack3-rack-unit + .rack3-rack-unit .rack3-uprights span:first-child { visibility:visible !important; }
+html body .rack3-level > .rack3-bays {
+  gap:1.5rem !important; margin-left:3.35rem !important;
+  padding-left:.75rem !important; padding-right:.75rem !important;
+}
+html body .rack3-level > .rack3-bays > .rack3-bay-slot,
+html body .rack3-level > .rack3-bays > .rack3-empty {
+  flex:0 0 13.5rem !important; width:13.5rem !important;
+  min-width:13.5rem !important; max-width:13.5rem !important;
+}
+html body .rack3-level > .rack3-signs {
+  left:4.1rem !important; right:auto !important;
+  gap:1.5rem !important; width:max-content !important;
+}
+html body .rack3-level > .rack3-signs > .rack3-sign-slot {
+  flex:0 0 13.5rem !important; width:13.5rem !important;
+  min-width:13.5rem !important; max-width:13.5rem !important;
+  justify-content:center !important;
+}
+html body .rack3-level > .rack3-beam {
+  left:calc(3.35rem + 12.5px) !important;
+  right:calc(.45rem + 12.5px) !important;
+}
+@media (max-width:640px) {
+  html body .rack3-level > .rack3-bays {
+    gap:3rem !important; margin-left:3rem !important;
+    padding-left:.75rem !important; padding-right:.75rem !important;
+  }
+  html body .rack3-level > .rack3-bays > .rack3-bay-slot,
+  html body .rack3-level > .rack3-bays > .rack3-empty {
+    flex:0 0 12rem !important; width:12rem !important;
+    min-width:12rem !important; max-width:12rem !important;
+  }
+  html body .rack3-level > .rack3-signs { left:3.75rem !important; gap:3rem !important; }
+  html body .rack3-level > .rack3-signs > .rack3-sign-slot {
+    flex:0 0 12rem !important; width:12rem !important;
+    min-width:12rem !important; max-width:12rem !important;
+  }
+  html body .rack3-level > .rack3-beam {
+    left:calc(3rem + 10.5px) !important;
+    right:calc(.45rem + 10.5px) !important;
+  }
+}
