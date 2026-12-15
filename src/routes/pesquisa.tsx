@@ -437,6 +437,11 @@ function Pesquisa() {
   return (
     <AppShell title="Pesquisa">
       <style>{`
+        @keyframes pesquisa-controls-enter {
+          from { opacity: 0; transform: translate3d(0, 22px, 0); filter: blur(4px); }
+          to { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
+        }
+        .pesquisa-controls { animation: pesquisa-controls-enter 850ms cubic-bezier(.2,.75,.25,1) both; }
         @keyframes catalog-product-rise {
           from { opacity: 0; transform: translate3d(0, 90px, 0) scale(.94); filter: blur(5px); }
           to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
@@ -455,18 +460,19 @@ function Pesquisa() {
           .catalog-product-card { animation: none !important; transition: none !important; }
         }
       `}</style>
-      <div className="relative">
-        <Search className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          autoFocus
-          value={termo}
-          onChange={(e) => setTermo(e.target.value)}
-          placeholder="Buscar por SKU, descrição, código, rua ou rack..."
-          className="h-12 rounded-xl border-border/80 bg-card pl-11 text-sm shadow-[0_1px_3px_rgba(15,35,65,0.04)] focus-visible:ring-2 focus-visible:ring-primary/20"
-        />
-      </div>
+      <div className="pesquisa-controls mx-auto w-full max-w-3xl">
+        <div className="relative mx-auto w-full max-w-xl">
+          <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            autoFocus
+            value={termo}
+            onChange={(e) => setTermo(e.target.value)}
+            placeholder="Buscar por SKU, descrição, código, rua ou rack..."
+            className="h-10 rounded-none border-border/80 bg-card pl-10 text-[13px] shadow-[0_1px_3px_rgba(15,35,65,0.04)] transition-all duration-300 focus-visible:ring-2 focus-visible:ring-primary/20"
+          />
+        </div>
 
-      <section className="mt-2">
+      <section className="mx-auto mt-3 w-full max-w-2xl">
         <div className="flex min-h-10 items-center gap-2">
           <button
             type="button"
@@ -613,6 +619,7 @@ function Pesquisa() {
           </div>
         )}
       </section>
+      </div>
 
             {mostrarDuplicados ? (
         <>
