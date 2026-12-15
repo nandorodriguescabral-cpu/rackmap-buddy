@@ -5947,3 +5947,40 @@ html body .rack3-level > .rack3-beam {
     right:calc(.45rem + 10.5px) !important;
   }
 }
+
+
+/* Correção de encaixe entre módulos e apoio das caixas no porta-palete.
+   Cada módulo seguinte reutiliza o montante direito do módulo anterior,
+   sem abrir um vão estrutural entre as cenas. */
+html body .rack3-rack-unit + .rack3-rack-unit .rack3-scene {
+  margin-left: -3.8rem !important;
+}
+html body .rack3-rack-unit + .rack3-rack-unit .rack3-uprights span:first-child {
+  visibility: hidden !important;
+}
+html body .rack3-level > .rack3-bays {
+  align-items: flex-end !important;
+}
+html body .rack3-bay-slot,
+html body .rack3-bay-slot > .rack3-position {
+  align-self: flex-end !important;
+}
+html body .rack3-position {
+  justify-content: flex-end !important;
+  transform: none;
+}
+html body .rack3-position:hover {
+  transform: translateY(-2px);
+}
+@media (max-width: 640px) {
+  html body .rack3-rack-unit + .rack3-rack-unit .rack3-scene {
+    margin-left: -3.8rem !important;
+  }
+  html body .rack3-level > .rack3-bays {
+    margin-left: 4.1rem !important;
+  }
+  html body .rack3-level > .rack3-signs {
+    left: 3.6rem !important;
+    gap: 3rem !important;
+  }
+}
