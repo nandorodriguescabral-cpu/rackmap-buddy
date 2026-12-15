@@ -436,6 +436,25 @@ function Pesquisa() {
 
   return (
     <AppShell title="Pesquisa">
+      <style>{`
+        @keyframes catalog-product-rise {
+          from { opacity: 0; transform: translate3d(0, 30px, 0) scale(.985); }
+          to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+        }
+        @supports (animation-timeline: view()) {
+          .catalog-product-card {
+            animation-name: catalog-product-rise;
+            animation-duration: 1ms;
+            animation-timing-function: linear;
+            animation-fill-mode: both;
+            animation-timeline: view();
+            animation-range: entry 0% entry 38%;
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .catalog-product-card { animation: none !important; transition: none !important; }
+        }
+      `}</style>
       <div className="relative">
         <Search className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -660,7 +679,7 @@ function Pesquisa() {
           {carregandoLista ? (
             <SkeletonCards />
           ) : (
-          <ul className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          <ul className="catalog-product-grid grid grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {visiveis.map((r) => {
               const internos = internosPorSku.get(r.codigo) ?? [];
               const espacosCaixas = caixasPorSku.get(r.codigo) ?? [];
@@ -675,12 +694,12 @@ function Pesquisa() {
               return (
 <li
                     key={r.codigo}
-                    className="group relative flex h-full min-w-0 flex-col overflow-hidden border border-border bg-card p-3 transition-colors duration-200 hover:border-primary/60 sm:p-4"
+                    className="catalog-product-card group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border/70 bg-card p-3 shadow-[0_2px_12px_rgba(25,45,75,0.045)] transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-[0_10px_28px_rgba(25,45,75,0.10)]"
                   >
                     <div className="flex min-w-0 flex-col gap-2">
                       {/* Foto em destaque no formato de catálogo */}
                       <div className="relative flex min-w-0 flex-col gap-3">
-                        <button type="button" onClick={() => setProdutoDetalhe(r.codigo)} aria-label={`Ver detalhes do produto ${r.codigo}`} className="group/image relative block aspect-square w-full overflow-hidden bg-white p-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
+                        <button type="button" onClick={() => setProdutoDetalhe(r.codigo)} aria-label={`Ver detalhes do produto ${r.codigo}`} className="group/image relative block aspect-[4/3] w-full overflow-hidden rounded-xl bg-white p-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
                           {img?.urlImagem ? (
                             <img src={img.urlImagem} alt={`Foto do produto ${r.codigo}`} loading="lazy" decoding="async" className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]" onError={(e) => { e.currentTarget.style.display = "none"; }} />
                           ) : <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-muted/30 text-muted-foreground/45"><ImageOff className="size-12" aria-hidden /><span className="text-[10px] font-medium uppercase tracking-wider">Imagem indisponível</span></div>}
