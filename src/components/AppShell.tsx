@@ -256,7 +256,7 @@ export function AppShell({ title, children, hideMobileTitle = false }: { title: 
 
         <main className="vd-main-content page-enter mx-auto w-full max-w-[1680px] flex-1 px-3 pb-28 pt-5 sm:px-6 sm:pt-6 lg:px-8 lg:pb-10">
           {!hideMobileTitle && (
-            <section className="vd-page-heading relative isolate mb-7 overflow-hidden py-3 sm:mb-8 sm:py-5">
+            <section className={cn("vd-page-heading relative isolate mb-7 overflow-hidden py-3 sm:mb-8 sm:py-5", path.startsWith("/pesquisa") && "text-center")}>
               <div
                 className="pointer-events-none absolute inset-y-0 left-[-1rem] right-[-1rem] -z-10 bg-transparent sm:left-[-1.5rem] sm:right-[-1.5rem] lg:left-[-2rem] lg:right-[-2rem]"
                 aria-hidden="true"
@@ -264,17 +264,18 @@ export function AppShell({ title, children, hideMobileTitle = false }: { title: 
               <div className="pointer-events-none absolute -right-2 top-1/2 -z-0 -translate-y-1/2 text-primary/[0.055]" aria-hidden="true">
                 <PageIcon className="size-28 sm:size-36 lg:size-40" strokeWidth={0.9} />
               </div>
-              <div className="relative flex min-h-[4.5rem] items-center">
-                <div className="min-w-0 border-l-[3px] border-primary py-1 pl-4 sm:pl-5">
-                  <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.18em] text-primary sm:text-[10px]">
+              <div className={cn("relative flex min-h-[4.5rem] items-center", path.startsWith("/pesquisa") && "justify-center")}>
+                <div className={cn("min-w-0 border-l-[3px] border-primary py-1 pl-4 sm:pl-5", path.startsWith("/pesquisa") && "animate-[pesquisa-heading-in_900ms_cubic-bezier(.2,.75,.25,1)_both] border-l-0 pl-0 text-center")}>
+                  <p className={cn("flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.18em] text-primary sm:text-[10px]", path.startsWith("/pesquisa") && "justify-center")}>
                     <span>VD AMS</span>
                     <span className="text-primary/45">/</span>
                     <span>{pageMeta.section}</span>
                   </p>
-                  <h1 className="mt-1 truncate text-[26px] font-semibold tracking-[-0.04em] text-foreground sm:text-[32px]">{title}</h1>
+                  <h1 className={cn("mt-1 truncate text-[26px] font-semibold tracking-[-0.04em] text-foreground sm:text-[32px]", path.startsWith("/pesquisa") && "bg-gradient-to-r from-primary via-foreground to-primary bg-clip-text text-[34px] font-extrabold tracking-[-0.055em] text-transparent drop-shadow-[0_5px_18px_rgba(30,90,170,0.13)] sm:text-[42px]")}>{title}</h1>
                   <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-muted-foreground sm:text-xs">{pageMeta.description}</p>
                 </div>
               </div>
+              {path.startsWith("/pesquisa") && <style>{`@keyframes pesquisa-heading-in { from { opacity: 0; transform: translate3d(0, 18px, 0) scale(.97); filter: blur(6px); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); } }`}</style>}
             </section>
           )}
           {children}
