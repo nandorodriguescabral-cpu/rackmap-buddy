@@ -2568,7 +2568,7 @@ button:not(:disabled):active,
 }
 @media (max-width: 640px) {
   .rack3-rack-unit + .rack3-rack-unit .rack3-scene {
-    margin-left: -3rem !important;
+    margin-left: -3.8rem !important;
   }
 }
 
@@ -5681,7 +5681,7 @@ html body .rack3-column-sign > span {
   position: absolute !important;
   top: 0;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translateX(calc(-50% + 1.9rem));
   align-items: center !important;
   text-align: center;
   z-index: 8;
