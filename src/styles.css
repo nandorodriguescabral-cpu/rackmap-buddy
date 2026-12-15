@@ -5817,3 +5817,25 @@ html body .rack3-rack-unit .rack3-legend small {
   }
 }
 
+
+
+/* Porta-palete: afastamento físico entre caixas, prateleiras e montantes. */
+html body .rack-visual-grid > .rack-map-position-cell {
+  box-sizing: border-box !important;
+  padding-inline: .3rem !important;
+  min-width: 0 !important;
+}
+html body .rack-visual-grid .rack-box::after {
+  left: 0 !important;
+  right: 0 !important;
+  width: auto !important;
+  border-radius: 1px !important;
+}
+html body .rack-visual-grid .rack-box {
+  box-sizing: border-box !important;
+}
+@media (max-width: 640px) {
+  html body .rack-visual-grid > .rack-map-position-cell {
+    padding-inline: .24rem !important;
+  }
+}
