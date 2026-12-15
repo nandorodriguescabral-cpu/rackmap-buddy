@@ -254,7 +254,7 @@ export function AppShell({ title, children, hideMobileTitle = false }: { title: 
           </div>
         </header>
 
-        <main className="vd-main-content page-enter mx-auto w-full max-w-[1680px] flex-1 px-3 pb-28 pt-5 sm:px-6 sm:pt-6 lg:px-8 lg:pb-10">
+        <main className={cn("vd-main-content mx-auto w-full max-w-[1680px] flex-1 px-3 pb-28 pt-5 sm:px-6 sm:pt-6 lg:px-8 lg:pb-10", !path.startsWith("/pesquisa") && "page-enter")}>
           {!hideMobileTitle && (
             <section className={cn("vd-page-heading relative isolate mb-7 overflow-hidden py-3 sm:mb-8 sm:py-5", path.startsWith("/pesquisa") && "text-center")}>
               <div
@@ -265,7 +265,7 @@ export function AppShell({ title, children, hideMobileTitle = false }: { title: 
                 <PageIcon className="size-28 sm:size-36 lg:size-40" strokeWidth={0.9} />
               </div>
               <div className={cn("relative flex min-h-[4.5rem] items-center", path.startsWith("/pesquisa") && "justify-center")}>
-                <div className={cn("min-w-0 border-l-[3px] border-primary py-1 pl-4 sm:pl-5", path.startsWith("/pesquisa") && "animate-[pesquisa-heading-in_900ms_cubic-bezier(.2,.75,.25,1)_both] border-l-0 pl-0 text-center")}>
+                <div className={cn("min-w-0 border-l-[3px] border-primary py-1 pl-4 sm:pl-5", path.startsWith("/pesquisa") && "animate-[pesquisa-heading-in_1500ms_cubic-bezier(.16,1,.3,1)_both] border-l-0 pl-0 text-center [will-change:opacity,transform]")}>
                   <p className={cn("flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.18em] text-primary sm:text-[10px]", path.startsWith("/pesquisa") && "justify-center")}>
                     <span>VD AMS</span>
                     <span className="text-primary/45">/</span>
@@ -275,7 +275,7 @@ export function AppShell({ title, children, hideMobileTitle = false }: { title: 
                   <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-muted-foreground sm:text-xs">{pageMeta.description}</p>
                 </div>
               </div>
-              {path.startsWith("/pesquisa") && <style>{`@keyframes pesquisa-heading-in { from { opacity: 0; transform: translate3d(0, 18px, 0) scale(.97); filter: blur(6px); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); } }`}</style>}
+              {path.startsWith("/pesquisa") && <style>{`@keyframes pesquisa-heading-in { from { opacity: 0; transform: translate3d(0, 32px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }`}</style>}
             </section>
           )}
           {children}
