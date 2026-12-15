@@ -6037,3 +6037,38 @@ html body .rack3-position > .rack3-pallet > i {
     min-height: 6.85rem !important;
   }
 }
+
+
+/* Caixa apoiada diretamente na travessa laranja — sem pallet ou base individual. */
+html body .rack3-position {
+  height: 8.6rem !important;
+  padding: 0 .25rem 0 !important;
+  justify-content: flex-end !important;
+  gap: 0 !important;
+}
+html body .rack3-position > .rack3-load {
+  flex: 0 0 7.45rem !important;
+  height: 7.45rem !important;
+  min-height: 7.45rem !important;
+  margin: 0 !important;
+}
+html body .rack3-position > .rack3-pallet {
+  display: none !important;
+}
+html body .rack3-level > .rack3-bays {
+  padding-bottom: 1.86rem !important;
+}
+@media (max-width: 640px) {
+  html body .rack3-position {
+    height: 7.8rem !important;
+    padding: 0 .15rem 0 !important;
+  }
+  html body .rack3-position > .rack3-load {
+    flex-basis: 6.85rem !important;
+    height: 6.85rem !important;
+    min-height: 6.85rem !important;
+  }
+  html body .rack3-level > .rack3-bays {
+    padding-bottom: 1.86rem !important;
+  }
+}
