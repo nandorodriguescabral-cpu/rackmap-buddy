@@ -44,6 +44,7 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
   const [destino, setDestino] = useState<{ endereco: string; linha: LinhaArmazenagem } | null>(null);
   const [alocando, setAlocando] = useState(false);
   const inputSku = useRef<HTMLInputElement>(null);
+  const inputValidade = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let ativo = true;
@@ -114,11 +115,18 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
     }
     // Níveis são apresentados em ordem natural decrescente no mapa: o último é o inferior.
     // Caixas pesadas priorizam os níveis inferiores; leves priorizam os superiores.
-    return encontrados.sort((a, b) => {
+    const niveis = [...new Set([...caixasPorPosicao.values()].map((lista) => lista[0]?.linha).filter((valor): valor is string => Boolean(valor)))].sort(ordemNatural);
+    const quantidadePreferida = Math.max(1, Math.ceil(niveis.length / 2));
+    const niveisPreferidos = new Set(perfil.peso === "pesada" ? niveis.slice(0, quantidadePreferida) : niveis.slice(-quantidadePreferida));
+    const prioritarios = encontrados.filter((item) => niveisPreferidos.has(item.nivel));
+    const listaSugerida = prioritarios.length ? prioritarios : encontrados;
+    return listaSugerida.sort((a, b) => {
       const nivel = ordemNatural(a.nivel, b.nivel) * (perfil.peso === "pesada" ? 1 : -1);
       return nivel || (a.linha === b.linha ? 0 : a.linha === "frente" ? -1 : 1) || ordemNatural(a.rack, b.rack);
     });
   }, [caixasPorPosicao, perfil, perfis]);
+
+  const skusSemPerfil = useMemo(() => [...new Set(espacos.filter((item) => item.sku.trim() && !estaRetirada(item.status) && !perfis[item.sku.trim()]).map((item) => item.sku.trim()))].sort(ordemNatural), [espacos, perfis]);
 
   const confirmarSku = async () => {
     const lido = skuDigitado.trim();
@@ -141,6 +149,7 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
       setValidadeDigitada("");
       setDestino(null);
       if (existente) toast.success(`Produto ${codigo} reconhecido: caixa ${existente.altura} e ${existente.peso}.`);
+      requestAnimationFrame(() => inputValidade.current?.focus());
     } catch (erro) {
       toast.error(erro instanceof Error ? erro.message : "Falha ao validar o SKU.");
     } finally {
@@ -243,7 +252,7 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
       <section className="overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
           <div><h3 className="text-sm font-bold">Mapa de sugestões</h3><p className="text-[10px] text-muted-foreground">Cada posição está dividida em frente (espaços 1–3) e trás (espaços 4–6).</p></div>
-          <div className="flex items-center gap-2 text-[10px] text-muted-foreground"><span className="size-2.5 animate-pulse rounded-sm bg-emerald-500" /> Sugestões compatíveis</div>
+          <div className="flex items-center gap-2 text-[10px] text-muted-foreground"><span className="size-2.5 animate-pulse rounded-sm bg-emerald-500" /> Sugestões priorizadas por peso</div>
         </div>
         {carregando || carregandoPerfis ? <div className="flex items-center justify-center gap-2 p-8 text-xs text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Preparando mapa e memória...</div> : !racks.length ? <p className="p-8 text-center text-xs text-muted-foreground">Nenhuma posição disponível no Porta-Palete.</p> : (
           <div className="space-y-5 p-3 sm:p-4">
@@ -296,7 +305,21 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
           ) : <p className="text-[10px] text-muted-foreground">{!sku ? "Bipe um SKU para calcular os endereços compatíveis." : !perfil ? "Classifique e salve a embalagem para liberar as sugestões." : "Selecione uma das linhas destacadas em verde."}</p>}
         </div>
       </section>
-      <div className="flex items-start gap-2 rounded-lg border border-border/70 bg-muted/20 p-3 text-[10px] text-muted-foreground"><AlertCircle className="mt-0.5 size-4 shrink-0" /><p>A capacidade de cada linha usa a regra inicial aprovada: caixa baixa = 1 unidade de espaço; caixa alta = 1,5; limite = 3. Assim cabem 3 baixas, 1 alta + 2 baixas ou 2 altas. Linhas com caixas antigas sem classificação não recebem sugestão até que seus SKUs sejam classificados.</p></div>
+      {skusSemPerfil.length > 0 && (
+        <section className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3">
+          <div className="flex items-start justify-between gap-3">
+            <div><h3 className="text-xs font-bold">Caixas existentes sem classificação</h3><p className="mt-1 text-[10px] text-muted-foreground">Classifique os SKUs que já estavam no porta-palete para liberar o cálculo correto das linhas onde eles estão guardados.</p></div>
+            <span className="rounded-full bg-amber-500/10 px-2 py-1 text-[10px] font-bold text-amber-700">{skusSemPerfil.length} pendentes</span>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {skusSemPerfil.slice(0, 18).map((codigo) => (
+              <button key={codigo} type="button" onClick={() => { setSku(codigo); setSkuDigitado(codigo); setPerfil(null); setAltura(null); setPeso(null); setValidadeDigitada(""); setDestino(null); }} className="rounded-md border border-amber-500/30 bg-background px-2 py-1.5 font-mono text-[10px] font-semibold hover:bg-amber-500/10">{codigo} · Classificar</button>
+            ))}
+            {skusSemPerfil.length > 18 && <span className="self-center text-[10px] text-muted-foreground">+{skusSemPerfil.length - 18} outros</span>}
+          </div>
+        </section>
+      )}
+      <div className="flex items-start gap-2 rounded-lg border border-border/70 bg-muted/20 p-3 text-[10px] text-muted-foreground"><AlertCircle className="mt-0.5 size-4 shrink-0" /><p>A capacidade de cada linha usa a regra inicial: baixa = 1 unidade; alta = 1,5; limite = 3. Cabem 3 baixas, 1 alta + 2 baixas ou 2 altas. Caixas pesadas priorizam níveis inferiores e leves, superiores. Classifique os SKUs antigos sem memória para liberar suas linhas.</p></div>
     </div>
   );
 }
