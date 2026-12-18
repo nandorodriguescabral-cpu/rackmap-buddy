@@ -39,7 +39,7 @@ export function RackCaixasVisual({
         <span><i className="rack3-dot rack3-dot-used" />Posição ocupada</span>
         <span><i className="rack3-dot rack3-dot-free" />Vão livre</span>
         <span><i className="rack3-dot rack3-dot-alert" />Validade em atenção</span>
-        <small>Selecione uma carga para consultar ou operar</small>
+        <small>Posições compatíveis destacadas em verde</small>
       </div>
       <div className="rack3-viewport">
         <div className="rack3-scene" style={{ width: `${3.8 + bloco.colunas.length * larguraVao}rem` }}>
@@ -74,7 +74,7 @@ export function RackCaixasVisual({
           <div className="rack3-foot" aria-hidden="true"><i /><i /><i /><i /></div>
         </div>
       </div>
-      <p className="rack3-hint">Arraste para os lados e para cima ou para baixo para percorrer a estrutura. Toque em uma posição para selecioná-la; toque novamente para abrir.</p>
+      <p className="rack3-hint">Percorra a estrutura e toque em uma posição destacada em verde para selecionar o destino sugerido.</p>
     </section>
   );
 }
