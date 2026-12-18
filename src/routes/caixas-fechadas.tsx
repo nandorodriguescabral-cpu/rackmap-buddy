@@ -565,6 +565,7 @@ function CaixasFechadas() {
           )}
         />
       ) : (
+      <>
       <section className="mb-3 rounded-xl border border-border/60 bg-card/70 p-2.5 sm:p-3" onPointerDown={liberarAudio}>
         <div className="flex flex-col gap-2">
           <div className="relative min-w-0">
@@ -902,7 +903,7 @@ function CaixasFechadas() {
         </DialogContent>
       </Dialog>
 
-      )}
+      </>)}
     </AppShell>
   );
 }
