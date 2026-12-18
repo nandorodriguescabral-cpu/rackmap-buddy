@@ -231,10 +231,10 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
             </div>
             {sku && <p className="text-xs text-muted-foreground">SKU identificado: <strong className="font-mono text-foreground">{sku}</strong> · {descricoesPorSku.get(sku) || "Descrição não cadastrada"}</p>}
             <label className="block pt-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">2. Bipar validade (MM/AA)</label>
-            <Input value={validadeDigitada} onChange={(e) => setValidadeDigitada(normalizarValidade(e.target.value))} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} placeholder="MM/AA" inputMode="numeric" maxLength={5} className="h-11 font-mono" />
-            {validadeDigitada && !validadeParaIso(validadeDigitada) && <p className="text-[11px] text-destructive">Validade inválida. Use MM/AA.</p>}
+            <Input value={validadeDigitada} onChange={(e) => setValidadeDigitada(normalizarValidade(e.target.value))} ref={inputValidade} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (!validadeParaIso(validadeDigitada)) { toast.error("Informe a validade no formato MM/AA."); return; } if (!perfil) { document.getElementById("classificacao-caixa")?.scrollIntoView({ behavior: "smooth", block: "center" }); toast.info("Classifique a altura e o peso da caixa para calcular as sugestões."); } else { document.getElementById("mapa-sugestoes")?.scrollIntoView({ behavior: "smooth", block: "start" }); toast.success("Validade reconhecida. Escolha uma das posições destacadas em verde."); } }} placeholder="MM/AA" inputMode="numeric" maxLength={5} className="h-11 font-mono" />
+            {validadeDigitada && !validadeParaIso(validadeDigitada) && <p className="text-[11px] text-destructive">Validade inválida. Use MM/AA.</p>}{validadeParaIso(validadeDigitada) && <p className="text-[11px] font-medium text-emerald-600">Validade reconhecida. {perfil ? "As posições compatíveis estão destacadas em verde abaixo." : "Agora classifique a altura e o peso da caixa."}</p>}
           </section>
-          <section className="rounded-lg border border-border/70 bg-background/70 p-3">
+          <section id="classificacao-caixa" className="rounded-lg border border-border/70 bg-background/70 p-3">
             <div className="flex items-center justify-between gap-2"><label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">3. Classificação da caixa</label>{perfil && <span className="text-[10px] font-semibold text-success">Memorizada</span>}</div>
             {sku && !perfil ? (
               <div className="mt-3 space-y-3">
@@ -254,7 +254,7 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
         </div>
       </header>
 
-      <section className="overflow-hidden rounded-xl border border-border bg-card">
+      <section id="mapa-sugestoes" className="overflow-hidden rounded-xl border border-border bg-card scroll-mt-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
           <div><h3 className="text-sm font-bold">Mapa de sugestões</h3><p className="text-[10px] text-muted-foreground">Cada posição está dividida em frente (espaços 1–3) e trás (espaços 4–6).</p></div>
           <div className="flex items-center gap-2 text-[10px] text-muted-foreground"><span className="size-2.5 animate-pulse rounded-sm bg-emerald-500" /> Sugestões priorizadas por peso</div>
