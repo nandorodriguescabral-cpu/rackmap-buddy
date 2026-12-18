@@ -437,6 +437,33 @@ function CaixasFechadas() {
     [materiais],
   );
 
+  /** Gravação aguardável usada pelo Endereçamento Inteligente: rejeita em caso de falha para nunca exibir sucesso falso. */
+  const aplicarEConfirmar = useCallback(
+    (espaco: EspacoCaixa, mudanca: MudancaCaixa, acao: string): Promise<void> => {
+      setEspacos((lista) =>
+        lista.map((item) => (item.sheetRow === espaco.sheetRow ? { ...item, ...mudanca } : item)),
+      );
+      const operacao = gravacoes.current.then(async () => {
+        const confirmado = await salvarEspacoCaixa(espaco, mudanca, {
+          acao,
+          de: espaco.sku || null,
+          unidadesPorCaixa: materiais.find((material) => material.sku === (mudanca.sku || espaco.sku))?.unidades_por_caixa ?? null,
+        });
+        setEspacos((lista) =>
+          lista.map((item) => (item.sheetRow === confirmado.sheetRow ? confirmado : item)),
+        );
+      });
+      gravacoes.current = operacao.catch((erro: unknown) => {
+        setEspacos((lista) =>
+          lista.map((item) => (item.sheetRow === espaco.sheetRow ? espaco : item)),
+        );
+        toast.error(erro instanceof Error ? erro.message : "Falha ao salvar no banco");
+      });
+      return operacao;
+    },
+    [materiais],
+  );
+
   const sincronizar = async () => {
     setSincronizando(true);
     try {
@@ -559,12 +586,11 @@ function CaixasFechadas() {
           carregando={carregando}
           descricoesPorSku={descricoesPorSku}
           onAlocar={async (espaco, sku, validade, descricao) => {
-            aplicar(
+            await aplicarEConfirmar(
               espaco,
               { sku, descricao, validade, status: statusDisponivel, responsavel: "" },
               "Endereçamento inteligente",
             );
-            await gravacoes.current;
           }}
         />
       ) : (
