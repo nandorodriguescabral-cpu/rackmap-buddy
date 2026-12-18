@@ -14,7 +14,7 @@ type Props = {
   espacos: EspacoCaixa[];
   carregando: boolean;
   descricoesPorSku: ReadonlyMap<string, string>;
-  onAlocar: (espaco: EspacoCaixa, sku: string, validade: string, descricao: string) => void;
+  onAlocar: (espaco: EspacoCaixa, sku: string, validade: string, descricao: string) => Promise<void>;
 };
 
 type Altura = PerfilEmbalagem["altura"];
@@ -176,7 +176,7 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
     setDestino({ endereco, linha });
   };
 
-  const confirmarAlocacao = () => {
+  const confirmarAlocacao = async () => {
     if (!sku || !perfil || !destino) return;
     const validade = validadeParaIso(validadeDigitada);
     if (!validade) {
@@ -190,21 +190,26 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
       return;
     }
     setAlocando(true);
-    onAlocar(slot, sku, validade, descricoesPorSku.get(sku) ?? "");
-    toast.success(`Caixa ${sku} direcionada para ${destino.endereco} · ${destino.linha === "frente" ? "frente" : "trás"}.`);
-    setSkuDigitado("");
-    setSku("");
-    setValidadeDigitada("");
-    setPerfil(null);
-    setAltura(null);
-    setPeso(null);
-    setDestino(null);
-    setAlocando(false);
-    requestAnimationFrame(() => inputSku.current?.focus());
+    try {
+      await onAlocar(slot, sku, validade, descricoesPorSku.get(sku) ?? "");
+      toast.success(`Caixa ${sku} direcionada para ${destino.endereco} · ${destino.linha === "frente" ? "frente" : "trás"}.`);
+      setSkuDigitado("");
+      setSku("");
+      setValidadeDigitada("");
+      setPerfil(null);
+      setAltura(null);
+      setPeso(null);
+      setDestino(null);
+      requestAnimationFrame(() => inputSku.current?.focus());
+    } catch (erro) {
+      toast.error(erro instanceof Error ? erro.message : "Não foi possível concluir o endereçamento.");
+    } finally {
+      setAlocando(false);
+    }
   };
 
   const campoPronto = Boolean(sku && perfil && validadeParaIso(validadeDigitada));
-  const enderecoDestino = destino ? (caixasPorPosicao.get(destino.endereco)?.[0]) : null;
+  const slotDestino = destino ? slotsDaLinha(destino.linha).map((n) => (caixasPorPosicao.get(destino.endereco) ?? []).find((item) => item.slot === n)).find((item) => item && !item.sku.trim()) : null;
 
   return (
     <div className="space-y-4">
@@ -299,7 +304,7 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
         <div className="border-t border-border bg-muted/20 px-4 py-3">
           {destino && perfil ? (
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="text-xs"><p className="font-bold">Destino selecionado: {destino.endereco} · {destino.linha === "frente" ? "Frente" : "Trás"}</p><p className="text-muted-foreground">Próximo espaço livre: {enderecoDestino?.endereco} · caixa {sku} · validade {validadeDigitada || "pendente"}</p></div>
+              <div className="text-xs"><p className="font-bold">Destino selecionado: {destino.endereco} · {destino.linha === "frente" ? "Frente" : "Trás"}</p><p className="text-muted-foreground">Próximo espaço livre: caixa {slotDestino?.slot ?? "—"} · caixa {sku} · validade {validadeDigitada || "pendente"}</p></div>
               <Button type="button" onClick={confirmarAlocacao} disabled={!campoPronto || alocando}>{alocando ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Confirmar alocação</Button>
             </div>
           ) : <p className="text-[10px] text-muted-foreground">{!sku ? "Bipe um SKU para calcular os endereços compatíveis." : !perfil ? "Classifique e salve a embalagem para liberar as sugestões." : "Selecione uma das linhas destacadas em verde."}</p>}
