@@ -161,13 +161,16 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
   };
 
   const selecionarPosicaoSugerida = (endereco: string) => {
-    const sugestao = candidatos.find((item) => item.endereco === endereco && item.linha === "frente")
-      ?? candidatos.find((item) => item.endereco === endereco);
-    if (!sugestao) {
+    const opcoes = candidatos.filter((item) => item.endereco === endereco);
+    if (!opcoes.length) {
       toast.info("Esta posição não comporta a caixa selecionada.");
       return;
     }
-    selecionarDestino(sugestao.endereco, sugestao.linha);
+    const atual = opcoes.find((item) => item.linha === destino?.linha);
+    const proxima = atual
+      ? opcoes.find((item) => item.linha !== atual.linha) ?? atual
+      : opcoes.find((item) => item.linha === "frente") ?? opcoes[0]!;
+    selecionarDestino(proxima.endereco, proxima.linha);
   };
 
   const confirmarAlocacao = async () => {
@@ -269,7 +272,7 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
             ))}
             {candidatos.length > 0 && (
               <p className="text-center text-[10px] text-muted-foreground">
-                As posições contornadas em verde comportam a caixa. Toque em uma delas para selecionar o destino; quando frente e trás forem compatíveis, a frente é priorizada.
+                As posições contornadas em verde comportam a caixa. Toque em uma delas para selecionar o destino. Toque novamente na mesma posição para alternar entre frente e trás, quando ambas forem compatíveis.
               </p>
             )}
           </div>
