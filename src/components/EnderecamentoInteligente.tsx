@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { extrairSku } from "@/lib/sku";
-import { validadeParaIso, estaRetirada, ordemNatural } from "@/lib/caixas";
+import { validadeParaIso, estaRetirada, ordemNatural, agruparCaixas } from "@/lib/caixas";
+import { RackCaixasVisual } from "@/components/RackCaixasVisual";
 import type { EspacoCaixa } from "@/lib/caixas";
 import { salvarPerfilEmbalagem, carregarPerfisEmbalagem, type PerfilEmbalagem } from "@/lib/perfil-embalagem";
 
@@ -69,24 +70,7 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
     return mapa;
   }, [espacos]);
 
-  const racks = useMemo(() => {
-    const mapa = new Map<string, { posicoes: Map<string, EspacoCaixa[]>; linhas: string[]; colunas: string[] }>();
-    for (const [endereco, lista] of caixasPorPosicao) {
-      const exemplo = lista[0];
-      if (!exemplo) continue;
-      const rack = mapa.get(exemplo.rack) ?? { posicoes: new Map(), linhas: [], colunas: [] };
-      rack.posicoes.set(endereco, lista);
-      if (!rack.linhas.includes(exemplo.linha)) rack.linhas.push(exemplo.linha);
-      if (!rack.colunas.includes(exemplo.coluna)) rack.colunas.push(exemplo.coluna);
-      mapa.set(exemplo.rack, rack);
-    }
-    return [...mapa.entries()].sort(([a], [b]) => ordemNatural(a, b)).map(([nome, dados]) => ({
-      nome,
-      linhas: dados.linhas.sort((a, b) => ordemNatural(b, a)),
-      colunas: dados.colunas.sort(ordemNatural),
-      posicoes: dados.posicoes,
-    }));
-  }, [caixasPorPosicao]);
+  const racks = useMemo(() => agruparCaixas(espacos), [espacos]);
 
   const candidatos = useMemo(() => {
     if (!perfil) return [];
@@ -176,6 +160,16 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
     setDestino({ endereco, linha });
   };
 
+  const selecionarPosicaoSugerida = (endereco: string) => {
+    const sugestao = candidatos.find((item) => item.endereco === endereco && item.linha === "frente")
+      ?? candidatos.find((item) => item.endereco === endereco);
+    if (!sugestao) {
+      toast.info("Esta posição não comporta a caixa selecionada.");
+      return;
+    }
+    selecionarDestino(sugestao.endereco, sugestao.linha);
+  };
+
   const confirmarAlocacao = async () => {
     if (!sku || !perfil || !destino) return;
     const validade = validadeParaIso(validadeDigitada);
@@ -262,43 +256,22 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
         {carregando || carregandoPerfis ? <div className="flex items-center justify-center gap-2 p-8 text-xs text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Preparando mapa e memória...</div> : !racks.length ? <p className="p-8 text-center text-xs text-muted-foreground">Nenhuma posição disponível no Porta-Palete.</p> : (
           <div className="space-y-5 p-3 sm:p-4">
             {racks.map((rack) => (
-              <section key={rack.nome} className="space-y-2">
-                <div className="flex items-center justify-between"><h4 className="font-mono text-xs font-extrabold">RACK {rack.nome}</h4><span className="text-[10px] text-muted-foreground">{rack.posicoes.size} posições</span></div>
-                <div className="overflow-x-auto">
-                  <div className="min-w-max space-y-2">
-                    {rack.linhas.map((nivel) => (
-                      <div key={nivel} className="flex items-center gap-2">
-                        <span className="w-12 shrink-0 text-center text-[9px] font-bold text-muted-foreground">NÍVEL {nivel}</span>
-                        <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${rack.colunas.length}, minmax(150px, 1fr))` }}>
-                          {rack.colunas.map((coluna) => {
-                            const pos = [...rack.posicoes.entries()].find(([, lista]) => lista[0]?.linha === nivel && lista[0]?.coluna === coluna);
-                            if (!pos) return <div key={coluna} className="h-24 w-[150px]" />;
-                            const endereco = pos[0];
-                            const lista = pos[1];
-                            return <div key={endereco} className="w-[150px] rounded-md border border-border/70 bg-background p-2">
-                              <p className="mb-1 text-center font-mono text-[10px] font-bold">{endereco}</p>
-                              {(["frente", "tras"] as const).map((linha) => {
-                                const slots = slotsDaLinha(linha);
-                                const caixas = lista.filter((item) => slots.includes(item.slot) && item.sku.trim() && !estaRetirada(item.status));
-                                const candidato = candidatos.find((item) => item.endereco === endereco && item.linha === linha);
-                                const selecionado = destino?.endereco === endereco && destino.linha === linha;
-                                const ocupacao = caixas.reduce((soma, caixa) => soma + (perfis[caixa.sku.trim()] ? unidadesDaAltura(perfis[caixa.sku.trim()]!.altura) : 0), 0);
-                                const desconhecidas = caixas.filter((caixa) => !perfis[caixa.sku.trim()]).length;
-                                return <button key={linha} type="button" disabled={!candidato || !perfil} onClick={() => selecionarDestino(endereco, linha)} className={cn("mb-1 w-full rounded border px-2 py-1.5 text-left transition-all", candidato ? "animate-pulse border-emerald-500 bg-emerald-500/10 hover:bg-emerald-500/20" : "border-border/70 bg-muted/30", selecionado && "ring-2 ring-primary")}>
-                                  <span className="flex items-center justify-between text-[9px] font-bold uppercase"><span>{linha === "frente" ? "Frente · 1–3" : "Trás · 4–6"}</span><span>{ocupacao.toLocaleString("pt-BR")}/3</span></span>
-                                  <span className="mt-1 flex gap-1">{slots.map((slot) => { const caixa = lista.find((item) => item.slot === slot); return <i key={slot} className={cn("h-2 flex-1 rounded-sm", caixa?.sku && !estaRetirada(caixa.status) ? "bg-slate-500" : "bg-emerald-500/20")} />; })}</span>
-                                  {desconhecidas > 0 && <span className="mt-1 block text-[8px] text-amber-600">{desconhecidas} sem classificação</span>}
-                                </button>;
-                              })}
-                            </div>;
-                          })}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </section>
+              <RackCaixasVisual
+                key={rack.rack}
+                bloco={rack}
+                selecionada={destino?.endereco ?? null}
+                onSelecionar={(endereco) => selecionarPosicaoSugerida(endereco)}
+                statusEspacos={{}}
+                edicao={false}
+                onLimparRack={() => {}}
+                enderecosSugeridos={new Set(candidatos.map((item) => item.endereco))}
+              />
             ))}
+            {candidatos.length > 0 && (
+              <p className="text-center text-[10px] text-muted-foreground">
+                As posições contornadas em verde comportam a caixa. Toque em uma delas para selecionar o destino; quando frente e trás forem compatíveis, a frente é priorizada.
+              </p>
+            )}
           </div>
         )}
         <div className="border-t border-border bg-muted/20 px-4 py-3">
