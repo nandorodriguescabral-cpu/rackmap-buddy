@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
+import { EnderecamentoInteligente } from "@/components/EnderecamentoInteligente";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -152,6 +153,7 @@ function CaixasFechadas() {
   const produtos = useApp((s) => s.produtos);
   const materiais = useApp((s) => s.materiais);
   const [espacos, setEspacos] = useState<EspacoCaixa[]>([]);
+  const [abaPortaPalete, setAbaPortaPalete] = useState<"mapa" | "enderecamento">("mapa");
   const [avatarPorColaborador, setAvatarPorColaborador] = useState<Record<string, Partial<AvatarConfig>>>({});
   const [movimentacoes, setMovimentacoes] = useState<Movimentacao[]>([]);
   const [carregandoMovimentacoes, setCarregandoMovimentacoes] = useState(true);
@@ -547,6 +549,26 @@ function CaixasFechadas() {
 
   return (
     <AppShell title="Porta-Palete">
+      <nav className="mb-4 flex flex-wrap gap-2 border-b border-border pb-3" aria-label="Seções do Porta-Palete">
+        <Button type="button" size="sm" variant={abaPortaPalete === "mapa" ? "default" : "outline"} onClick={() => setAbaPortaPalete("mapa")}>Mapa do Porta-Palete</Button>
+        <Button type="button" size="sm" variant={abaPortaPalete === "enderecamento" ? "default" : "outline"} onClick={() => setAbaPortaPalete("enderecamento")}>Endereçamento inteligente</Button>
+      </nav>
+      {abaPortaPalete === "enderecamento" ? (
+        <EnderecamentoInteligente
+          espacos={espacos}
+          carregando={carregando}
+          descricoesPorSku={descricoesPorSku}
+          onAlocar={async (espaco, sku, validade, descricao) => {
+            aplicar(
+              espaco,
+              { sku, descricao, validade, status: statusDisponivel, responsavel: "" },
+              "Endereçamento inteligente",
+            );
+            await gravacoes.current;
+          }}
+        />
+      ) : (
+      <>
       <section className="mb-3 rounded-xl border border-border/60 bg-card/70 p-2.5 sm:p-3" onPointerDown={liberarAudio}>
         <div className="flex flex-col gap-2">
           <div className="relative min-w-0">
@@ -884,6 +906,7 @@ function CaixasFechadas() {
         </DialogContent>
       </Dialog>
 
+      </>)}
     </AppShell>
   );
 }
