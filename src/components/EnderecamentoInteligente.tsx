@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { extrairSku } from "@/lib/sku";
-import { validadeParaIso, rotuloValidade, estaRetirada, ordemNatural } from "@/lib/caixas";
+import { validadeParaIso, estaRetirada, ordemNatural } from "@/lib/caixas";
 import type { EspacoCaixa } from "@/lib/caixas";
 import { salvarPerfilEmbalagem, carregarPerfisEmbalagem, type PerfilEmbalagem } from "@/lib/perfil-embalagem";
 
