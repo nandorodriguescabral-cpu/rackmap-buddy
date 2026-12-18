@@ -558,11 +558,14 @@ function CaixasFechadas() {
           espacos={espacos}
           carregando={carregando}
           descricoesPorSku={descricoesPorSku}
-          onAlocar={(espaco, sku, validade, descricao) => aplicar(
-            espaco,
-            { sku, descricao, validade, status: statusDisponivel, responsavel: "" },
-            "Endereçamento inteligente",
-          )}
+          onAlocar={async (espaco, sku, validade, descricao) => {
+            aplicar(
+              espaco,
+              { sku, descricao, validade, status: statusDisponivel, responsavel: "" },
+              "Endereçamento inteligente",
+            );
+            await gravacoes.current;
+          }}
         />
       ) : (
       <>
