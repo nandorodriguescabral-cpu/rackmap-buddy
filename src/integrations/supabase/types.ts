@@ -165,6 +165,27 @@ export type Database = {
         }
         Relationships: []
       }
+      caixas_fechadas_perfil_embalagem: {
+        Row: {
+          altura: string
+          peso: string
+          sku: string
+          updated_at: string
+        }
+        Insert: {
+          altura: string
+          peso: string
+          sku: string
+          updated_at?: string
+        }
+        Update: {
+          altura?: string
+          peso?: string
+          sku?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       caixas_fechadas_posicoes: {
         Row: {
           coluna: string
