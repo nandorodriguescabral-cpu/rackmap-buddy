@@ -261,7 +261,7 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
                 bloco={rack}
                 selecionada={destino?.endereco ?? null}
                 onSelecionar={(endereco) => selecionarPosicaoSugerida(endereco)}
-                statusEspacos={{}}
+                statusEspacos={Object.fromEntries(espacos.filter((item) => item.sku.trim()).map((item) => [item.sheetRow, "ocupada" as const]))}
                 edicao={false}
                 onLimparRack={() => {}}
                 enderecosSugeridos={new Set(candidatos.map((item) => item.endereco))}
