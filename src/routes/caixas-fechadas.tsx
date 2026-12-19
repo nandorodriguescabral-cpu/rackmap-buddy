@@ -153,6 +153,7 @@ function CaixasFechadas() {
   const produtos = useApp((s) => s.produtos);
   const materiais = useApp((s) => s.materiais);
   const [espacos, setEspacos] = useState<EspacoCaixa[]>([]);
+  const [enderecosSugeridos, setEnderecosSugeridos] = useState<string[]>([]);
   const [avatarPorColaborador, setAvatarPorColaborador] = useState<Record<string, Partial<AvatarConfig>>>({});
   const [movimentacoes, setMovimentacoes] = useState<Movimentacao[]>([]);
   const [carregandoMovimentacoes, setCarregandoMovimentacoes] = useState(true);
@@ -577,6 +578,7 @@ function CaixasFechadas() {
     <AppShell title="Porta-Palete">
       <EnderecamentoInteligente
         mostrarMapa={false}
+        onSugestoesChange={setEnderecosSugeridos}
         espacos={espacos}
         carregando={carregando}
         descricoesPorSku={descricoesPorSku}
@@ -724,7 +726,7 @@ function CaixasFechadas() {
 
 
           {blocos.length > 0 && (
-            <div ref={trilhoRacksRef} className="rack3-rack-track" aria-label="Fileira contínua de racks; deslize para os lados">
+            <div id="mapa-porta-palete" ref={trilhoRacksRef} className="rack3-rack-track" aria-label="Fileira contínua de racks; deslize para os lados">
               <div className="rack3-line-rail" aria-hidden="true">
                 {blocos[0]?.linhas.map((linha) => (
                   <div className="rack3-line-marker" key={linha.linha}>
@@ -738,7 +740,15 @@ function CaixasFechadas() {
                   <RackCaixas
                     bloco={rackBloco}
                     selecionada={selecionada}
-                    onSelecionar={tocar}
+                    enderecosSugeridos={new Set(enderecosSugeridos)}
+                    onSelecionar={(endereco, slot) => {
+                      if (enderecosSugeridos.includes(endereco)) {
+                        setSelecionada(endereco);
+                        setAberta(null);
+                        setSlotAberto(null);
+                        window.dispatchEvent(new CustomEvent("rackmap:selecionar-sugestao", { detail: { endereco } }));
+                      } else tocar(endereco, slot);
+                    }}
                     statusEspacos={statusEspacos}
                     edicao={edicao}
                     onLimparRack={() => {
@@ -1021,6 +1031,7 @@ function PainelValidade({
 function RackCaixas({
   bloco,
   selecionada,
+  enderecosSugeridos,
   onSelecionar,
   statusEspacos,
   edicao,
@@ -1028,6 +1039,7 @@ function RackCaixas({
 }: {
   bloco: BlocoCaixa;
   selecionada: string | null;
+  enderecosSugeridos: ReadonlySet<string>;
   onSelecionar: (endereco: string, slot?: number) => void;
   statusEspacos: MapaStatusEspacos;
   edicao: boolean;
@@ -1068,7 +1080,7 @@ function RackCaixas({
                   const pos = linha.posicoes.find((p) => p.coluna === coluna);
                   return pos ? (
                     <div className="rack3-bay-slot" key={pos.endereco}>
-                      <CelulaCaixa pos={pos} selecionada={selecionada === pos.endereco} onSelecionar={onSelecionar} statusEspacos={statusEspacos} />
+                      <CelulaCaixa pos={pos} selecionada={selecionada === pos.endereco} sugerida={enderecosSugeridos.has(pos.endereco)} onSelecionar={onSelecionar} statusEspacos={statusEspacos} />
                     </div>
                   ) : <div key={coluna} className="rack3-empty" aria-hidden="true" />;
                 })}
@@ -1094,11 +1106,13 @@ function RackCaixas({
 function CelulaCaixa({
   pos,
   selecionada,
+  sugerida,
   onSelecionar,
   statusEspacos,
 }: {
   pos: PosicaoCaixa;
   selecionada: boolean;
+  sugerida: boolean;
   onSelecionar: (endereco: string, slot?: number) => void;
   statusEspacos: MapaStatusEspacos;
 }) {
@@ -1122,7 +1136,7 @@ function CelulaCaixa({
       onClick={() => onSelecionar(pos.endereco)}
       aria-label={`Posição ${pos.endereco}, ${ocupados.length} de 6 espaços com SKU`}
       aria-pressed={selecionada}
-      className={cn("rack3-position", ocupados.length ? "rack3-position-used" : "rack3-position-free", pior && pior !== "ok" && `rack3-position-${pior}`, selecionada && "rack3-position-selected")}
+      className={cn("rack3-position", ocupados.length ? "rack3-position-used" : "rack3-position-free", pior && pior !== "ok" && `rack3-position-${pior}`, selecionada && "rack3-position-selected", sugerida && "ring-4 ring-emerald-400 ring-offset-2 ring-offset-background animate-pulse")}
     >
       <span className="rack3-address">{pos.endereco}</span>
       {principal ? (
