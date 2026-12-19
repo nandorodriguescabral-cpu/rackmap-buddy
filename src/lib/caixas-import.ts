@@ -339,6 +339,8 @@ export function lerPlanilhaCaixas(buffer: ArrayBuffer, nomeArquivo: string) {
       validade: validadeDaCelula(cols.validade >= 0 ? l?.[cols.validade] : null),
       status: cols.status >= 0 ? String(l?.[cols.status] ?? "").trim() : "",
       responsavel: cols.resp >= 0 ? String(l?.[cols.resp] ?? "").trim() : "",
+      reembalada: false,
+      quantidadeUnidadesCaixa: null,
     });
   });
 
@@ -420,6 +422,8 @@ export async function analisarPlanilhaCaixas(
           linha: atual.linha,
           coluna: atual.coluna,
           slot: atual.slot,
+          reembalada: atual.reembalada,
+          quantidadeUnidadesCaixa: atual.quantidadeUnidadesCaixa,
         };
       }
       // Em "Sistema prevalece", um SKU sem ocorrência correspondente no
@@ -433,6 +437,8 @@ export async function analisarPlanilhaCaixas(
         validade: null,
         status: "Disponivel",
         responsavel: "",
+        reembalada: false,
+        quantidadeUnidadesCaixa: null,
       };
     }
     // Célula que já veio vazia não apaga um produto cadastrado no mesmo endereço.
@@ -440,7 +446,8 @@ export async function analisarPlanilhaCaixas(
       const atual = atuaisPorEndereco.get(chave(recebido.endereco, recebido.slot));
       if (atual?.sku) return { ...recebido, sku: atual.sku,
         descricao: atual.descricao || recebido.descricao, validade: atual.validade,
-        status: atual.status, responsavel: atual.responsavel };
+        status: atual.status, responsavel: atual.responsavel,
+        reembalada: atual.reembalada, quantidadeUnidadesCaixa: atual.quantidadeUnidadesCaixa };
     }
     return recebido;
   });
@@ -494,6 +501,8 @@ export async function lerBancoCaixas(): Promise<EspacoCaixa[]> {
     validade: (r["validade"] as string | null) ?? null,
     status: String(r["status"] ?? ""),
     responsavel: String(r["responsavel"] ?? ""),
+    reembalada: Boolean(r["reembalada"] ?? false),
+    quantidadeUnidadesCaixa: r["quantidade_unidades_caixa"] == null ? null : Number(r["quantidade_unidades_caixa"]),
   }));
 }
 
@@ -557,6 +566,8 @@ const linhaBanco = (e: EspacoCaixa, agora: string) => ({
   validade: e.validade,
   status: e.status,
   responsavel: e.responsavel,
+  reembalada: e.reembalada ?? false,
+  quantidade_unidades_caixa: e.quantidadeUnidadesCaixa ?? null,
   updated_at: agora,
 });
 
