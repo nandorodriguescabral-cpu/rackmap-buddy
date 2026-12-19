@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AcompanhamentoSemanalRouteImport } from './routes/acompanhamento-semanal'
 import { Route as AjudaRouteImport } from './routes/ajuda'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CaixasFechadasRouteImport } from './routes/caixas-fechadas'
@@ -30,6 +31,11 @@ import { Route as ApiPublicSgiSyncRouteImport } from './routes/api/public/sgi-sy
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AcompanhamentoSemanalRoute = AcompanhamentoSemanalRouteImport.update({
+  id: '/acompanhamento-semanal',
+  path: '/acompanhamento-semanal',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AjudaRoute = AjudaRouteImport.update({
@@ -115,6 +121,7 @@ const ApiPublicSgiSyncRoute = ApiPublicSgiSyncRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/acompanhamento-semanal': typeof AcompanhamentoSemanalRoute
   '/ajuda': typeof AjudaRoute
   '/auth': typeof AuthRoute
   '/caixas-fechadas': typeof CaixasFechadasRoute
@@ -134,6 +141,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/acompanhamento-semanal': typeof AcompanhamentoSemanalRoute
   '/ajuda': typeof AjudaRoute
   '/auth': typeof AuthRoute
   '/caixas-fechadas': typeof CaixasFechadasRoute
@@ -154,6 +162,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/acompanhamento-semanal': typeof AcompanhamentoSemanalRoute
   '/ajuda': typeof AjudaRoute
   '/auth': typeof AuthRoute
   '/caixas-fechadas': typeof CaixasFechadasRoute
@@ -175,6 +184,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/acompanhamento-semanal'
     | '/ajuda'
     | '/auth'
     | '/caixas-fechadas'
@@ -194,6 +204,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/acompanhamento-semanal'
     | '/ajuda'
     | '/auth'
     | '/caixas-fechadas'
@@ -213,6 +224,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/acompanhamento-semanal'
     | '/ajuda'
     | '/auth'
     | '/caixas-fechadas'
@@ -233,6 +245,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AcompanhamentoSemanalRoute: typeof AcompanhamentoSemanalRoute
   AjudaRoute: typeof AjudaRoute
   AuthRoute: typeof AuthRoute
   CaixasFechadasRoute: typeof CaixasFechadasRoute
@@ -258,6 +271,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/acompanhamento-semanal': {
+      id: '/acompanhamento-semanal'
+      path: '/acompanhamento-semanal'
+      fullPath: '/acompanhamento-semanal'
+      preLoaderRoute: typeof AcompanhamentoSemanalRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ajuda': {
@@ -377,6 +397,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AcompanhamentoSemanalRoute: AcompanhamentoSemanalRoute,
   AjudaRoute: AjudaRoute,
   AuthRoute: AuthRoute,
   CaixasFechadasRoute: CaixasFechadasRoute,

@@ -92,6 +92,20 @@
       "when": 1797552000000,
       "tag": "0012_caixas_fechadas_perfil_embalagem",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797640269851,
+      "tag": "0013_restringir_perfis_embalagem_aprovados",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797640284691,
+      "tag": "0014_remover_regras_duplicadas_perfil_embalagem",
+      "breakpoints": true
     }
   ]
 }
