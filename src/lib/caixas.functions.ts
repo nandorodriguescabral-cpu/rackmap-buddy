@@ -18,6 +18,8 @@ export type EspacoCaixa = {
   validade: string | null;
   status: string;
   responsavel: string;
+  reembalada: boolean;
+  quantidadeUnidadesCaixa: number | null;
 };
 
 const EPOCH = Date.UTC(1899, 11, 30);
