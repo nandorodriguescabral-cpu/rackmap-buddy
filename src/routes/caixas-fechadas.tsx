@@ -46,6 +46,7 @@ import {
   type PosicaoCaixa,
 } from "@/lib/caixas";
 import { COLABORADORES } from "@/lib/colaboradores";
+import { carregarPerfisEmbalagem, salvarPerfilEmbalagem, type PerfilEmbalagem } from "@/lib/perfil-embalagem";
 import { AvatarColaborador, type AvatarConfig } from "@/components/AvatarColaborador";
 import { listarMovimentacoes, type Movimentacao } from "@/lib/movimentacao";
 import {
@@ -1517,6 +1518,9 @@ function PainelPosicaoCaixa({
                   </span>
                 )}
               </div>
+              {edicao && e.sku && (
+                <ClassificacaoManualSku sku={e.sku} />
+              )}
             </li>
           );
         })}
@@ -1531,6 +1535,102 @@ function PainelPosicaoCaixa({
       </>
     )}
     </div>
+  );
+}
+
+
+/** Permite classificar a embalagem no fluxo manual do Porta-Palete.
+ * A classificação é a mesma memória por SKU usada pelo Endereçamento Inteligente. */
+function ClassificacaoManualSku({ sku }: { sku: string }) {
+  const [perfil, setPerfil] = useState<PerfilEmbalagem | null>(null);
+  const [altura, setAltura] = useState<PerfilEmbalagem["altura"] | null>(null);
+  const [peso, setPeso] = useState<PerfilEmbalagem["peso"] | null>(null);
+  const [editando, setEditando] = useState(false);
+  const [carregando, setCarregando] = useState(true);
+  const [salvando, setSalvando] = useState(false);
+
+  useEffect(() => {
+    let ativo = true;
+    setCarregando(true);
+    setPerfil(null);
+    setAltura(null);
+    setPeso(null);
+    setEditando(false);
+    void carregarPerfisEmbalagem()
+      .then((perfis) => {
+        if (!ativo) return;
+        const encontrado = perfis.find((item) => item.sku === sku);
+        setPerfil(encontrado ?? null);
+      })
+      .catch((erro) => {
+        if (ativo) toast.error(erro instanceof Error ? erro.message : "Não foi possível consultar a classificação.");
+      })
+      .finally(() => { if (ativo) setCarregando(false); });
+    return () => { ativo = false; };
+  }, [sku]);
+
+  const salvar = async () => {
+    if (!altura || !peso || salvando) return;
+    setSalvando(true);
+    try {
+      const salvo = await salvarPerfilEmbalagem({ sku, altura, peso });
+      setPerfil(salvo);
+      setEditando(false);
+      toast.success(`Classificação do SKU ${sku} salva.`);
+    } catch (erro) {
+      toast.error(erro instanceof Error ? erro.message : "Não foi possível salvar a classificação.");
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  if (carregando) return <p className="mt-2 text-[10px] text-muted-foreground">Consultando classificação da embalagem…</p>;
+  if (perfil && !editando) {
+    return (
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px]">
+        <span className="font-semibold text-emerald-700">Classificado</span>
+        <span className="text-muted-foreground">Altura {perfil.altura} · Peso {perfil.peso}</span>
+        <button type="button" className="font-semibold text-primary underline-offset-2 hover:underline" onClick={() => {
+          setAltura(perfil.altura);
+          setPeso(perfil.peso);
+          setEditando(true);
+        }}>Alterar</button>
+      </div>
+    );
+  }
+
+  return (
+    <section className="mt-2 space-y-2 border border-amber-500/30 bg-amber-500/5 p-2.5" aria-label={`Classificação da embalagem do SKU ${sku}`}>
+      <div>
+        <p className="text-[10px] font-bold uppercase tracking-wide text-amber-800">Classificação pendente</p>
+        <p className="mt-0.5 text-[10px] text-muted-foreground">Defina altura e peso para que o Endereçamento Inteligente considere este produto nas próximas entradas.</p>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <p className="mb-1 text-[9px] font-bold uppercase text-muted-foreground">Altura</p>
+          <div className="grid grid-cols-2 gap-1">
+            {(["alta", "baixa"] as const).map((opcao) => (
+              <button key={opcao} type="button" onClick={() => setAltura(opcao)} className={cn("border px-2 py-2 text-[10px] font-bold capitalize", altura === opcao ? "border-primary bg-primary/10 text-primary" : "border-border bg-background hover:bg-accent")}>{opcao}</button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p className="mb-1 text-[9px] font-bold uppercase text-muted-foreground">Peso</p>
+          <div className="grid grid-cols-2 gap-1">
+            {(["pesada", "leve"] as const).map((opcao) => (
+              <button key={opcao} type="button" onClick={() => setPeso(opcao)} className={cn("border px-2 py-2 text-[10px] font-bold capitalize", peso === opcao ? "border-primary bg-primary/10 text-primary" : "border-border bg-background hover:bg-accent")}>{opcao}</button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="flex items-center justify-end gap-2">
+        {perfil && <Button type="button" size="sm" variant="ghost" className="h-8 text-[10px]" onClick={() => setEditando(false)}>Cancelar</Button>}
+        <Button type="button" size="sm" className="h-8 text-[10px]" disabled={!altura || !peso || salvando} onClick={() => void salvar()}>
+          {salvando ? <Loader2 className="mr-1 size-3 animate-spin" /> : null}
+          Salvar classificação
+        </Button>
+      </div>
+    </section>
   );
 }
 
