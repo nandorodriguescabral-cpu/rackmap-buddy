@@ -34,7 +34,11 @@ export const Route = createFileRoute("/mapa")({
 
 function Mapa() {
   const { pos } = Route.useSearch();
-  const { pronto, carregar, posicoes, posSelecionada, setSelecionada } = useApp();
+  const pronto = useApp((s) => s.pronto);
+  const carregar = useApp((s) => s.carregar);
+  const posicoes = useApp((s) => s.posicoes);
+  const posSelecionada = useApp((s) => s.posSelecionada);
+  const setSelecionada = useApp((s) => s.setSelecionada);
   const [rackKey, setRackKey] = useState<string | null>(null);
   const [comLayout, setComLayout] = useState<Set<string>>(new Set());
   const navigate = useNavigate();
