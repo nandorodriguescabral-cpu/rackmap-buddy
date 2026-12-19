@@ -14,6 +14,7 @@ import { salvarPerfilEmbalagem, carregarPerfisEmbalagem, type PerfilEmbalagem } 
 type Props = {
   /** Quando integrado à tela principal, mantém apenas a etapa de leitura e classificação. */
   mostrarMapa?: boolean;
+  onSugestoesChange?: (enderecos: string[]) => void;
   espacos: EspacoCaixa[];
   carregando: boolean;
   descricoesPorSku: ReadonlyMap<string, string>;
@@ -33,7 +34,7 @@ function normalizarValidade(texto: string) {
   return digitos.length > 2 ? `${digitos.slice(0, 2)}/${digitos.slice(2)}` : digitos;
 }
 
-export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku, onAlocar, mostrarMapa = true }: Props) {
+export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku, onAlocar, mostrarMapa = true, onSugestoesChange }: Props) {
   const [skuDigitado, setSkuDigitado] = useState("");
   const [sku, setSku] = useState("");
   const [validadeDigitada, setValidadeDigitada] = useState("");
@@ -111,6 +112,8 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
       return nivel || (a.linha === b.linha ? 0 : a.linha === "frente" ? -1 : 1) || ordemNatural(a.rack, b.rack);
     });
   }, [caixasPorPosicao, perfil, perfis]);
+
+  useEffect(() => { onSugestoesChange?.([...new Set(candidatos.map((item) => item.endereco))]); }, [candidatos, onSugestoesChange]);
 
   const skusSemPerfil = useMemo(() => [...new Set(espacos.filter((item) => item.sku.trim() && !estaRetirada(item.status) && !perfis[item.sku.trim()]).map((item) => item.sku.trim()))].sort(ordemNatural), [espacos, perfis]);
 
@@ -258,7 +261,7 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Porta-Palete · operação assistida</p>
             <h2 className="mt-1 text-xl font-bold tracking-tight">Endereçamento inteligente</h2>
-            <p className="mt-1 max-w-2xl text-xs text-muted-foreground">Bipe o produto e a validade. A memória reconhece a embalagem e destaca em verde os endereços compatíveis.</p>
+            <p className="mt-1 max-w-2xl text-xs text-muted-foreground">Bipe o produto e a validade. Classifique a embalagem uma única vez; as posições compatíveis serão destacadas no mapa principal logo abaixo.</p>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-[10px] font-semibold text-primary"><Sparkles className="size-3.5" /> Memória por SKU</span>
         </div>
@@ -294,6 +297,11 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
         </div>
       </header>
 
+      {!mostrarMapa && (
+        <div className="rounded-lg border border-border/70 bg-background/70 px-3 py-2 text-xs text-muted-foreground">
+          {candidatos.length ? <><strong className="text-emerald-600">{new Set(candidatos.map((item) => item.endereco)).size} posições compatíveis</strong> destacadas no mapa principal. Toque em uma posição verde para selecioná-la; toque novamente para alternar frente/trás quando houver as duas opções.</> : perfil && validadeParaIso(validadeDigitada) ? "Nenhuma posição comporta esta caixa com a classificação atual. Confira as caixas e os espaços disponíveis." : "As sugestões aparecerão no mapa principal depois de identificar o SKU, informar a validade e classificar a caixa."}
+        </div>
+      )}
       {mostrarMapa && (
       <section id="mapa-sugestoes" className="overflow-hidden rounded-xl border border-border bg-card scroll-mt-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
