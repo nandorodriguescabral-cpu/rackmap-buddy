@@ -6301,3 +6301,100 @@ html body button.rack3-position.rack3-position-suggested > .rack3-physical-count
   box-shadow: inset 4px 0 0 rgba(249, 115, 22, .92), 0 5px 12px rgba(145, 68, 14, .14);
 }
 
+
+
+/* Etiqueta reorganizada: mesma etiqueta branca, com hierarquia clara das informações. */
+html body .rack3-carton-label {
+  box-sizing: border-box !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 7px !important;
+  grid-template-rows: 23% 31% 18% minmax(5px, 1fr) !important;
+  align-content: stretch !important;
+  align-items: center !important;
+  justify-items: stretch !important;
+  gap: 1px 3px !important;
+  width: 32% !important;
+  height: 66% !important;
+  min-height: 0 !important;
+  padding: 3px 4px !important;
+  overflow: hidden !important;
+  border: 1px solid #d5d9df !important;
+  border-radius: 2px !important;
+  background: #fff !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,.18) !important;
+  color: #111 !important;
+  text-align: left !important;
+}
+html body .rack3-label-date {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex !important;
+  align-items: center !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  color: #111 !important;
+  font: 900 clamp(7px, 1.05vw, 13px)/1 Arial, sans-serif !important;
+  letter-spacing: -.04em !important;
+  white-space: nowrap !important;
+}
+html body .rack3-label-sku {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex !important;
+  align-items: center !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  color: #080808 !important;
+  font: 900 clamp(10px, 1.5vw, 19px)/.95 Arial, sans-serif !important;
+  letter-spacing: -.045em !important;
+  white-space: nowrap !important;
+}
+html body .rack3-label-description {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  display: block !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  color: #252a30 !important;
+  font: 700 clamp(4px, .48vw, 6px)/1.1 Arial, sans-serif !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+html body .rack3-label-barcode {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  display: block !important;
+  align-self: stretch !important;
+  width: 100% !important;
+  min-height: 5px !important;
+  margin: 1px 0 0 !important;
+  background: repeating-linear-gradient(90deg,#111 0 1px,#fff 1px 2px,#111 2px 4px,#fff 4px 5px,#111 5px 6px,#fff 6px 8px) !important;
+}
+html body .rack3-label-sidebarcode {
+  grid-column: 2;
+  grid-row: 1;
+  display: block !important;
+  align-self: stretch !important;
+  justify-self: stretch !important;
+  width: 7px !important;
+  min-width: 7px !important;
+  height: 100% !important;
+  margin: 0 !important;
+  background: repeating-linear-gradient(0deg,#111 0 1px,#fff 1px 2px,#111 2px 3px,#fff 3px 4px) !important;
+}
+@media (max-width: 640px) {
+  html body .rack3-carton-label {
+    width: 32% !important;
+    height: 66% !important;
+    padding: 2px 3px !important;
+    grid-template-columns: minmax(0, 1fr) 5px !important;
+    grid-template-rows: 23% 31% 18% minmax(4px, 1fr) !important;
+  }
+  html body .rack3-label-sidebarcode {
+    width: 5px !important;
+    min-width: 5px !important;
+  }
+  html body .rack3-label-date { font-size: clamp(6px, 2vw, 9px) !important; }
+  html body .rack3-label-sku { font-size: clamp(9px, 2.7vw, 13px) !important; }
+  html body .rack3-label-description { font-size: clamp(3px, 1vw, 5px) !important; }
+}
