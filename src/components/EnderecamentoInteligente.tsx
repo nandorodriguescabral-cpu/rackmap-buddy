@@ -12,6 +12,8 @@ import type { EspacoCaixa } from "@/lib/caixas";
 import { salvarPerfilEmbalagem, carregarPerfisEmbalagem, type PerfilEmbalagem } from "@/lib/perfil-embalagem";
 
 type Props = {
+  /** Quando integrado à tela principal, mantém apenas a etapa de leitura e classificação. */
+  mostrarMapa?: boolean;
   espacos: EspacoCaixa[];
   carregando: boolean;
   descricoesPorSku: ReadonlyMap<string, string>;
@@ -31,7 +33,7 @@ function normalizarValidade(texto: string) {
   return digitos.length > 2 ? `${digitos.slice(0, 2)}/${digitos.slice(2)}` : digitos;
 }
 
-export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku, onAlocar }: Props) {
+export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku, onAlocar, mostrarMapa = true }: Props) {
   const [skuDigitado, setSkuDigitado] = useState("");
   const [sku, setSku] = useState("");
   const [validadeDigitada, setValidadeDigitada] = useState("");
@@ -292,6 +294,7 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
         </div>
       </header>
 
+      {mostrarMapa && (
       <section id="mapa-sugestoes" className="overflow-hidden rounded-xl border border-border bg-card scroll-mt-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
           <div><h3 className="text-sm font-bold">Mapa de sugestões</h3><p className="text-[10px] text-muted-foreground">Cada posição está dividida em frente (espaços 1–3) e trás (espaços 4–6).</p></div>
@@ -342,6 +345,8 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
         </section>
       )}
       <div className="flex items-start gap-2 rounded-lg border border-border/70 bg-muted/20 p-3 text-[10px] text-muted-foreground"><AlertCircle className="mt-0.5 size-4 shrink-0" /><p>A capacidade de cada linha usa a regra inicial: baixa = 1 unidade; alta = 1,5; limite = 3. Cabem 3 baixas, 1 alta + 2 baixas ou 2 altas. Caixas pesadas priorizam níveis inferiores e leves, superiores. Classifique os SKUs antigos sem memória para liberar suas linhas.</p></div>
+      )}
+
     </div>
   );
 }
