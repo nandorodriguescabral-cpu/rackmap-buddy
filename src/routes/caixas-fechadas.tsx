@@ -1813,6 +1813,30 @@ function EditorSku({
     try {
       const skuConfirmado = await validarSkuNaBase(valor);
       const iso = `20${match[2]}-${match[1]}-01`;
+
+      // A capacidade é uma regra de gravação, não apenas uma sugestão de foco.
+      // Isso impede que clicar/digitar manualmente em outra vaga burle o limite.
+      const perfis = await carregarPerfisEmbalagem();
+      const porSku = new Map(perfis.map((item) => [item.sku.trim(), item]));
+      const perfilNovo = porSku.get(skuConfirmado.trim());
+      if (!perfilNovo) {
+        throw new Error(`O SKU ${skuConfirmado} ainda não possui classificação de altura. Classifique-o antes de endereçar.`);
+      }
+      const slotsDaLinhaAtual = espaco.slot <= 3 ? [1, 2, 3] : [4, 5, 6];
+      let ocupacaoAtual = 0;
+      for (const caixa of espacosPosicao) {
+        if (caixa.slot === espaco.slot || !slotsDaLinhaAtual.includes(caixa.slot) || !caixa.sku.trim() || estaRetirada(caixa.status)) continue;
+        const perfilCaixa = porSku.get(caixa.sku.trim());
+        if (!perfilCaixa) {
+          throw new Error(`A caixa do SKU ${caixa.sku} nesta linha está sem classificação. Classifique-a antes de continuar.`);
+        }
+        ocupacaoAtual += perfilCaixa.altura === "alta" ? 1.5 : 1;
+      }
+      const unidadesNova = perfilNovo.altura === "alta" ? 1.5 : 1;
+      if (ocupacaoAtual + unidadesNova > 3) {
+        throw new Error(`Esta linha já está no limite (${ocupacaoAtual}/3). A caixa não pode ser endereçada aqui; use a outra linha.`);
+      }
+
       onAplicar(
         espaco,
         { sku: skuConfirmado, descricao: descricaoConhecida(skuConfirmado), validade: iso },
@@ -1872,8 +1896,9 @@ function EditorSku({
         // linha não comporta a caixa. O fallback sequencial só é usado se
         // ainda não existe perfil para o SKU recém-cadastrado.
         const destino = calculoConfiavel ? proximoSlotCompatível : null;
+        const enderecoSeguro = CSS.escape(espaco.endereco);
         const proximo = destino
-          ? document.querySelector<HTMLInputElement>(`[data-bipagem-slot="${destino}"]`)
+          ? document.querySelector<HTMLInputElement>(`[data-bipagem-endereco="${enderecoSeguro}"][data-bipagem-slot="${destino}"]`)
           : null;
         proximo?.focus({ preventScroll: false });
         proximo?.select();
@@ -1923,6 +1948,7 @@ function EditorSku({
         value={sku}
         inputMode="numeric"
         data-bipagem-slot={espaco.slot}
+        data-bipagem-endereco={espaco.endereco}
         autoFocus={autoFocus && !espaco.sku}
         onChange={(evento) => digitarSku(evento.target.value)}
         onKeyDown={(evento) => {
