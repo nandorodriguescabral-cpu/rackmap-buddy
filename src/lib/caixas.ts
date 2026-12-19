@@ -62,6 +62,8 @@ const daLinha = (r: Record<string, unknown>): EspacoCaixa => ({
   validade: (r["validade"] as string | null) ?? null,
   status: String(r["status"] ?? "Disponivel"),
   responsavel: String(r["responsavel"] ?? ""),
+  reembalada: Boolean(r["reembalada"] ?? false),
+  quantidadeUnidadesCaixa: r["quantidade_unidades_caixa"] == null ? null : Number(r["quantidade_unidades_caixa"]),
 });
 
 /** Recebe atualizações feitas por outros dispositivos e mantém o cache local alinhado. */
@@ -156,7 +158,7 @@ export function aoMudarSyncCaixas(fn: (estado: EstadoSync) => void) {
 
 /** Só viajam os campos realmente alterados — o restante do registro fica intacto. */
 export type MudancaCaixa = Partial<
-  Pick<EspacoCaixa, "sku" | "descricao" | "status" | "responsavel" | "validade">
+  Pick<EspacoCaixa, "sku" | "descricao" | "status" | "responsavel" | "validade" | "reembalada" | "quantidadeUnidadesCaixa">
 >;
 
 /** O Postgres aceita NULL para validade ausente, nunca string vazia. */
