@@ -171,6 +171,7 @@ function CaixasFechadas() {
   const edicao = true;
   const [statusEspacos, setStatusEspacos] = useState<MapaStatusEspacos>({});
   const [slotAberto, setSlotAberto] = useState<number | null>(null);
+  const cliqueSugestaoRef = useRef<{ endereco: string; instante: number } | null>(null);
   const [sync, setSync] = useState<EstadoSync>("sincronizado");
   const gravacoes = useRef<Promise<unknown>>(Promise.resolve());
   const espacosRef = useRef<EspacoCaixa[]>([]);
@@ -743,11 +744,19 @@ function CaixasFechadas() {
                     enderecosSugeridos={new Set(enderecosSugeridos)}
                     onSelecionar={(endereco, slot) => {
                       if (enderecosSugeridos.includes(endereco)) {
+                        const agora = Date.now();
+                        const anterior = cliqueSugestaoRef.current;
+                        const confirmar = anterior?.endereco === endereco && agora - anterior.instante <= 900;
                         setSelecionada(endereco);
                         setAberta(null);
                         setSlotAberto(null);
-                        window.dispatchEvent(new CustomEvent("rackmap:selecionar-sugestao", { detail: { endereco } }));
-                      } else tocar(endereco, slot);
+                        cliqueSugestaoRef.current = confirmar ? null : { endereco, instante: agora };
+                        window.dispatchEvent(new CustomEvent("rackmap:selecionar-sugestao", { detail: { endereco, confirmar } }));
+                        if (confirmar) toast.info(`Confirmando endereçamento em ${endereco}...`);
+                      } else {
+                        cliqueSugestaoRef.current = null;
+                        tocar(endereco, slot);
+                      }
                     }}
                     statusEspacos={statusEspacos}
                     edicao={edicao}
