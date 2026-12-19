@@ -291,9 +291,14 @@ async function processarFilaCaixas(): Promise<EspacoCaixa[]> {
     for (const row of linhas) {
       const mudancaOriginal = fila[row]!;
       const mudanca = normalizarMudancaCaixa(mudancaOriginal);
+      const camposBanco: Record<string, unknown> = { ...mudanca };
+      if (mudanca.quantidadeUnidadesCaixa !== undefined) {
+        camposBanco["quantidade_unidades_caixa"] = mudanca.quantidadeUnidadesCaixa;
+        delete camposBanco["quantidadeUnidadesCaixa"];
+      }
       const { data, error } = await supabase
         .from("caixas_fechadas")
-        .update({ ...mudanca, updated_at: new Date().toISOString() })
+        .update({ ...camposBanco, updated_at: new Date().toISOString() })
         .eq("sheet_row", row)
         .select("*")
         .maybeSingle();
