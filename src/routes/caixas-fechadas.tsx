@@ -1875,6 +1875,8 @@ function EditorSku({
       setSku("");
       setValidade("");
       setEtapaValidade(false);
+      // Libera o mesmo campo para uma nova bipagem após remoção/reutilização.
+      confirmacaoAutomatica.current = false;
 
       // Depois de cada inclusão, recalcula a próxima vaga por capacidade:
       // trás (1–3) primeiro, depois frente (4–6). Uma caixa alta não
