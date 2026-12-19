@@ -365,6 +365,7 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
           <label className="flex cursor-pointer items-start gap-2.5">
             <input
               type="checkbox"
+              disabled={!sku || alocando}
               checked={reembalada}
               onChange={(e) => {
                 setReembalada(e.target.checked);
