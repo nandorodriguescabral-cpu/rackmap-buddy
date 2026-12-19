@@ -225,15 +225,53 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
     selecionarDestino(proxima.endereco, proxima.linha);
   };
 
+  const alocarSugestao = async (endereco: string) => {
+    if (!sku || !perfil || !validadeParaIso(validadeDigitada)) {
+      toast.info("Informe o SKU, a validade e a classificação antes de endereçar.");
+      return;
+    }
+    const opcao = candidatos.find((item) => item.endereco === endereco);
+    if (!opcao) {
+      toast.info("Esta posição não comporta a caixa selecionada.");
+      return;
+    }
+    const lista = caixasPorPosicao.get(endereco) ?? [];
+    const slot = slotsDaLinha(opcao.linha).map((n) => lista.find((item) => item.slot === n)).find((item) => item && !item.sku.trim());
+    if (!slot) {
+      toast.error("A posição ficou sem espaço livre. Confira o mapa e tente novamente.");
+      return;
+    }
+    setDestino({ endereco, linha: opcao.linha });
+    setAlocando(true);
+    try {
+      await onAlocar(slot, sku, validadeParaIso(validadeDigitada)!, descricoesPorSku.get(sku) ?? "");
+      toast.success(`Caixa ${sku} endereçada em ${endereco} · ${opcao.linha === "frente" ? "frente" : "trás"} · espaço ${slot.slot}.`);
+      setSkuDigitado("");
+      setSku("");
+      setValidadeDigitada("");
+      setPerfil(null);
+      setAltura(null);
+      setPeso(null);
+      setDestino(null);
+      requestAnimationFrame(() => inputSku.current?.focus());
+    } catch (erro) {
+      toast.error(erro instanceof Error ? erro.message : "Não foi possível concluir o endereçamento.");
+    } finally {
+      setAlocando(false);
+    }
+  };
+
   useEffect(() => {
     if (mostrarMapa) return;
     const handler = (evento: Event) => {
-      const detalhe = (evento as CustomEvent<{ endereco?: string }>).detail;
-      if (detalhe?.endereco) selecionarPosicaoSugerida(detalhe.endereco);
+      const detalhe = (evento as CustomEvent<{ endereco?: string; confirmar?: boolean }>).detail;
+      if (!detalhe?.endereco) return;
+      if (detalhe.confirmar) void alocarSugestao(detalhe.endereco);
+      else selecionarPosicaoSugerida(detalhe.endereco);
     };
     window.addEventListener("rackmap:selecionar-sugestao", handler);
     return () => window.removeEventListener("rackmap:selecionar-sugestao", handler);
-  }, [mostrarMapa, candidatos, destino, sku, perfil, validadeDigitada]);
+  }, [mostrarMapa, candidatos, destino, sku, perfil, validadeDigitada, caixasPorPosicao, descricoesPorSku, onAlocar]);
 
   const confirmarAlocacao = async () => {
     if (!sku || !perfil || !destino) return;
@@ -315,7 +353,7 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
 
       {!mostrarMapa && (
         <div className="rounded-lg border border-border/70 bg-background/70 px-3 py-2 text-xs text-muted-foreground">
-          {candidatos.length ? <><strong className="text-emerald-600">{new Set(candidatos.map((item) => item.endereco)).size} posições compatíveis</strong> destacadas no mapa principal. Toque em uma posição verde para selecioná-la; toque novamente para alternar frente/trás quando houver as duas opções.</> : perfil && validadeParaIso(validadeDigitada) ? "Nenhuma posição comporta esta caixa com a classificação atual. Confira as caixas e os espaços disponíveis." : "As sugestões aparecerão no mapa principal depois de identificar o SKU, informar a validade e classificar a caixa."}
+          {candidatos.length ? <><strong className="text-emerald-600">{new Set(candidatos.map((item) => item.endereco)).size} posições compatíveis</strong> destacadas no mapa principal. Toque duas vezes na mesma posição verde para endereçar a caixa automaticamente na melhor linha disponível.</> : perfil && validadeParaIso(validadeDigitada) ? "Nenhuma posição comporta esta caixa com a classificação atual. Confira as caixas e os espaços disponíveis." : "As sugestões aparecerão no mapa principal depois de identificar o SKU, informar a validade e classificar a caixa."}
         </div>
       )}
       {mostrarMapa && (
