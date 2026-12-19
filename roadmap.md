@@ -26,3 +26,6 @@
 - [x] Validar o fluxo contínuo de endereçamento no celular e no computador.
 
 - [x] Reativar Porta-Palete com nova planilha (códigos, descrição, validade, situação, responsável)
+
+- [x] Restringir perfis de embalagem a colaboradores aprovados e registrar o alerta corrigido.
+- [x] Corrigir somente os dois alertas selecionados sobre alteração indevida de imagens compartilhadas de produtos.

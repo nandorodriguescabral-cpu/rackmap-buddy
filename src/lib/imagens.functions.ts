@@ -7,7 +7,25 @@
  * simplesmente não é associada — o ROCCO continua funcionando normalmente.
  */
 import { createServerFn } from "@tanstack/react-start";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { Database } from "@/integrations/supabase/types";
+
+type ContextoImagens = {
+  supabase: Pick<SupabaseClient<Database>, "from">;
+  userId: string;
+};
+
+/** Toda gravação privilegiada de imagens exige um papel administrativo válido no banco. */
+export async function exigirAdminImagens({ supabase, userId }: ContextoImagens): Promise<void> {
+  const { data, error } = await supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", userId)
+    .eq("role", "admin")
+    .maybeSingle();
+  if (error || !data) throw new Error("Somente administradores podem alterar as imagens compartilhadas.");
+}
 
 /** Lojas oficiais suportadas. Ampliável: basta acrescentar uma entrada. */
 export const FONTES_IMAGEM: { chave: string; nome: string; base: string; pistas: string[] }[] = [
@@ -112,6 +130,7 @@ export const descobrirImagens = createServerFn({ method: "POST" })
     })),
   }))
   .handler(async ({ data, context }) => {
+    await exigirAdminImagens(context);
     const alvos = data.itens.filter((i) => /^\d{5}$/.test(i.sku));
     if (!alvos.length) return { encontradas: 0 };
 
@@ -193,6 +212,7 @@ export const registrarImagens = createServerFn({ method: "POST" })
     })),
   }))
   .handler(async ({ data, context }) => {
+    await exigirAdminImagens(context);
     const itens = data.itens.filter((i) => /^\d{5}$/.test(i.sku));
     if (!itens.length) return { gravadas: 0 };
 
