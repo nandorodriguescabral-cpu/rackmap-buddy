@@ -195,6 +195,7 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
       setPerfis((atual) => ({ ...atual, [sku]: salvo }));
       setPerfil(salvo);
       toast.success("Memória da embalagem salva para este produto.");
+      requestAnimationFrame(() => document.getElementById("mapa-porta-palete")?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } catch (erro) {
       toast.error(erro instanceof Error ? erro.message : "Não foi possível salvar a classificação.");
     } finally {
@@ -218,6 +219,16 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
       : opcoes.find((item) => item.linha === "frente") ?? opcoes[0]!;
     selecionarDestino(proxima.endereco, proxima.linha);
   };
+
+  useEffect(() => {
+    if (mostrarMapa) return;
+    const handler = (evento: Event) => {
+      const detalhe = (evento as CustomEvent<{ endereco?: string }>).detail;
+      if (detalhe?.endereco) selecionarPosicaoSugerida(detalhe.endereco);
+    };
+    window.addEventListener("rackmap:selecionar-sugestao", handler);
+    return () => window.removeEventListener("rackmap:selecionar-sugestao", handler);
+  }, [mostrarMapa, candidatos, destino]);
 
   const confirmarAlocacao = async () => {
     if (!sku || !perfil || !destino) return;
