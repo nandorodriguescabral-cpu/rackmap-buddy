@@ -105,7 +105,9 @@ function BotaoTema() {
 }
 
 function MenuUsuario() {
-  const { perfil, admin, sair } = useAuth();
+  const perfil = useAuth((s) => s.perfil);
+  const admin = useAuth((s) => s.admin);
+  const sair = useAuth((s) => s.sair);
   const nome = perfil?.nome || perfil?.email || "Usuário";
   return (
     <DropdownMenu>
