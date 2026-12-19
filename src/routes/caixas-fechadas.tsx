@@ -1458,10 +1458,11 @@ function PainelPosicaoCaixa({
                           )}
                         </p>
                         <span className="text-[10px] font-semibold tabular-nums text-muted-foreground">
-                          {materiais.find((material) => material.sku === e.sku)?.unidades_por_caixa != null
-                            ? `${materiais.find((material) => material.sku === e.sku)?.unidades_por_caixa?.toLocaleString("pt-BR")} un./caixa`
+                          {(e.quantidadeUnidadesCaixa ?? materiais.find((material) => material.sku === e.sku)?.unidades_por_caixa) != null
+                            ? `${(e.quantidadeUnidadesCaixa ?? materiais.find((material) => material.sku === e.sku)?.unidades_por_caixa)?.toLocaleString("pt-BR")} un./caixa`
                             : "Un./caixa —"}
                         </span>
+                        {e.reembalada && <span className="rounded-sm bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-bold uppercase text-amber-700">Reembalada</span>}
                       </div>
                       <p className="truncate text-[11px] text-muted-foreground">
                         {e.descricao || "Produto"}
