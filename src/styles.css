@@ -6689,3 +6689,63 @@ html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton 
     font-size:clamp(8px,2.7vw,14px) !important;
   }
 }
+
+
+/* Etiqueta compacta quadrada — referência fotográfica enviada em 19/12.
+   Mantém a informação já definida, reduz o adesivo e aproxima o acabamento de uma etiqueta térmica real. */
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label-vdams,
+html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-front > span.rack3-carton-label-vdams {
+  width:36% !important;
+  height:auto !important;
+  aspect-ratio:1 / 1 !important;
+  grid-template-columns:minmax(0,1fr) 10% !important;
+  grid-template-rows:35% 31% 12% 22% !important;
+  padding:3px !important;
+  gap:1px 3px !important;
+  border:1px solid #c9cdd1 !important;
+  border-radius:1px !important;
+  background:#f7f8f8 !important;
+  box-shadow:0 1px 2px rgba(0,0,0,.14) !important;
+}
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label-vdams > .rack3-label-date,
+html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-front > span.rack3-carton-label-vdams > .rack3-label-date {
+  border:0 !important;
+  border-radius:0 !important;
+  background:#111 !important;
+  color:#fff !important;
+  font-weight:900 !important;
+  font-size:clamp(8px,.82vw,13px) !important;
+  letter-spacing:-.035em !important;
+  justify-content:center !important;
+}
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label-vdams > .rack3-label-sku,
+html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-front > span.rack3-carton-label-vdams > .rack3-label-sku {
+  color:#101010 !important;
+  font-size:clamp(11px,1.12vw,17px) !important;
+  font-weight:900 !important;
+  letter-spacing:-.04em !important;
+}
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label-vdams > .rack3-label-description,
+html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-front > span.rack3-carton-label-vdams > .rack3-label-description {
+  color:#4a4a4a !important;
+  font-size:clamp(4px,.38vw,6px) !important;
+  font-weight:600 !important;
+}
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label-vdams > .rack3-label-sidebarcode,
+html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-front > span.rack3-carton-label-vdams > .rack3-label-sidebarcode {
+  background:repeating-linear-gradient(0deg,#111 0 1px,#f7f8f8 1px 2px,#111 2px 3px,#f7f8f8 3px 4px) !important;
+}
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label-vdams > .rack3-label-barcode,
+html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-front > span.rack3-carton-label-vdams > .rack3-label-barcode {
+  background:repeating-linear-gradient(90deg,#111 0 1px,#f7f8f8 1px 2px,#111 2px 4px,#f7f8f8 4px 5px,#111 5px 6px,#f7f8f8 6px 8px) !important;
+}
+@media(max-width:640px) {
+  html body .rack3-load .rack3-carton-front > span.rack3-carton-label-vdams,
+  html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-front > span.rack3-carton-label-vdams {
+    width:36% !important;
+    height:auto !important;
+    aspect-ratio:1 / 1 !important;
+    padding:2px !important;
+    grid-template-columns:minmax(0,1fr) 10% !important;
+  }
+}
