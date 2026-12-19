@@ -70,18 +70,16 @@ const dataHoraRotina = (registro: RegistroRotina) =>
 function Painel() {
   const perfil = useAuth((s) => s.perfil);
   const navigate = useNavigate();
-  const {
-    pronto,
-    carregar,
-    posicoes,
-    produtos,
-    materiais,
-    sincronizando,
-    pendentes,
-    ultimaSync,
-    sincronizarDaNuvem,
-    recarregarMateriais,
-  } = useApp();
+  const pronto = useApp((s) => s.pronto);
+  const carregar = useApp((s) => s.carregar);
+  const posicoes = useApp((s) => s.posicoes);
+  const produtos = useApp((s) => s.produtos);
+  const materiais = useApp((s) => s.materiais);
+  const sincronizando = useApp((s) => s.sincronizando);
+  const pendentes = useApp((s) => s.pendentes);
+  const ultimaSync = useApp((s) => s.ultimaSync);
+  const sincronizarDaNuvem = useApp((s) => s.sincronizarDaNuvem);
+  const recarregarMateriais = useApp((s) => s.recarregarMateriais);
   const [atualizando, setAtualizando] = useState(false);
   const [importacoes, setImportacoes] = useState<RegistroImportacao[]>([]);
   const [espacosCaixa, setEspacosCaixa] = useState<EspacoCaixa[]>([]);
