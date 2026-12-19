@@ -1826,9 +1826,11 @@ function EditorSku({
       // trás (1–3) primeiro, depois frente (4–6). Uma caixa alta não
       // bloqueia a linha de trás se ainda houver espaço para uma caixa baixa.
       let proximoSlotCompatível: number | null = null;
+      let calculoConfiavel = false;
       try {
         const perfis = await carregarPerfisEmbalagem();
-        const perfilNovo = perfis.find((item) => item.sku === skuConfirmado);
+        const porSku = new Map(perfis.map((item) => [item.sku.trim(), item]));
+        const perfilNovo = porSku.get(skuConfirmado.trim());
         if (perfilNovo) {
           const atualizados = espacosPosicao.map((item) =>
             item.sheetRow === espaco.sheetRow
@@ -1836,6 +1838,7 @@ function EditorSku({
               : item,
           );
           const unidades = (altura: PerfilEmbalagem["altura"]) => altura === "alta" ? 1.5 : 1;
+          calculoConfiavel = true;
           for (const slots of [[1, 2, 3], [4, 5, 6]]) {
             const caixasLinha = atualizados.filter((item) =>
               slots.includes(item.slot) && item.sku.trim() && !estaRetirada(item.status),
@@ -1845,13 +1848,15 @@ function EditorSku({
               .filter((item): item is EspacoCaixa => Boolean(item && !item.sku.trim()));
             if (!vagasLinha.length) continue;
             let ocupacao = 0;
-            let classificacaoCompleta = true;
             for (const caixa of caixasLinha) {
-              const perfilCaixa = perfis.find((item) => item.sku === caixa.sku.trim());
-              if (!perfilCaixa) { classificacaoCompleta = false; break; }
+              const perfilCaixa = porSku.get(caixa.sku.trim());
+              if (!perfilCaixa) {
+                calculoConfiavel = false;
+                break;
+              }
               ocupacao += unidades(perfilCaixa.altura);
             }
-            if (!classificacaoCompleta) continue;
+            if (!calculoConfiavel) break;
             if (ocupacao + unidades(perfilNovo.altura) <= 3) {
               proximoSlotCompatível = vagasLinha[0]!.slot;
               break;
@@ -1863,13 +1868,22 @@ function EditorSku({
       }
 
       requestAnimationFrame(() => {
-        const destino = proximoSlotCompatível ?? proximoSlot;
+        // Nunca volta ao avanço sequencial quando a classificação diz que a
+        // linha não comporta a caixa. O fallback sequencial só é usado se
+        // ainda não existe perfil para o SKU recém-cadastrado.
+        const destino = calculoConfiavel ? proximoSlotCompatível : null;
         const proximo = destino
           ? document.querySelector<HTMLInputElement>(`[data-bipagem-slot="${destino}"]`)
           : null;
         proximo?.focus({ preventScroll: false });
         proximo?.select();
-        if (!proximo) toast.success("Não há outra vaga compatível nesta posição.");
+        if (!proximo) {
+          if (!calculoConfiavel) {
+            toast.warning("Não foi possível confirmar a classificação de todas as caixas. Classifique os SKUs antes de continuar a bipagem automática.");
+          } else {
+            toast.success("Não há outra vaga compatível nesta posição.");
+          }
+        }
       });
     } catch (erro) {
       confirmacaoAutomatica.current = false;
