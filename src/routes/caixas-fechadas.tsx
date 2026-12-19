@@ -936,7 +936,6 @@ function CaixasFechadas() {
         </DialogContent>
       </Dialog>
 
-      </>)}
     </AppShell>
   );
 }
