@@ -34,7 +34,10 @@ export const Route = createFileRoute("/reposicao")({
 
 
 function FrenteLoja() {
-  const { pronto, carregar, posicoes, materiais } = useApp();
+  const pronto = useApp((s) => s.pronto);
+  const carregar = useApp((s) => s.carregar);
+  const posicoes = useApp((s) => s.posicoes);
+  const materiais = useApp((s) => s.materiais);
   const [codigo, setCodigo] = useState("");
   const [skuAtivo, setSkuAtivo] = useState("");
   const [itens, setItens] = useState<Array<{ chave: string; sku: string; descricao: string; endereco: string; quantidade: string }>>([]);
