@@ -6969,3 +6969,60 @@ html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton 
     font-size:clamp(8px,2.5vw,13px) !important;
   }
 }
+
+
+/* VD AMS — hierarquia consistente de cabeçalhos e conteúdo entre módulos. */
+.vd-main-content {
+  padding-top: clamp(18px, 2.2vw, 28px);
+}
+.vd-page-heading {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 88px;
+  margin-bottom: clamp(20px, 2.4vw, 30px) !important;
+  padding: 8px 0 18px !important;
+  border-bottom: 1px solid color-mix(in oklab, var(--border) 78%, transparent);
+}
+.vd-page-heading h1 {
+  max-width: min(100%, 760px);
+  line-height: 1.12 !important;
+  overflow-wrap: anywhere;
+}
+.vd-page-heading p:last-child {
+  margin-top: 6px !important;
+  max-width: 680px;
+  line-height: 1.55;
+}
+.vd-page-heading > div:first-child {
+  min-width: 0;
+}
+.vd-main-content > :not(.vd-page-heading) {
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .vd-main-content {
+    padding-right: 12px !important;
+    padding-left: 12px !important;
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)) !important;
+  }
+  .vd-page-heading {
+    min-height: 74px;
+    margin-bottom: 18px !important;
+    padding-top: 4px !important;
+    padding-bottom: 14px !important;
+  }
+  .vd-page-heading h1 {
+    font-size: clamp(22px, 6vw, 27px) !important;
+    line-height: 1.12 !important;
+  }
+  .vd-page-heading p:last-child {
+    max-width: 100%;
+    font-size: 11px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vd-page-heading {
+    transition: none !important;
+  }
+}
