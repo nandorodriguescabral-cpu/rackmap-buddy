@@ -65,17 +65,15 @@ export const Route = createFileRoute("/importacoes")({
 const dataBr = (v: string | null) => (v ? new Date(v).toLocaleString("pt-BR") : "—");
 
 function Importacoes() {
-  const {
-    pronto,
-    carregar,
-    materiais,
-    posicoes,
-    fontes,
-    recarregarFontes,
-    recarregarMateriais,
-    aplicarEstrutura,
-    apagarPlanilha,
-  } = useApp();
+  const pronto = useApp((s) => s.pronto);
+  const carregar = useApp((s) => s.carregar);
+  const materiais = useApp((s) => s.materiais);
+  const posicoes = useApp((s) => s.posicoes);
+  const fontes = useApp((s) => s.fontes);
+  const recarregarFontes = useApp((s) => s.recarregarFontes);
+  const recarregarMateriais = useApp((s) => s.recarregarMateriais);
+  const aplicarEstrutura = useApp((s) => s.aplicarEstrutura);
+  const apagarPlanilha = useApp((s) => s.apagarPlanilha);
 
   const [previa, setPrevia] = useState<PreviaImportacao | null>(null);
   const [estrutura, setEstrutura] = useState<PreviaEstrutura | null>(null);
