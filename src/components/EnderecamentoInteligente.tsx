@@ -141,6 +141,47 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
     }
   };
 
+  // Digitação manual é confirmada após uma breve pausa; leitores que enviam Enter continuam imediatos.
+  useEffect(() => {
+    const valor = skuDigitado.trim();
+    if (!valor || validandoSku || (sku && extrairSku(valor) === sku)) return;
+    const timer = window.setTimeout(() => { void confirmarSku(); }, 900);
+    return () => window.clearTimeout(timer);
+  }, [skuDigitado, sku, validandoSku, confirmarSku]);
+
+  const confirmarValidade = () => {
+    if (!sku) {
+      toast.info("Identifique primeiro o SKU do produto.");
+      inputSku.current?.focus();
+      return;
+    }
+    if (!validadeParaIso(validadeDigitada)) {
+      toast.error("Informe a validade no formato MM/AA.");
+      return;
+    }
+    if (!perfil) {
+      document.getElementById("classificacao-caixa")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      toast.info("Selecione a altura e o peso da caixa nos controles abaixo.");
+    } else {
+      document.getElementById("mapa-sugestoes")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      toast.success("Validade confirmada. Escolha uma posição destacada em verde.");
+    }
+  };
+
+  const ultimaValidadeConfirmada = useRef("");
+  useEffect(() => {
+    if (!sku || !validadeParaIso(validadeDigitada)) {
+      ultimaValidadeConfirmada.current = "";
+      return;
+    }
+    if (ultimaValidadeConfirmada.current === validadeDigitada) return;
+    const timer = window.setTimeout(() => {
+      ultimaValidadeConfirmada.current = validadeDigitada;
+      confirmarValidade();
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [sku, validadeDigitada, perfil]);
+
   const confirmarPerfil = async () => {
     if (!sku || !altura || !peso) return;
     setSalvandoPerfil(true);
@@ -223,19 +264,19 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
           <section className="space-y-3 rounded-lg border border-border/70 bg-background/70 p-3">
             <label className="block text-[10px] font-bold uppercase tracking-wide text-muted-foreground">1. Bipar produto</label>
             <div className="flex gap-2">
-              <Input ref={inputSku} value={skuDigitado} onChange={(e) => setSkuDigitado(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void confirmarSku(); }} placeholder="Aguardando leitura do código..." className="h-11 font-mono" />
+              <Input ref={inputSku} value={skuDigitado} onChange={(e) => setSkuDigitado(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void confirmarSku(); } }} placeholder="Bipe ou digite o código do produto..." className="h-11 font-mono" />
               <Button type="button" onClick={() => void confirmarSku()} disabled={validandoSku || !skuDigitado.trim()} className="h-11 shrink-0">{validandoSku ? <Loader2 className="size-4 animate-spin" /> : <ScanBarcode className="size-4" />} <span className="hidden sm:inline">Identificar</span></Button>
             </div>
             {sku && <p className="text-xs text-muted-foreground">SKU identificado: <strong className="font-mono text-foreground">{sku}</strong> · {descricoesPorSku.get(sku) || "Descrição não cadastrada"}</p>}
             <label className="block pt-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">2. Bipar validade (MM/AA)</label>
-            <Input value={validadeDigitada} onChange={(e) => setValidadeDigitada(normalizarValidade(e.target.value))} ref={inputValidade} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (!validadeParaIso(validadeDigitada)) { toast.error("Informe a validade no formato MM/AA."); return; } if (!perfil) { document.getElementById("classificacao-caixa")?.scrollIntoView({ behavior: "smooth", block: "center" }); toast.info("Classifique a altura e o peso da caixa para calcular as sugestões."); } else { document.getElementById("mapa-sugestoes")?.scrollIntoView({ behavior: "smooth", block: "start" }); toast.success("Validade reconhecida. Escolha uma das posições destacadas em verde."); } }}} placeholder="MM/AA" inputMode="numeric" maxLength={5} className="h-11 font-mono" />
+            <Input value={validadeDigitada} onChange={(e) => { const valor = normalizarValidade(e.target.value); setValidadeDigitada(valor); if (!validadeParaIso(valor)) ultimaValidadeConfirmada.current = ""; }} ref={inputValidade} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); confirmarValidade(); } }} placeholder="MM/AA" inputMode="numeric" maxLength={5} className="h-11 font-mono" />
             {validadeDigitada && !validadeParaIso(validadeDigitada) && <p className="text-[11px] text-destructive">Validade inválida. Use MM/AA.</p>}{validadeParaIso(validadeDigitada) && <p className="text-[11px] font-medium text-emerald-600">Validade reconhecida. {perfil ? "As posições compatíveis estão destacadas em verde abaixo." : "Agora classifique a altura e o peso da caixa."}</p>}
           </section>
           <section id="classificacao-caixa" className="rounded-lg border border-border/70 bg-background/70 p-3">
             <div className="flex items-center justify-between gap-2"><label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">3. Classificação da caixa</label>{perfil && <span className="text-[10px] font-semibold text-success">Memorizada</span>}</div>
             {sku && !perfil ? (
               <div className="mt-3 space-y-3">
-                <p className="text-xs text-muted-foreground">Primeiro armazenamento deste SKU. Informe como é a caixa recebida.</p>
+                <div className="rounded-md border border-primary/20 bg-primary/5 p-2"><p className="text-xs font-semibold text-foreground">Classifique esta caixa para liberar as sugestões</p><p className="mt-1 text-[11px] text-muted-foreground">SKU {sku} · Primeiro cadastro deste produto. Selecione uma opção de altura e uma de peso.</p></div>
                 <div><p className="mb-1.5 text-[10px] font-semibold text-muted-foreground">ALTURA</p><div className="grid grid-cols-2 gap-2">{(["alta", "baixa"] as const).map((opcao) => <button key={opcao} type="button" onClick={() => setAltura(opcao)} className={cn("rounded-lg border px-3 py-3 text-sm font-semibold capitalize", altura === opcao ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-accent")}>{opcao === "alta" ? <ArrowUp className="mx-auto mb-1 size-5" /> : <ArrowDown className="mx-auto mb-1 size-5" />}{opcao}</button>)}</div></div>
                 <div><p className="mb-1.5 text-[10px] font-semibold text-muted-foreground">PESO</p><div className="grid grid-cols-2 gap-2">{(["pesada", "leve"] as const).map((opcao) => <button key={opcao} type="button" onClick={() => setPeso(opcao)} className={cn("rounded-lg border px-3 py-3 text-sm font-semibold capitalize", peso === opcao ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-accent")}>{opcao === "pesada" ? <Weight className="mx-auto mb-1 size-5" /> : <Package className="mx-auto mb-1 size-5" />}{opcao}</button>)}</div></div>
                 <Button type="button" className="w-full" onClick={() => void confirmarPerfil()} disabled={!altura || !peso || salvandoPerfil}>{salvandoPerfil ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Salvar memória</Button>
