@@ -1272,6 +1272,12 @@ function VisualizacaoZoomPosicao({
         <span className="text-[10px] font-extrabold tracking-[0.18em] text-slate-500 uppercase">Visualização da posição</span>
         <span className="rounded-md border border-slate-300/80 bg-white/80 px-2.5 py-1 font-mono text-xs font-bold text-slate-700 shadow-sm">{pos.endereco}</span>
       </div>
+      <div className="rack-slot-depth-legend relative z-[1] mt-3 flex w-full flex-wrap items-center gap-2 text-[10px] font-bold">
+        <span className="rack-slot-depth-tag rack-slot-back">TRÁS · 1–3</span>
+        <span className="rack-slot-depth-tag rack-slot-front">FRENTE · 4–6</span>
+      </div>
+      <div className="rack-position-zoom-object relative z-[1] mt-5 flex w-full flex-1 flex-col items-center justify-end">
+      </div>
       <div className="rack-position-zoom-object relative z-[1] mt-5 flex w-full flex-1 flex-col items-center justify-end">
         {ocupados.length ? (
           <div className="rack-position-box-stack" role="img" aria-label={ocupados.map((e) => `Caixa ${e.sku}, validade ${rotuloValidade(e.validade) || "não informada"}`).join("; ")}>
@@ -1280,7 +1286,7 @@ function VisualizacaoZoomPosicao({
               const retirada = estaRetirada(caixa.status);
               return (
                 <div
-                  className={cn("rack-position-stack-item", retirada && "is-withdrawn", saindo && "is-exiting")}
+                  className={cn("rack-position-stack-item", caixa.slot <= 3 ? "rack-slot-back" : "rack-slot-front", retirada && "is-withdrawn", saindo && "is-exiting")}
                   key={caixa.sheetRow}
                   style={{
                     gridColumn: Math.floor(indiceVisual / 3) + 1,
@@ -1408,13 +1414,14 @@ function PainelPosicaoCaixa({
               key={e.sheetRow}
               id={`cx-slot-${pos.endereco}-${e.slot}`}
               className={cn(
-                "rounded-lg border px-2 py-1.5",
+                "rack-slot-row rounded-lg border px-2 py-1.5",
+                e.slot <= 3 ? "rack-slot-back" : "rack-slot-front",
                 corEspaco(e),
                 slotAberto === e.slot && "ring-2 ring-primary",
               )}
             >
               <div className="flex items-center gap-2">
-                <span className="grid size-6 shrink-0 place-items-center rounded-md bg-secondary text-[10px] font-bold">
+                <span className={cn("rack-slot-number grid size-6 shrink-0 place-items-center rounded-md text-[10px] font-bold", e.slot <= 3 ? "rack-slot-back" : "rack-slot-front")}>
                   {e.slot}
                 </span>
                 <div className="min-w-0 flex-1">
