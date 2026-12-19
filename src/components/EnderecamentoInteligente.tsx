@@ -25,7 +25,7 @@ type Altura = PerfilEmbalagem["altura"];
 type Peso = PerfilEmbalagem["peso"];
 type LinhaArmazenagem = "frente" | "tras";
 
-const slotsDaLinha = (linha: LinhaArmazenagem) => linha === "frente" ? [1, 2, 3] : [4, 5, 6];
+const slotsDaLinha = (linha: LinhaArmazenagem) => linha === "tras" ? [1, 2, 3] : [4, 5, 6];
 const unidadesDaAltura = (altura: Altura) => altura === "alta" ? 1.5 : 1;
 const capacidadeLinha = 3;
 
@@ -321,7 +321,7 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
       {mostrarMapa && (
       <section id="mapa-sugestoes" className="overflow-hidden rounded-xl border border-border bg-card scroll-mt-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
-          <div><h3 className="text-sm font-bold">Mapa de sugestões</h3><p className="text-[10px] text-muted-foreground">Cada posição está dividida em frente (espaços 1–3) e trás (espaços 4–6).</p></div>
+          <div><h3 className="text-sm font-bold">Mapa de sugestões</h3><p className="text-[10px] text-muted-foreground">Cada posição está dividida em trás (espaços 1–3) e frente (espaços 4–6).</p></div>
           <div className="flex items-center gap-2 text-[10px] text-muted-foreground"><span className="size-2.5 animate-pulse rounded-sm bg-emerald-500" /> Sugestões priorizadas por peso</div>
         </div>
         {carregando || carregandoPerfis ? <div className="flex items-center justify-center gap-2 p-8 text-xs text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Preparando mapa e memória...</div> : !racks.length ? <p className="p-8 text-center text-xs text-muted-foreground">Nenhuma posição disponível no Porta-Palete.</p> : (
