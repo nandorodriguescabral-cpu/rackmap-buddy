@@ -219,6 +219,8 @@ export async function excluirRackCaixas(rack: string): Promise<ResultadoExclusao
       validade: null,
       status: STATUS_DISPONIVEL,
       responsavel: "",
+      reembalada: false,
+      quantidade_unidades_caixa: null,
       updated_at: new Date().toISOString(),
     })
     .eq("rack", rackExato)
