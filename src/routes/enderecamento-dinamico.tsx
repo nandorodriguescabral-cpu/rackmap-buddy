@@ -73,7 +73,10 @@ const configuracaoInicial: ConfiguracaoRackDinamico = {
 
 function EnderecamentoDinamico() {
   const busca = Route.useSearch();
-  const { pronto, carregar, produtos, materiais } = useApp();
+  const pronto = useApp((s) => s.pronto);
+  const carregar = useApp((s) => s.carregar);
+  const produtos = useApp((s) => s.produtos);
+  const materiais = useApp((s) => s.materiais);
   const [racks, setRacks] = useState<RackDinamico[]>([]);
   const [selecionado, setSelecionado] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
