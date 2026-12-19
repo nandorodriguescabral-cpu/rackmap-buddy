@@ -47,7 +47,11 @@ const dataISO = (valor: Date) =>
   `${valor.getFullYear()}-${String(valor.getMonth() + 1).padStart(2, "0")}-${String(valor.getDate()).padStart(2, "0")}`;
 
 function MovimentacaoPage() {
-  const { pronto, carregar, posicoes, materiais, definirCodigo } = useApp();
+  const pronto = useApp((s) => s.pronto);
+  const carregar = useApp((s) => s.carregar);
+  const posicoes = useApp((s) => s.posicoes);
+  const materiais = useApp((s) => s.materiais);
+  const definirCodigo = useApp((s) => s.definirCodigo);
   const [itens, setItens] = useState<Movimentacao[]>([]);
   const [movsUltimaImportacao, setMovsUltimaImportacao] = useState<Movimentacao[]>([]);
   const [abaAtiva, setAbaAtiva] = useState<AbaMovimentacao>("enderecamento");
