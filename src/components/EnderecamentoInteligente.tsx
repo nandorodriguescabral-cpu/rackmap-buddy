@@ -141,6 +141,8 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
       setPeso(existente?.peso ?? null);
       setValidadeDigitada("");
       setDestino(null);
+      setReembalada(false);
+      setQuantidadeReembalada("");
       if (existente) toast.success(`Produto ${codigo} reconhecido: caixa ${existente.altura} e ${existente.peso}.`);
       requestAnimationFrame(() => inputValidade.current?.focus());
     } catch (erro) {
