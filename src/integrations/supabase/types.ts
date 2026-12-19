@@ -87,6 +87,8 @@ export type Database = {
           linha: string
           rack: string
           responsavel: string
+          reembalada: boolean
+          quantidade_unidades_caixa: number | null
           sheet_row: number
           sku: string
           slot: number
@@ -103,6 +105,8 @@ export type Database = {
           linha: string
           rack: string
           responsavel?: string
+          reembalada?: boolean
+          quantidade_unidades_caixa?: number | null
           sheet_row: number
           sku?: string
           slot: number
