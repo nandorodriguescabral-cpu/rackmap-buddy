@@ -389,20 +389,71 @@ function CaixasFechadas() {
     );
   }, []);
 
+  // Abertura guiada vinda da Pesquisa: primeiro posiciona o rack no centro,
+  // depois centraliza a página na estrutura e só então abre os detalhes.
   useEffect(() => {
     if (!enderecoBuscado || !blocos.length) return;
     const alvo = blocos.find((b) => b.posicoes.some((p) => p.endereco === enderecoBuscado));
     if (!alvo) return;
+
+    let cancelado = false;
+    let timer: number | undefined;
     setRackAtual(alvo.rack);
     setSelecionada(enderecoBuscado);
-    setAberta(enderecoBuscado);
+    setAberta(null);
+
     const posicaoAlvo = alvo.posicoes.find((p) => p.endereco === enderecoBuscado);
-    const espacoAlvo = skuBuscado ? posicaoAlvo?.espacos.find((e) => e.sku.trim() === skuBuscado) : undefined;
+    const espacoAlvo = skuBuscado
+      ? posicaoAlvo?.espacos.find((e) => e.sku.trim() === skuBuscado)
+      : undefined;
     setSlotAberto(espacoAlvo?.slot ?? null);
-    requestAnimationFrame(() => {
-      document.getElementById(`cx-${enderecoBuscado}`)?.scrollIntoView({ block: "center" });
-      if (espacoAlvo) requestAnimationFrame(() => document.getElementById(`cx-slot-${enderecoBuscado}-${espacoAlvo.slot}`)?.scrollIntoView({ block: "center", behavior: "smooth" }));
-    });
+
+    const prepararFoco = () => {
+      if (cancelado) return;
+      const trilho = trilhoRacksRef.current;
+      const rackElemento = trilho?.querySelector<HTMLElement>(
+        `[data-rack-continuo="${CSS.escape(alvo.rack)}"]`,
+      );
+      const posicaoElemento = document.getElementById(`cx-${enderecoBuscado}`);
+      if (!trilho || !rackElemento || !posicaoElemento) {
+        timer = window.setTimeout(() => {
+          if (!cancelado) setAberta(enderecoBuscado);
+        }, 250);
+        return;
+      }
+
+      // Centraliza verticalmente o mapa na janela, sem depender do scrollIntoView
+      // horizontal automático, que antes deixava o rack na borda do trilho.
+      const trilhoRect = trilho.getBoundingClientRect();
+      const destinoVertical = window.scrollY + trilhoRect.top - (window.innerHeight - trilhoRect.height) / 2;
+      window.scrollTo({ top: Math.max(0, destinoVertical), behavior: "smooth" });
+
+      // Centraliza o rack inteiro dentro da área horizontal rolável.
+      const rackRect = rackElemento.getBoundingClientRect();
+      const trilhoAtual = trilho.getBoundingClientRect();
+      const centroRack = rackRect.left + rackRect.width / 2;
+      const centroTrilho = trilhoAtual.left + trilho.clientWidth / 2;
+      trilho.scrollTo({
+        left: trilho.scrollLeft + centroRack - centroTrilho,
+        behavior: "smooth",
+      });
+
+      // Aguarda a movimentação terminar; depois centraliza a posição e abre o painel.
+      timer = window.setTimeout(() => {
+        if (cancelado) return;
+        posicaoElemento.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
+        timer = window.setTimeout(() => {
+          if (!cancelado) setAberta(enderecoBuscado);
+        }, 220);
+      }, 560);
+    };
+
+    const frame = requestAnimationFrame(() => requestAnimationFrame(prepararFoco));
+    return () => {
+      cancelado = true;
+      cancelAnimationFrame(frame);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
   }, [enderecoBuscado, skuBuscado, blocos]);
 
   /**
