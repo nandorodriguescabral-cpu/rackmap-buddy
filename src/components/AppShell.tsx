@@ -159,7 +159,11 @@ function Pendente() {
 export function AppShell({ title, children, hideMobileTitle = false }: { title: string; children: ReactNode; hideMobileTitle?: boolean }) {
   const navigate = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const { carregando, usuario, perfil, iniciar, sair } = useAuth();
+  const carregando = useAuth((s) => s.carregando);
+  const usuario = useAuth((s) => s.usuario);
+  const perfil = useAuth((s) => s.perfil);
+  const iniciar = useAuth((s) => s.iniciar);
+  const sair = useAuth((s) => s.sair);
   const admin = useAuth((s) => s.admin);
   const [modulosAbertos, setModulosAbertos] = useState(false);
   const [assistenteAberto, setAssistenteAberto] = useState(false);
