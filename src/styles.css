@@ -6231,3 +6231,42 @@ html body button.rack3-position.rack3-position-suggested > .rack3-physical-count
   0%, 100% { background-color: #00a843 !important; box-shadow: inset 0 0 0 999px rgba(0,230,118,.38), 0 0 18px 6px rgba(0,230,118,.8) !important; }
   50% { background-color: #00e676 !important; box-shadow: inset 0 0 0 999px rgba(0,230,118,.68), 0 0 28px 11px rgba(0,230,118,1) !important; }
 }
+
+/* VD AMS — camada de cor sobre toda a representação da posição sugerida.
+   O destaque anterior ficava atrás do desenho opaco da caixa; esta camada
+   cobre a caixa inteira e alterna apenas entre verdes, sem clarear para branco. */
+html body button.rack3-position.rack3-position-suggested {
+  position: relative !important;
+  isolation: isolate !important;
+  overflow: visible !important;
+  outline: 4px solid #00e676 !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 5px rgba(0, 230, 118, .55), 0 0 26px 10px rgba(0, 230, 118, .9) !important;
+}
+html body button.rack3-position.rack3-position-suggested::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 20 !important;
+  display: block !important;
+  pointer-events: none !important;
+  background: #00e676 !important;
+  opacity: .48 !important;
+  animation: rack3-overlay-verde 700ms steps(2, end) infinite !important;
+  outline: 3px solid #00e676 !important;
+  outline-offset: -3px !important;
+  box-shadow: inset 0 0 0 3px rgba(0, 120, 50, .9) !important;
+}
+html body button.rack3-position.rack3-position-suggested > .rack3-address,
+html body button.rack3-position.rack3-position-suggested > .rack3-physical-count {
+  position: relative !important;
+  z-index: 21 !important;
+  color: #064e3b !important;
+  font-weight: 950 !important;
+  text-shadow: 0 0 3px #fff, 0 1px 2px #fff !important;
+}
+@keyframes rack3-overlay-verde {
+  0%, 100% { opacity: .52; background: #00c853; }
+  50% { opacity: .78; background: #00e676; }
+}
+
