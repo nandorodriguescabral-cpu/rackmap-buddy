@@ -6194,3 +6194,40 @@ html body .rack3-position.rack3-position-suggested {
     box-shadow: 0 0 0 7px rgba(34, 197, 94, .3), 0 0 30px 12px rgba(34, 197, 94, .95) !important;
   }
 }
+
+
+/* VD AMS — correção do destaque: a cor precisa cobrir a caixa/vão, não só o botão atrás dela. */
+html body button.rack3-position.rack3-position-suggested {
+  position: relative !important;
+  isolation: isolate !important;
+  outline: 4px solid #00e676 !important;
+  outline-offset: 3px !important;
+  background: #00c853 !important;
+  box-shadow: 0 0 0 5px rgba(0,230,118,.42), 0 0 28px 10px rgba(0,230,118,.95) !important;
+  animation: rack3-destino-verde 850ms steps(2, end) infinite !important;
+}
+html body button.rack3-position.rack3-position-suggested > .rack3-load,
+html body button.rack3-position.rack3-position-suggested > .rack3-open-space {
+  position: relative !important;
+  z-index: 1 !important;
+  outline: 4px solid #00e676 !important;
+  outline-offset: -4px !important;
+  background-color: #00c853 !important;
+  box-shadow: inset 0 0 0 999px rgba(0,230,118,.48), 0 0 22px 8px rgba(0,230,118,.9) !important;
+  animation: rack3-carga-verde 850ms steps(2, end) infinite !important;
+}
+html body button.rack3-position.rack3-position-suggested > .rack3-address,
+html body button.rack3-position.rack3-position-suggested > .rack3-physical-count {
+  z-index: 10 !important;
+  color: #064e3b !important;
+  font-weight: 950 !important;
+  text-shadow: 0 0 3px #fff, 0 1px 2px #fff !important;
+}
+@keyframes rack3-destino-verde {
+  0%, 100% { background: #00a843 !important; outline-color: #00e676 !important; box-shadow: 0 0 0 5px rgba(0,230,118,.45), 0 0 24px 9px rgba(0,230,118,.95) !important; }
+  50% { background: #00e676 !important; outline-color: #008f3d !important; box-shadow: 0 0 0 8px rgba(0,230,118,.58), 0 0 38px 15px rgba(0,230,118,1) !important; }
+}
+@keyframes rack3-carga-verde {
+  0%, 100% { background-color: #00a843 !important; box-shadow: inset 0 0 0 999px rgba(0,230,118,.38), 0 0 18px 6px rgba(0,230,118,.8) !important; }
+  50% { background-color: #00e676 !important; box-shadow: inset 0 0 0 999px rgba(0,230,118,.68), 0 0 28px 11px rgba(0,230,118,1) !important; }
+}
