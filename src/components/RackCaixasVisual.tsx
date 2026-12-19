@@ -112,7 +112,7 @@ function CelulaCaixa({
       onClick={() => onSelecionar(pos.endereco)}
       aria-label={`Posição ${pos.endereco}, ${ocupados.length} de 6 espaços com SKU`}
       aria-pressed={selecionada}
-      className={cn("rack3-position", ocupados.length ? "rack3-position-used" : "rack3-position-free", pior && pior !== "ok" && `rack3-position-${pior}`, selecionada && "rack3-position-selected", sugerida && "animate-pulse ring-2 ring-emerald-500 ring-offset-2 ring-offset-background shadow-[0_0_18px_rgba(16,185,129,0.45)]")}
+      className={cn("rack3-position", ocupados.length ? "rack3-position-used" : "rack3-position-free", pior && pior !== "ok" && `rack3-position-${pior}`, selecionada && "rack3-position-selected", sugerida && "rack3-position-suggested")}
     >
       <span className="rack3-address">{pos.endereco}</span>
       {principal ? (
