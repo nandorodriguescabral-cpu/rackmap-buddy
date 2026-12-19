@@ -1,5 +1,5 @@
 const AVATAR_API = "https://avatar-builder-rust.vercel.app/api/avatar";
-export type AvatarConfig = { style:string; top_kind:"hair"|"hat"; top:string; clothing:string; facial_hair:string; eyes:string; eyebrows:string; mouth:string; nose:string; accessory:string; necklace:string; skin_color:string; background_color?:string; mascot_id?:string; dicebear_style?:string; dicebear_seed?:string };
+export type AvatarConfig = { style:string; top_kind:"hair"|"hat"; top:string; clothing:string; facial_hair:string; eyes:string; eyebrows:string; mouth:string; nose:string; accessory:string; necklace:string; skin_color:string; background_color?:string | undefined; mascot_id?:string | undefined; dicebear_style?:string | undefined; dicebear_seed?:string | undefined };
 export type AvatarCatalog = { options:Record<string,string[]>; defaults:AvatarConfig; counts:Record<string,number>; version:number };
 export const AVATAR_PADRAO:AvatarConfig = { style:"MASCOTE_2D",top_kind:"hair",top:"",clothing:"UNIFORME_VD_AMS",facial_hair:"",eyes:"SIMPLES",eyebrows:"",mouth:"SIMPLES",nose:"",accessory:"",necklace:"",skin_color:"#EDC092",background_color:"#1769C2",mascot_id:"raposa" };
 export const OPCOES_MASCOTE = [
@@ -66,7 +66,7 @@ const ANIMAIS: Record<string, { kind: string; cor: string; focinho: string; marc
 };
 function mascoteSvg(c: Partial<AvatarConfig>) {
   const id = c.mascot_id && ANIMAIS[c.mascot_id] ? c.mascot_id : "raposa";
-  const a = ANIMAIS[id];
+  const a = ANIMAIS[id] ?? ANIMAIS["raposa"]!;
   const kind = a.kind;
   const female = id.endsWith("_f") || ["ursinha","loba","tigresa","gatinha","coelhinha"].includes(id);
   const stroke = "#29272A";

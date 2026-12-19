@@ -370,7 +370,6 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
         </section>
       )}
       <div className="flex items-start gap-2 rounded-lg border border-border/70 bg-muted/20 p-3 text-[10px] text-muted-foreground"><AlertCircle className="mt-0.5 size-4 shrink-0" /><p>A capacidade de cada linha usa a regra inicial: baixa = 1 unidade; alta = 1,5; limite = 3. Cabem 3 baixas, 1 alta + 2 baixas ou 2 altas. Caixas pesadas priorizam níveis inferiores e leves, superiores. Classifique os SKUs antigos sem memória para liberar suas linhas.</p></div>
-      )}
 
     </div>
   );

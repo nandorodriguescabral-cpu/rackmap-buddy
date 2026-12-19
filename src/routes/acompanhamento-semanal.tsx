@@ -88,11 +88,11 @@ function AcompanhamentoSemanal() {
           const d = (r.detalhes ?? {}) as Record<string, unknown>;
           return {
             id: r.id,
-            weekKey: String(d.weekKey ?? ""),
-            kind: d.kind === "fechamento" ? "fechamento" : "abertura",
-            pendingSkus: Array.isArray(d.pendingSkus) ? d.pendingSkus.map(String) : [],
-            totalEmEstoque: Number(d.totalEmEstoque ?? 0),
-            enderecados: Number(d.enderecados ?? 0),
+            weekKey: String(d["weekKey"] ?? ""),
+            kind: d["kind"] === "fechamento" ? "fechamento" : "abertura",
+            pendingSkus: Array.isArray(d["pendingSkus"]) ? d["pendingSkus"].map(String) : [],
+            totalEmEstoque: Number(d["totalEmEstoque"] ?? 0),
+            enderecados: Number(d["enderecados"] ?? 0),
             created_at: r.created_at,
           };
         });

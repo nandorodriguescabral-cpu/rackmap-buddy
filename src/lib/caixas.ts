@@ -42,6 +42,7 @@ export function validadeParaIso(texto: string): string | null {
   if (!match) return null;
   const mes = Number(match[1]);
   const anoBruto = match[2];
+  if (!anoBruto) return null;
   const ano = anoBruto.length === 2 ? 2000 + Number(anoBruto) : Number(anoBruto);
   if (mes < 1 || mes > 12 || ano < 2000) return null;
   return `${ano}-${String(mes).padStart(2, "0")}-01`;
