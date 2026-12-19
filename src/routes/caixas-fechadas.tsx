@@ -438,14 +438,15 @@ function CaixasFechadas() {
         behavior: "smooth",
       });
 
-      // Aguarda a movimentação terminar; depois centraliza a posição e abre o painel.
+      // Dá tempo para a rolagem principal terminar sem acelerar a sequência.
       timer = window.setTimeout(() => {
         if (cancelado) return;
         posicaoElemento.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
+        // A janela só entra depois que o rack e a posição assentarem na tela.
         timer = window.setTimeout(() => {
           if (!cancelado) setAberta(enderecoBuscado);
-        }, 220);
-      }, 560);
+        }, 520);
+      }, 820);
     };
 
     const frame = requestAnimationFrame(() => requestAnimationFrame(prepararFoco));
