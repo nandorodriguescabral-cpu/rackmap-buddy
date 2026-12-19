@@ -316,6 +316,14 @@ function CaixasFechadas() {
     return mapa;
   }, [espacos, produtos]);
 
+  const unidadesPorCaixaPorSku = useMemo(() => {
+    const mapa = new Map<string, number>();
+    for (const material of materiais) {
+      if (material.sku && material.unidades_por_caixa != null) mapa.set(material.sku.trim(), material.unidades_por_caixa);
+    }
+    return mapa;
+  }, [materiais]);
+
   const relatorioProdutos = useMemo(() => {
     const porSku = new Map<string, { sku: string; descricao: string; caixas: number; saidas: number; unidadesSaida: number; unidadesPorCaixa: number | null }>();
     // Considera apenas caixas que continuam disponíveis fisicamente no Porta-Palete.
@@ -636,11 +644,20 @@ function CaixasFechadas() {
         espacos={espacos}
         carregando={carregando}
         descricoesPorSku={descricoesPorSku}
-        onAlocar={async (espaco, sku, validade, descricao) => {
+        unidadesPorCaixaPorSku={unidadesPorCaixaPorSku}
+        onAlocar={async (espaco, sku, validade, descricao, detalhe) => {
           await aplicarEConfirmar(
             espaco,
-            { sku, descricao, validade, status: statusDisponivel, responsavel: "" },
-            "Endereçamento inteligente",
+            {
+              sku,
+              descricao,
+              validade,
+              status: statusDisponivel,
+              responsavel: "",
+              reembalada: detalhe?.reembalada ?? false,
+              quantidadeUnidadesCaixa: detalhe?.reembalada ? detalhe.quantidadeUnidadesCaixa : null,
+            },
+            detalhe?.reembalada ? "Endereçamento de caixa reembalada" : "Endereçamento inteligente",
           );
         }}
       />
