@@ -26,7 +26,7 @@ type Peso = PerfilEmbalagem["peso"];
 type LinhaArmazenagem = "frente" | "tras";
 
 const slotsDaLinha = (linha: LinhaArmazenagem) => linha === "tras" ? [1, 2, 3] : [4, 5, 6];
-const unidadesDaAltura = (altura: Altura) => altura === "alta" ? 1.5 : 1;
+const unidadesDaAltura = (altura: Altura) => altura === "alta" ? 1.5 : 0.75;
 const capacidadeLinha = 3;
 
 function normalizarValidade(texto: string) {
