@@ -54,7 +54,10 @@ const fmtPct = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigi
 const dataCurta = (valor: Date | string) => new Date(valor).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 
 function AcompanhamentoSemanal() {
-  const { pronto, carregar, posicoes, materiais } = useApp();
+  const pronto = useApp((s) => s.pronto);
+  const carregar = useApp((s) => s.carregar);
+  const posicoes = useApp((s) => s.posicoes);
+  const materiais = useApp((s) => s.materiais);
   const [registros, setRegistros] = useState<Registro[]>([]);
   const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
   const [carregando, setCarregando] = useState(true);
