@@ -71,7 +71,12 @@ type FiltroEstoque = "comestoque" | "semestoque";
 function Pesquisa() {
   const { q } = Route.useSearch();
   const navigate = useNavigate();
-  const { pronto, carregar, produtos, posicoes, materiais, carregandoMateriais } = useApp();
+  const pronto = useApp((s) => s.pronto);
+  const carregar = useApp((s) => s.carregar);
+  const produtos = useApp((s) => s.produtos);
+  const posicoes = useApp((s) => s.posicoes);
+  const materiais = useApp((s) => s.materiais);
+  const carregandoMateriais = useApp((s) => s.carregandoMateriais);
   const admin = useAuth((s) => s.admin);
   const [termo, setTermo] = useState(q ?? "");
   const [produtoDetalhe, setProdutoDetalhe] = useState<string | null>(null);
