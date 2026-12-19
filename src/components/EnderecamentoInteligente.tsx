@@ -18,7 +18,8 @@ type Props = {
   espacos: EspacoCaixa[];
   carregando: boolean;
   descricoesPorSku: ReadonlyMap<string, string>;
-  onAlocar: (espaco: EspacoCaixa, sku: string, validade: string, descricao: string) => Promise<void>;
+  unidadesPorCaixaPorSku: ReadonlyMap<string, number>;
+  onAlocar: (espaco: EspacoCaixa, sku: string, validade: string, descricao: string, detalhe?: { reembalada: boolean; quantidadeUnidadesCaixa: number | null }) => Promise<void>;
 };
 
 type Altura = PerfilEmbalagem["altura"];
@@ -34,7 +35,7 @@ function normalizarValidade(texto: string) {
   return digitos.length > 2 ? `${digitos.slice(0, 2)}/${digitos.slice(2)}` : digitos;
 }
 
-export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku, onAlocar, mostrarMapa = true, onSugestoesChange }: Props) {
+export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku, unidadesPorCaixaPorSku, onAlocar, mostrarMapa = true, onSugestoesChange }: Props) {
   const [skuDigitado, setSkuDigitado] = useState("");
   const [sku, setSku] = useState("");
   const [validadeDigitada, setValidadeDigitada] = useState("");
@@ -47,6 +48,8 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
   const [validandoSku, setValidandoSku] = useState(false);
   const [destino, setDestino] = useState<{ endereco: string; linha: LinhaArmazenagem } | null>(null);
   const [alocando, setAlocando] = useState(false);
+  const [reembalada, setReembalada] = useState(false);
+  const [quantidadeReembalada, setQuantidadeReembalada] = useState("");
   const inputSku = useRef<HTMLInputElement>(null);
   const inputValidade = useRef<HTMLInputElement>(null);
 
@@ -244,7 +247,7 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
     setDestino({ endereco, linha: opcao.linha });
     setAlocando(true);
     try {
-      await onAlocar(slot, sku, validadeParaIso(validadeDigitada)!, descricoesPorSku.get(sku) ?? "");
+      await onAlocar(slot, sku, validadeParaIso(validadeDigitada)!, descricoesPorSku.get(sku) ?? "", { reembalada, quantidadeUnidadesCaixa: reembalada ? Number(quantidadeReembalada) : quantidadePadrao ?? null });
       toast.success(`Caixa ${sku} endereçada em ${endereco} · ${opcao.linha === "frente" ? "frente" : "trás"} · espaço ${slot.slot}.`);
       setSkuDigitado("");
       setSku("");
@@ -253,6 +256,8 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
       setAltura(null);
       setPeso(null);
       setDestino(null);
+      setReembalada(false);
+      setQuantidadeReembalada("");
       requestAnimationFrame(() => inputSku.current?.focus());
     } catch (erro) {
       toast.error(erro instanceof Error ? erro.message : "Não foi possível concluir o endereçamento.");
@@ -288,7 +293,7 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
     }
     setAlocando(true);
     try {
-      await onAlocar(slot, sku, validade, descricoesPorSku.get(sku) ?? "");
+      await onAlocar(slot, sku, validade, descricoesPorSku.get(sku) ?? "", { reembalada, quantidadeUnidadesCaixa: reembalada ? Number(quantidadeReembalada) : quantidadePadrao ?? null });
       toast.success(`Caixa ${sku} direcionada para ${destino.endereco} · ${destino.linha === "frente" ? "frente" : "trás"}.`);
       setSkuDigitado("");
       setSku("");
@@ -297,6 +302,8 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
       setAltura(null);
       setPeso(null);
       setDestino(null);
+      setReembalada(false);
+      setQuantidadeReembalada("");
       requestAnimationFrame(() => inputSku.current?.focus());
     } catch (erro) {
       toast.error(erro instanceof Error ? erro.message : "Não foi possível concluir o endereçamento.");
@@ -305,7 +312,10 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
     }
   };
 
-  const campoPronto = Boolean(sku && perfil && validadeParaIso(validadeDigitada));
+  const quantidadePadrao = sku ? unidadesPorCaixaPorSku.get(sku) : undefined;
+  const quantidadeInformada = reembalada ? Number(quantidadeReembalada) : quantidadePadrao ?? null;
+  const quantidadeReembaladaValida = !reembalada || (Number.isSafeInteger(quantidadeInformada) && Number(quantidadeInformada) > 0);
+  const campoPronto = Boolean(sku && perfil && validadeParaIso(validadeDigitada) && quantidadeReembaladaValida);
   const slotDestino = destino ? slotsDaLinha(destino.linha).map((n) => (caixasPorPosicao.get(destino.endereco) ?? []).find((item) => item.slot === n)).find((item) => item && !item.sku.trim()) : null;
 
   return (
@@ -349,6 +359,44 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
             ) : <p className="mt-3 text-xs text-muted-foreground">A classificação aparecerá após identificar o produto.</p>}
           </section>
         </div>
+        <section className="mt-3 rounded-lg border border-border/70 bg-background/70 p-3">
+          <label className="flex cursor-pointer items-start gap-2.5">
+            <input
+              type="checkbox"
+              checked={reembalada}
+              onChange={(e) => {
+                setReembalada(e.target.checked);
+                setQuantidadeReembalada(quantidadePadrao != null ? String(quantidadePadrao) : "");
+              }}
+              className="mt-0.5 size-4 shrink-0 accent-primary"
+            />
+            <span className="min-w-0">
+              <span className="block text-xs font-semibold text-foreground">Caixa reembalada</span>
+              <span className="mt-0.5 block text-[11px] text-muted-foreground">Marque quando a caixa subir com uma quantidade diferente da embalagem padrão do produto.</span>
+            </span>
+          </label>
+          {reembalada && (
+            <div className="mt-3 max-w-xs space-y-1.5 pl-6">
+              <label className="block text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Quantidade real nesta caixa (unidades)</label>
+              <Input
+                type="number"
+                min="1"
+                step="1"
+                inputMode="numeric"
+                value={quantidadeReembalada}
+                onChange={(e) => setQuantidadeReembalada(e.target.value.replace(/\D/g, ""))}
+                placeholder={quantidadePadrao != null ? String(quantidadePadrao) : "Informe a quantidade"}
+                className="h-10 font-mono"
+              />
+              <p className="text-[10px] text-muted-foreground">
+                {quantidadePadrao != null
+                  ? `Quantidade padrão do SKU: ${quantidadePadrao.toLocaleString("pt-BR")} un. Ajuste para a quantidade real desta caixa.`
+                  : "Este SKU não possui quantidade padrão cadastrada. Informe a quantidade real desta caixa."}
+              </p>
+              {reembalada && quantidadeReembalada && !quantidadeReembaladaValida && <p className="text-[10px] text-destructive">Informe um número inteiro maior que zero.</p>}
+            </div>
+          )}
+        </section>
       </header>
 
       {!mostrarMapa && (
