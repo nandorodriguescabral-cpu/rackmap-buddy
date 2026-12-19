@@ -1813,42 +1813,62 @@ function EditorSku({
     try {
       const skuConfirmado = await validarSkuNaBase(valor);
       const iso = `20${match[2]}-${match[1]}-01`;
+      let espacoDestino = espaco;
 
-      // Valida a capacidade quando a memória de classificações está disponível.
-      // Perfil ausente ou falha de consulta não pode bloquear a operação normal.
-      let capacidadeValidada = false;
+      // Altura alta ocupa 1,5 unidade; baixa ocupa 0,75.
+      // Assim cabem: 2 altas ou 1 alta + 2 baixas ou 4 baixas,
+      // respeitando os três espaços físicos de cada lado.
       try {
         const perfis = await carregarPerfisEmbalagem();
         const porSku = new Map(perfis.map((item) => [item.sku.trim(), item]));
         const perfilNovo = porSku.get(skuConfirmado.trim());
         if (perfilNovo) {
-          const slotsDaLinhaAtual = espaco.slot <= 3 ? [1, 2, 3] : [4, 5, 6];
-          let ocupacaoAtual = 0;
-          let perfisCompletos = true;
-          for (const caixa of espacosPosicao) {
-            if (caixa.slot === espaco.slot || !slotsDaLinhaAtual.includes(caixa.slot) || !caixa.sku.trim() || estaRetirada(caixa.status)) continue;
-            const perfilCaixa = porSku.get(caixa.sku.trim());
-            if (!perfilCaixa) { perfisCompletos = false; break; }
-            ocupacaoAtual += perfilCaixa.altura === "alta" ? 1.5 : 1;
-          }
-          if (perfisCompletos) {
-            capacidadeValidada = true;
-            const unidadesNova = perfilNovo.altura === "alta" ? 1.5 : 1;
-            if (ocupacaoAtual + unidadesNova > 3) {
-              throw new Error(`Esta linha já está no limite (${ocupacaoAtual}/3). A caixa não pode ser endereçada aqui; use a outra linha.`);
+          const unidades = (altura: PerfilEmbalagem["altura"]) => altura === "alta" ? 1.5 : 0.75;
+          const linhas = [
+            espaco.slot <= 3 ? [1, 2, 3] : [4, 5, 6],
+            espaco.slot <= 3 ? [4, 5, 6] : [1, 2, 3],
+          ];
+          let encontrouDestino = false;
+          let classificacoesCompletas = true;
+
+          for (const slots of linhas) {
+            const caixasLinha = espacosPosicao.filter((item) =>
+              slots.includes(item.slot) && item.sku.trim() && !estaRetirada(item.status),
+            );
+            const vagasLinha = slots
+              .map((numero) => espacosPosicao.find((item) => item.slot === numero))
+              .filter((item): item is EspacoCaixa => Boolean(item && (!item.sku.trim() || item.sheetRow === espaco.sheetRow)));
+            if (!vagasLinha.length) continue;
+
+            let ocupacao = 0;
+            for (const caixa of caixasLinha) {
+              const perfilCaixa = porSku.get(caixa.sku.trim());
+              if (!perfilCaixa) {
+                classificacoesCompletas = false;
+                break;
+              }
+              ocupacao += unidades(perfilCaixa.altura);
             }
+            if (!classificacoesCompletas) break;
+
+            if (ocupacao + unidades(perfilNovo.altura) <= 3) {
+              espacoDestino = vagasLinha[0]!;
+              encontrouDestino = true;
+              break;
+            }
+          }
+
+          if (classificacoesCompletas && !encontrouDestino) {
+            throw new Error("Não há capacidade disponível nem na parte de trás nem na frente desta posição. Escolha outra posição.");
           }
         }
       } catch (erro) {
-        if (erro instanceof Error && erro.message.startsWith("Esta linha já está no limite")) throw erro;
+        if (erro instanceof Error && erro.message.startsWith("Não há capacidade disponível")) throw erro;
         console.warn("[Porta-Palete] Validação de capacidade indisponível; mantendo inclusão manual.", erro);
-      }
-      if (!capacidadeValidada) {
-        console.warn("[Porta-Palete] Capacidade não verificada: falta classificação de altura para um ou mais SKUs.");
       }
 
       onAplicar(
-        espaco,
+        espacoDestino,
         { sku: skuConfirmado, descricao: descricaoConhecida(skuConfirmado), validade: iso },
         "Inclusão de SKU com validade no Porta-Palete",
       );
@@ -1867,11 +1887,11 @@ function EditorSku({
         const perfilNovo = porSku.get(skuConfirmado.trim());
         if (perfilNovo) {
           const atualizados = espacosPosicao.map((item) =>
-            item.sheetRow === espaco.sheetRow
+            item.sheetRow === espacoDestino.sheetRow
               ? { ...item, sku: skuConfirmado, status: STATUS_DISPONIVEL }
               : item,
           );
-          const unidades = (altura: PerfilEmbalagem["altura"]) => altura === "alta" ? 1.5 : 1;
+          const unidades = (altura: PerfilEmbalagem["altura"]) => altura === "alta" ? 1.5 : 0.75;
           calculoConfiavel = true;
           for (const slots of [[1, 2, 3], [4, 5, 6]]) {
             const caixasLinha = atualizados.filter((item) =>
@@ -1906,7 +1926,7 @@ function EditorSku({
         // linha não comporta a caixa. O fallback sequencial só é usado se
         // ainda não existe perfil para o SKU recém-cadastrado.
         const destino = calculoConfiavel ? proximoSlotCompatível : null;
-        const enderecoSeguro = CSS.escape(espaco.endereco);
+        const enderecoSeguro = CSS.escape(espacoDestino.endereco);
         const proximo = destino
           ? document.querySelector<HTMLInputElement>(`[data-bipagem-endereco="${enderecoSeguro}"][data-bipagem-slot="${destino}"]`)
           : null;
