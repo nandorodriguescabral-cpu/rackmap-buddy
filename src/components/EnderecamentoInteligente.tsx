@@ -113,7 +113,8 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
     });
   }, [caixasPorPosicao, perfil, perfis]);
 
-  useEffect(() => { onSugestoesChange?.([...new Set(candidatos.map((item) => item.endereco))]); }, [candidatos, onSugestoesChange]);
+  const enderecosCompatíveis = useMemo(() => sku && perfil && validadeParaIso(validadeDigitada) ? [...new Set(candidatos.map((item) => item.endereco))] : [], [sku, perfil, validadeDigitada, candidatos]);
+  useEffect(() => { onSugestoesChange?.(enderecosCompatíveis); }, [enderecosCompatíveis, onSugestoesChange]);
 
   const skusSemPerfil = useMemo(() => [...new Set(espacos.filter((item) => item.sku.trim() && !estaRetirada(item.status) && !perfis[item.sku.trim()]).map((item) => item.sku.trim()))].sort(ordemNatural), [espacos, perfis]);
 
@@ -208,6 +209,10 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
   };
 
   const selecionarPosicaoSugerida = (endereco: string) => {
+    if (!sku || !perfil || !validadeParaIso(validadeDigitada)) {
+      toast.info("Informe o SKU, a validade e a classificação antes de escolher uma posição.");
+      return;
+    }
     const opcoes = candidatos.filter((item) => item.endereco === endereco);
     if (!opcoes.length) {
       toast.info("Esta posição não comporta a caixa selecionada.");
@@ -228,7 +233,7 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
     };
     window.addEventListener("rackmap:selecionar-sugestao", handler);
     return () => window.removeEventListener("rackmap:selecionar-sugestao", handler);
-  }, [mostrarMapa, candidatos, destino]);
+  }, [mostrarMapa, candidatos, destino, sku, perfil, validadeDigitada]);
 
   const confirmarAlocacao = async () => {
     if (!sku || !perfil || !destino) return;
