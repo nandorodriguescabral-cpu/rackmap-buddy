@@ -947,6 +947,7 @@ function CaixasFechadas() {
                 <PainelPosicaoCaixa
                   key={posSel.endereco}
                   pos={posSel}
+                  todosEspacos={espacos}
                   edicao={edicao}
                   nomes={nomesResponsaveis}
                   avatarPorColaborador={avatarPorColaborador}
@@ -1334,6 +1335,7 @@ function VisualizacaoZoomPosicao({
 /** Painel de operação: cada espaço com validade, status próprio e retirada/reposição. */
 function PainelPosicaoCaixa({
   pos,
+  todosEspacos,
   edicao,
   nomes,
   avatarPorColaborador,
@@ -1346,6 +1348,7 @@ function PainelPosicaoCaixa({
   onAplicar,
 }: {
   pos: PosicaoCaixa;
+  todosEspacos: EspacoCaixa[];
   edicao: boolean;
   /** lista fixa de colaboradores do sistema */
   nomes: readonly string[];
@@ -1520,7 +1523,7 @@ function PainelPosicaoCaixa({
                 )}
               </div>
               {edicao && e.sku && (
-                <ClassificacaoManualSku sku={e.sku} />
+                <ClassificacaoManualSku sku={e.sku} espaco={e} todosEspacos={todosEspacos} onAplicar={onAplicar} />
               )}
             </li>
           );
@@ -1542,7 +1545,17 @@ function PainelPosicaoCaixa({
 
 /** Permite classificar a embalagem no fluxo manual do Porta-Palete.
  * A classificação é a mesma memória por SKU usada pelo Endereçamento Inteligente. */
-function ClassificacaoManualSku({ sku }: { sku: string }) {
+function ClassificacaoManualSku({
+  sku,
+  espaco,
+  todosEspacos,
+  onAplicar,
+}: {
+  sku: string;
+  espaco: EspacoCaixa;
+  todosEspacos: EspacoCaixa[];
+  onAplicar: (espaco: EspacoCaixa, mudanca: MudancaCaixa, acao: string) => void;
+}) {
   const [perfil, setPerfil] = useState<PerfilEmbalagem | null>(null);
   const [altura, setAltura] = useState<PerfilEmbalagem["altura"] | null>(null);
   const [peso, setPeso] = useState<PerfilEmbalagem["peso"] | null>(null);
@@ -1575,9 +1588,77 @@ function ClassificacaoManualSku({ sku }: { sku: string }) {
     setSalvando(true);
     try {
       const salvo = await salvarPerfilEmbalagem({ sku, altura, peso });
+
+      // Se a classificação tornar a linha atual incompatível, reposiciona a caixa
+      // antes de encerrar a operação. Primeiro tenta a outra face da mesma posição;
+      // depois procura a próxima posição livre da mesma coluna.
+      const unidades = (valor: PerfilEmbalagem["altura"]) => valor === "alta" ? 1.5 : 0.75;
+      const perfis = await carregarPerfisEmbalagem();
+      const porSku = new Map(perfis.map((item) => [item.sku.trim(), item]));
+      porSku.set(sku.trim(), salvo);
+      const linhas = [
+        espaco.slot <= 3 ? [1, 2, 3] : [4, 5, 6],
+        espaco.slot <= 3 ? [4, 5, 6] : [1, 2, 3],
+      ];
+      const ocupacaoDaLinha = (itens: EspacoCaixa[], slots: number[]) => {
+        let total = 0;
+        for (const caixa of itens.filter((item) => slots.includes(item.slot) && item.sku.trim() && !estaRetirada(item.status))) {
+          const perfilCaixa = porSku.get(caixa.sku.trim());
+          if (!perfilCaixa) return null;
+          total += unidades(perfilCaixa.altura);
+        }
+        return total;
+      };
+      const atualizados = todosEspacos.map((item) => item.sheetRow === espaco.sheetRow ? { ...item, sku } : item);
+      const atuaisDaPosicao = atualizados.filter((item) => item.endereco === espaco.endereco);
+      const linhaAtual = espaco.slot <= 3 ? [1, 2, 3] : [4, 5, 6];
+      const ocupacaoAtual = ocupacaoDaLinha(atuaisDaPosicao, linhaAtual);
+      let destino: EspacoCaixa | null = null;
+
+      if (ocupacaoAtual !== null && ocupacaoAtual > 3) {
+        // A outra face da mesma posição tem prioridade.
+        for (const slots of linhas.slice(1)) {
+          const ocupacao = ocupacaoDaLinha(atuaisDaPosicao, slots);
+          const vaga = slots.map((n) => atuaisDaPosicao.find((item) => item.slot === n)).find((item) => item && !item.sku.trim());
+          if (ocupacao !== null && vaga && ocupacao + unidades(salvo.altura) <= 3) {
+            destino = vaga;
+            break;
+          }
+        }
+
+        // Se nenhuma face comportar, procura a próxima posição da mesma coluna.
+        if (!destino) {
+          const posicoes = [...new Map(todosEspacos
+            .filter((item) => item.rack === espaco.rack && item.coluna === espaco.coluna && item.endereco !== espaco.endereco)
+            .map((item) => [item.endereco, item])).values()]
+            .sort((a, b) => ordemNatural(a.linha, b.linha));
+          for (const posicao of posicoes) {
+            const itens = todosEspacos.filter((item) => item.endereco === posicao.endereco);
+            for (const slots of linhas) {
+              const ocupacao = ocupacaoDaLinha(itens, slots);
+              const vaga = slots.map((n) => itens.find((item) => item.slot === n)).find((item) => item && !item.sku.trim());
+              if (ocupacao !== null && vaga && ocupacao + unidades(salvo.altura) <= 3) {
+                destino = vaga;
+                break;
+              }
+            }
+            if (destino) break;
+          }
+        }
+
+        if (destino) {
+          onAplicar(espaco, { sku: "", descricao: "", validade: null, status: STATUS_DISPONIVEL, responsavel: "" }, "Reposicionamento após classificação da embalagem");
+          onAplicar(destino, { sku, descricao: espaco.descricao, validade: espaco.validade, status: STATUS_DISPONIVEL, responsavel: "" }, "Reposicionamento após classificação da embalagem");
+          toast.success(`SKU ${sku} classificado e movido para ${destino.endereco} · espaço ${destino.slot}.`);
+        } else {
+          toast.warning(`SKU ${sku} classificado, mas não encontrei vaga compatível na mesma coluna. A caixa permaneceu no endereço atual; ajuste o endereço manualmente.`);
+        }
+      } else {
+        toast.success(`Classificação do SKU ${sku} salva.`);
+      }
+
       setPerfil(salvo);
       setEditando(false);
-      toast.success(`Classificação do SKU ${sku} salva.`);
     } catch (erro) {
       toast.error(erro instanceof Error ? erro.message : "Não foi possível salvar a classificação.");
     } finally {
