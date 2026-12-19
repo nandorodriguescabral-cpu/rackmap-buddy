@@ -6544,3 +6544,148 @@ html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton 
     grid-template-columns:minmax(0,1fr) 6px !important;
   }
 }
+
+
+/* FIX DEFINITIVO VD AMS: vence os seletores antigos mais específicos da etiqueta.
+   Estrutura visual: validade + mini barras no topo, SKU, descrição e barras inferiores. */
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label-vdams,
+html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-front > span.rack3-carton-label-vdams {
+  position:absolute !important;
+  top:50% !important;
+  right:auto !important;
+  bottom:auto !important;
+  left:50% !important;
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) 12% !important;
+  grid-template-rows:36% 27% 13% 24% !important;
+  grid-template-areas:
+    "date mini"
+    "sku sku"
+    "description description"
+    "barcode barcode" !important;
+  align-items:stretch !important;
+  justify-items:stretch !important;
+  gap:0 !important;
+  box-sizing:border-box !important;
+  width:46% !important;
+  height:64% !important;
+  min-width:0 !important;
+  min-height:0 !important;
+  max-width:none !important;
+  max-height:none !important;
+  aspect-ratio:auto !important;
+  padding:3px 4px !important;
+  overflow:hidden !important;
+  transform:translate(-50%,-50%) !important;
+  transform-origin:center !important;
+  border:1px solid #111 !important;
+  border-radius:0 !important;
+  background:#fff !important;
+  box-shadow:none !important;
+  color:#080808 !important;
+  text-align:left !important;
+  font-family:Arial,Helvetica,sans-serif !important;
+}
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label-vdams > .rack3-label-date,
+html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-front > span.rack3-carton-label-vdams > .rack3-label-date {
+  grid-area:date !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:100% !important;
+  height:100% !important;
+  min-width:0 !important;
+  margin:0 !important;
+  padding:0 2px !important;
+  overflow:hidden !important;
+  border:2px solid #111 !important;
+  background:#fff !important;
+  color:#080808 !important;
+  font:900 clamp(8px,.9vw,15px)/1 Arial,Helvetica,sans-serif !important;
+  letter-spacing:-.04em !important;
+  white-space:nowrap !important;
+  transform:none !important;
+}
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label-vdams > .rack3-label-sidebarcode,
+html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-front > span.rack3-carton-label-vdams > .rack3-label-sidebarcode {
+  grid-area:mini !important;
+  display:block !important;
+  align-self:stretch !important;
+  justify-self:stretch !important;
+  width:100% !important;
+  height:100% !important;
+  min-width:0 !important;
+  margin:0 0 0 2px !important;
+  border:0 !important;
+  background:repeating-linear-gradient(0deg,#080808 0 2px,#fff 2px 4px,#080808 4px 6px,#fff 6px 8px) !important;
+}
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label-vdams > .rack3-label-sku,
+html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-front > span.rack3-carton-label-vdams > .rack3-label-sku {
+  grid-area:sku !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:100% !important;
+  height:100% !important;
+  min-width:0 !important;
+  max-width:100% !important;
+  margin:0 !important;
+  padding:0 !important;
+  overflow:hidden !important;
+  background:#fff !important;
+  color:#050505 !important;
+  font:900 clamp(12px,1.45vw,22px)/.95 Arial,Helvetica,sans-serif !important;
+  letter-spacing:-.045em !important;
+  text-align:center !important;
+  white-space:nowrap !important;
+  transform:none !important;
+}
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label-vdams > .rack3-label-description,
+html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-front > span.rack3-carton-label-vdams > .rack3-label-description {
+  grid-area:description !important;
+  display:block !important;
+  align-self:center !important;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:100% !important;
+  height:100% !important;
+  margin:0 !important;
+  padding:0 1px !important;
+  overflow:hidden !important;
+  color:#202020 !important;
+  font:700 clamp(4px,.45vw,7px)/1 Arial,Helvetica,sans-serif !important;
+  letter-spacing:0 !important;
+  text-align:left !important;
+  text-overflow:ellipsis !important;
+  white-space:nowrap !important;
+}
+html body .rack3-load .rack3-carton-front > span.rack3-carton-label-vdams > .rack3-label-barcode,
+html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-front > span.rack3-carton-label-vdams > .rack3-label-barcode {
+  grid-area:barcode !important;
+  display:block !important;
+  align-self:stretch !important;
+  justify-self:stretch !important;
+  width:100% !important;
+  height:100% !important;
+  min-height:0 !important;
+  margin:0 !important;
+  border:0 !important;
+  background:repeating-linear-gradient(90deg,#080808 0 1.5px,#fff 1.5px 3px,#080808 3px 4px,#fff 4px 6px,#080808 6px 8px,#fff 8px 9px) !important;
+}
+@media(max-width:640px) {
+  html body .rack3-load .rack3-carton-front > span.rack3-carton-label-vdams,
+  html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-front > span.rack3-carton-label-vdams {
+    width:46% !important;
+    height:64% !important;
+    padding:2px 3px !important;
+    grid-template-columns:minmax(0,1fr) 12% !important;
+  }
+  html body .rack3-load .rack3-carton-front > span.rack3-carton-label-vdams > .rack3-label-date,
+  html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-front > span.rack3-carton-label-vdams > .rack3-label-date {
+    font-size:clamp(6px,2vw,10px) !important;
+  }
+  html body .rack3-load .rack3-carton-front > span.rack3-carton-label-vdams > .rack3-label-sku,
+  html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-front > span.rack3-carton-label-vdams > .rack3-label-sku {
+    font-size:clamp(8px,2.7vw,14px) !important;
+  }
+}
