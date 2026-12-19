@@ -30,7 +30,11 @@ export const Route = createFileRoute("/exportacoes")({
 });
 
 function Exportacoes() {
-  const { pronto, carregar, base, exportar, versoes } = useApp();
+  const pronto = useApp((s) => s.pronto);
+  const carregar = useApp((s) => s.carregar);
+  const base = useApp((s) => s.base);
+  const exportar = useApp((s) => s.exportar);
+  const versoes = useApp((s) => s.versoes);
   const [ocupado, setOcupado] = useState<"end" | "caixas" | null>(null);
   const [arquivo, setArquivo] = useState<{ nome: string; url: string } | null>(null);
 
