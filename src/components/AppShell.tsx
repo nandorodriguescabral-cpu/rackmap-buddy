@@ -138,7 +138,9 @@ function MenuUsuario() {
 }
 
 function Pendente() {
-  const { perfil, sair, recarregarPerfil } = useAuth();
+  const perfil = useAuth((s) => s.perfil);
+  const sair = useAuth((s) => s.sair);
+  const recarregarPerfil = useAuth((s) => s.recarregarPerfil);
   return (
     <main className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
       <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 text-center shadow-sm">
