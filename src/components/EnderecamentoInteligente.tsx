@@ -168,7 +168,7 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
       document.getElementById("classificacao-caixa")?.scrollIntoView({ behavior: "smooth", block: "center" });
       toast.info("Selecione a altura e o peso da caixa nos controles abaixo.");
     } else {
-      document.getElementById("mapa-sugestoes")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById(mostrarMapa ? "mapa-sugestoes" : "mapa-porta-palete")?.scrollIntoView({ behavior: "smooth", block: "start" });
       toast.success("Validade confirmada. Escolha uma posição destacada em verde.");
     }
   };
