@@ -442,12 +442,15 @@ export async function analisarPlanilhaCaixas(
       };
     }
     // Célula que já veio vazia não apaga um produto cadastrado no mesmo endereço.
+    const atualMesmoEspaco = atuaisPorEndereco.get(chave(recebido.endereco, recebido.slot));
     if (!recebido.sku) {
-      const atual = atuaisPorEndereco.get(chave(recebido.endereco, recebido.slot));
-      if (atual?.sku) return { ...recebido, sku: atual.sku,
-        descricao: atual.descricao || recebido.descricao, validade: atual.validade,
-        status: atual.status, responsavel: atual.responsavel,
-        reembalada: atual.reembalada, quantidadeUnidadesCaixa: atual.quantidadeUnidadesCaixa };
+      if (atualMesmoEspaco?.sku) return { ...recebido, sku: atualMesmoEspaco.sku,
+        descricao: atualMesmoEspaco.descricao || recebido.descricao, validade: atualMesmoEspaco.validade,
+        status: atualMesmoEspaco.status, responsavel: atualMesmoEspaco.responsavel,
+        reembalada: atualMesmoEspaco.reembalada, quantidadeUnidadesCaixa: atualMesmoEspaco.quantidadeUnidadesCaixa };
+    }
+    if (recebido.sku && atualMesmoEspaco?.sku === recebido.sku) {
+      return { ...recebido, reembalada: atualMesmoEspaco.reembalada, quantidadeUnidadesCaixa: atualMesmoEspaco.quantidadeUnidadesCaixa };
     }
     return recebido;
   });
