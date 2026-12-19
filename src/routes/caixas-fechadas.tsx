@@ -1211,7 +1211,7 @@ function CelulaCaixa({
           <span className="rack3-carton-tape rack3-carton-tape-right" />
           <span className="rack3-carton-front">
             <span className="rack3-carton-mark" aria-hidden="true">↑↑</span>
-            <span className="rack3-carton-label" aria-hidden="true">
+            <span className="rack3-carton-label rack3-carton-label-vdams" aria-hidden="true">
               <span className="rack3-label-date">{validadeEtiqueta || "S/ VAL."}</span>
               <strong className="rack3-label-sku">{principal.sku}</strong>
               <span className="rack3-label-description" title={principal.descricao || "PRODUTO"}>{principal.descricao || "PRODUTO"}</span>
@@ -1304,7 +1304,7 @@ function VisualizacaoZoomPosicao({
                     <span className="rack3-carton-tape rack3-carton-tape-right" />
                     <span className="rack3-carton-front">
                       <span className="rack3-carton-mark" aria-hidden="true">↑↑</span>
-                      <span className="rack3-carton-label" aria-hidden="true">
+                      <span className="rack3-carton-label rack3-carton-label-vdams" aria-hidden="true">
                         <span className="rack3-label-date">{validade || "S/ VAL."}</span>
                         <strong className="rack3-label-sku">{caixa.sku}</strong>
                         <span className="rack3-label-description" title={caixa.descricao || "PRODUTO"}>{caixa.descricao || "PRODUTO"}</span>
