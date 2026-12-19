@@ -354,6 +354,7 @@ export function EnderecamentoInteligente({ espacos, carregando, descricoesPorSku
           ) : <p className="text-[10px] text-muted-foreground">{!sku ? "Bipe um SKU para calcular os endereços compatíveis." : !perfil ? "Classifique e salve a embalagem para liberar as sugestões." : "Selecione uma das linhas destacadas em verde."}</p>}
         </div>
       </section>
+      )}
       {skusSemPerfil.length > 0 && (
         <section className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3">
           <div className="flex items-start justify-between gap-3">
