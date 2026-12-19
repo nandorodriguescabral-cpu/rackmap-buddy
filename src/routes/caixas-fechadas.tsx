@@ -1305,12 +1305,12 @@ function VisualizacaoZoomPosicao({
                     <span className="rack3-carton-front">
                       <span className="rack3-carton-mark" aria-hidden="true">↑↑</span>
                       <span className="rack3-carton-label" aria-hidden="true">
-                        <span className="rack3-label-top"><b>{validade || "S/ VAL."}</b><i /></span>
-                        <strong className="rack3-label-code">{caixa.sku}</strong>
-                        <span className="rack3-label-meta"><span>{caixa.descricao || "PRODUTO"}</span></span>
-                        <span className="rack3-label-sub">200ml</span>
+                        <span className="rack3-label-date">{validade || "S/ VAL."}</span>
+                        <strong className="rack3-label-sku">{caixa.sku}</strong>
+                        <span className="rack3-label-description" title={caixa.descricao || "PRODUTO"}>{caixa.descricao || "PRODUTO"}</span>
                         <i className="rack3-label-barcode" />
-            </span>
+                        <i className="rack3-label-sidebarcode" />
+                      </span>
                     </span>
                   </span>
                 </div>
