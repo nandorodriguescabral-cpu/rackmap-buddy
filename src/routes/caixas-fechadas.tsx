@@ -1506,6 +1506,7 @@ function PainelPosicaoCaixa({
                   onAplicar={onAplicar}
                   autoFocus={e.slot === primeiroSlotVazio}
                   proximoSlot={pos.espacos.find((item) => item.slot > e.slot && item.slot <= 6 && !item.sku)?.slot ?? null}
+                  espacosPosicao={pos.espacos}
                 />
               )}
 
@@ -1640,12 +1641,14 @@ function EditorSku({
   onAplicar,
   autoFocus = false,
   proximoSlot,
+  espacosPosicao,
 }: {
   espaco: EspacoCaixa;
   descricaoConhecida: (sku: string) => string;
   onAplicar: (espaco: EspacoCaixa, mudanca: MudancaCaixa, acao: string) => void;
   autoFocus?: boolean;
   proximoSlot: number | null;
+  espacosPosicao: EspacoCaixa[];
 }) {
   const [sku, setSku] = useState(espaco.sku);
   const [validade, setValidade] = useState(rotuloValidade(espaco.validade));
@@ -1818,13 +1821,55 @@ function EditorSku({
       setSku("");
       setValidade("");
       setEtapaValidade(false);
+
+      // Depois de cada inclusão, recalcula a próxima vaga por capacidade:
+      // trás (1–3) primeiro, depois frente (4–6). Uma caixa alta não
+      // bloqueia a linha de trás se ainda houver espaço para uma caixa baixa.
+      let proximoSlotCompatível: number | null = null;
+      try {
+        const perfis = await carregarPerfisEmbalagem();
+        const perfilNovo = perfis.find((item) => item.sku === skuConfirmado);
+        if (perfilNovo) {
+          const atualizados = espacosPosicao.map((item) =>
+            item.sheetRow === espaco.sheetRow
+              ? { ...item, sku: skuConfirmado, status: STATUS_DISPONIVEL }
+              : item,
+          );
+          const unidades = (altura: PerfilEmbalagem["altura"]) => altura === "alta" ? 1.5 : 1;
+          for (const slots of [[1, 2, 3], [4, 5, 6]]) {
+            const caixasLinha = atualizados.filter((item) =>
+              slots.includes(item.slot) && item.sku.trim() && !estaRetirada(item.status),
+            );
+            const vagasLinha = slots
+              .map((numero) => atualizados.find((item) => item.slot === numero))
+              .filter((item): item is EspacoCaixa => Boolean(item && !item.sku.trim()));
+            if (!vagasLinha.length) continue;
+            let ocupacao = 0;
+            let classificacaoCompleta = true;
+            for (const caixa of caixasLinha) {
+              const perfilCaixa = perfis.find((item) => item.sku === caixa.sku.trim());
+              if (!perfilCaixa) { classificacaoCompleta = false; break; }
+              ocupacao += unidades(perfilCaixa.altura);
+            }
+            if (!classificacaoCompleta) continue;
+            if (ocupacao + unidades(perfilNovo.altura) <= 3) {
+              proximoSlotCompatível = vagasLinha[0]!.slot;
+              break;
+            }
+          }
+        }
+      } catch (erro) {
+        console.warn("[Porta-Palete] Não foi possível recalcular a próxima vaga por altura.", erro);
+      }
+
       requestAnimationFrame(() => {
-        const proximo = proximoSlot
-          ? document.querySelector<HTMLInputElement>(`[data-bipagem-slot="${proximoSlot}"]`)
+        const destino = proximoSlotCompatível ?? proximoSlot;
+        const proximo = destino
+          ? document.querySelector<HTMLInputElement>(`[data-bipagem-slot="${destino}"]`)
           : null;
         proximo?.focus({ preventScroll: false });
         proximo?.select();
-        if (!proximo) toast.success("Posição completa: limite de 6 SKUs atingido.");
+        if (!proximo) toast.success("Não há outra vaga compatível nesta posição.");
       });
     } catch (erro) {
       confirmacaoAutomatica.current = false;
