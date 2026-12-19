@@ -1814,27 +1814,37 @@ function EditorSku({
       const skuConfirmado = await validarSkuNaBase(valor);
       const iso = `20${match[2]}-${match[1]}-01`;
 
-      // A capacidade é uma regra de gravação, não apenas uma sugestão de foco.
-      // Isso impede que clicar/digitar manualmente em outra vaga burle o limite.
-      const perfis = await carregarPerfisEmbalagem();
-      const porSku = new Map(perfis.map((item) => [item.sku.trim(), item]));
-      const perfilNovo = porSku.get(skuConfirmado.trim());
-      if (!perfilNovo) {
-        throw new Error(`O SKU ${skuConfirmado} ainda não possui classificação de altura. Classifique-o antes de endereçar.`);
-      }
-      const slotsDaLinhaAtual = espaco.slot <= 3 ? [1, 2, 3] : [4, 5, 6];
-      let ocupacaoAtual = 0;
-      for (const caixa of espacosPosicao) {
-        if (caixa.slot === espaco.slot || !slotsDaLinhaAtual.includes(caixa.slot) || !caixa.sku.trim() || estaRetirada(caixa.status)) continue;
-        const perfilCaixa = porSku.get(caixa.sku.trim());
-        if (!perfilCaixa) {
-          throw new Error(`A caixa do SKU ${caixa.sku} nesta linha está sem classificação. Classifique-a antes de continuar.`);
+      // Valida a capacidade quando a memória de classificações está disponível.
+      // Perfil ausente ou falha de consulta não pode bloquear a operação normal.
+      let capacidadeValidada = false;
+      try {
+        const perfis = await carregarPerfisEmbalagem();
+        const porSku = new Map(perfis.map((item) => [item.sku.trim(), item]));
+        const perfilNovo = porSku.get(skuConfirmado.trim());
+        if (perfilNovo) {
+          const slotsDaLinhaAtual = espaco.slot <= 3 ? [1, 2, 3] : [4, 5, 6];
+          let ocupacaoAtual = 0;
+          let perfisCompletos = true;
+          for (const caixa of espacosPosicao) {
+            if (caixa.slot === espaco.slot || !slotsDaLinhaAtual.includes(caixa.slot) || !caixa.sku.trim() || estaRetirada(caixa.status)) continue;
+            const perfilCaixa = porSku.get(caixa.sku.trim());
+            if (!perfilCaixa) { perfisCompletos = false; break; }
+            ocupacaoAtual += perfilCaixa.altura === "alta" ? 1.5 : 1;
+          }
+          if (perfisCompletos) {
+            capacidadeValidada = true;
+            const unidadesNova = perfilNovo.altura === "alta" ? 1.5 : 1;
+            if (ocupacaoAtual + unidadesNova > 3) {
+              throw new Error(`Esta linha já está no limite (${ocupacaoAtual}/3). A caixa não pode ser endereçada aqui; use a outra linha.`);
+            }
+          }
         }
-        ocupacaoAtual += perfilCaixa.altura === "alta" ? 1.5 : 1;
+      } catch (erro) {
+        if (erro instanceof Error && erro.message.startsWith("Esta linha já está no limite")) throw erro;
+        console.warn("[Porta-Palete] Validação de capacidade indisponível; mantendo inclusão manual.", erro);
       }
-      const unidadesNova = perfilNovo.altura === "alta" ? 1.5 : 1;
-      if (ocupacaoAtual + unidadesNova > 3) {
-        throw new Error(`Esta linha já está no limite (${ocupacaoAtual}/3). A caixa não pode ser endereçada aqui; use a outra linha.`);
+      if (!capacidadeValidada) {
+        console.warn("[Porta-Palete] Capacidade não verificada: falta classificação de altura para um ou mais SKUs.");
       }
 
       onAplicar(
