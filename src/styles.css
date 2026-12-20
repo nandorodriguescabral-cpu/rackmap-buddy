@@ -3551,61 +3551,63 @@ button:not(:disabled):active,
 
 
 /* ─────────────────────────────────────────────────────────────
-   VD AMS — interface renovada inspirada no modelo Ai Dashboard
-   Camada visual compartilhada; não altera regras operacionais.
+   VD AMS — identidade cromática 60 / 30 / 10
+   Cinza Cais / Azul Lago Fundo / Laranja Colete
    ───────────────────────────────────────────────────────────── */
 :root {
-  --background: oklch(0.965 0.009 92);
-  --foreground: oklch(0.27 0.025 255);
-  --card: oklch(0.995 0.004 92);
-  --card-foreground: oklch(0.27 0.025 255);
-  --popover: oklch(0.995 0.004 92);
-  --popover-foreground: oklch(0.27 0.025 255);
-  --primary: oklch(0.48 0.105 252);
-  --primary-foreground: oklch(0.99 0.004 250);
-  --secondary: oklch(0.935 0.012 240);
-  --secondary-foreground: oklch(0.32 0.035 252);
-  --muted: oklch(0.935 0.01 92);
-  --muted-foreground: oklch(0.56 0.018 255);
-  --accent: oklch(0.92 0.025 235);
-  --accent-foreground: oklch(0.34 0.07 252);
-  --border: oklch(0.90 0.012 245);
-  --input: oklch(0.90 0.012 245);
-  --ring: oklch(0.58 0.12 252);
-  --sidebar: oklch(0.985 0.005 92);
-  --sidebar-foreground: oklch(0.31 0.025 255);
-  --sidebar-primary: oklch(0.48 0.105 252);
-  --sidebar-primary-foreground: oklch(0.99 0.004 250);
-  --sidebar-accent: oklch(0.94 0.018 240);
-  --sidebar-accent-foreground: oklch(0.34 0.07 252);
-  --sidebar-border: oklch(0.91 0.01 245);
-  --sidebar-ring: oklch(0.58 0.12 252);
+  --background: #E8EBEA;
+  --foreground: #0F2D4F;
+  --card: #F8FAF9;
+  --card-foreground: #18334C;
+  --popover: #F8FAF9;
+  --popover-foreground: #0F2D4F;
+  --primary: #FF6A13;
+  --primary-foreground: #FFFFFF;
+  --secondary: #D8DEDC;
+  --secondary-foreground: #0F2D4F;
+  --muted: #DDE3E1;
+  --muted-foreground: #536575;
+  --accent: #FFE4D5;
+  --accent-foreground: #8E390B;
+  --border: #CCD5D2;
+  --input: #C5D0CC;
+  --ring: #FF6A13;
+  --sidebar: #0F2D4F;
+  --sidebar-foreground: #F2F5F7;
+  --sidebar-primary: #FF6A13;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #1B4165;
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: #294A68;
+  --sidebar-ring: #FF8A45;
 }
 .dark {
-  --background: oklch(0.19 0.018 255);
-  --foreground: oklch(0.94 0.008 245);
-  --card: oklch(0.235 0.02 255);
-  --card-foreground: oklch(0.94 0.008 245);
-  --popover: oklch(0.235 0.02 255);
-  --popover-foreground: oklch(0.94 0.008 245);
-  --primary: oklch(0.69 0.12 245);
-  --primary-foreground: oklch(0.17 0.025 255);
-  --secondary: oklch(0.29 0.022 255);
-  --secondary-foreground: oklch(0.92 0.008 245);
-  --muted: oklch(0.27 0.02 255);
-  --muted-foreground: oklch(0.70 0.015 250);
-  --accent: oklch(0.32 0.035 250);
-  --accent-foreground: oklch(0.94 0.008 245);
-  --border: oklch(0.34 0.02 255);
-  --input: oklch(0.36 0.02 255);
-  --sidebar: oklch(0.215 0.02 255);
-  --sidebar-foreground: oklch(0.92 0.008 245);
-  --sidebar-primary: oklch(0.69 0.12 245);
-  --sidebar-primary-foreground: oklch(0.17 0.025 255);
-  --sidebar-accent: oklch(0.29 0.025 255);
-  --sidebar-accent-foreground: oklch(0.94 0.008 245);
-  --sidebar-border: oklch(0.34 0.02 255);
-  --sidebar-ring: oklch(0.69 0.12 245);
+  color-scheme: dark;
+  --background: #101F2D;
+  --foreground: #E8EBEA;
+  --card: #172B3D;
+  --card-foreground: #E8EBEA;
+  --popover: #172B3D;
+  --popover-foreground: #E8EBEA;
+  --primary: #FF7A2A;
+  --primary-foreground: #14283A;
+  --secondary: #22394C;
+  --secondary-foreground: #E8EBEA;
+  --muted: #1D3447;
+  --muted-foreground: #AAB8C2;
+  --accent: #3A2B24;
+  --accent-foreground: #FFD0B2;
+  --border: #30485A;
+  --input: #385164;
+  --ring: #FF7A2A;
+  --sidebar: #0F2D4F;
+  --sidebar-foreground: #F2F5F7;
+  --sidebar-primary: #FF7A2A;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #1B4165;
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: #294A68;
+  --sidebar-ring: #FF8A45;
 }
 .vd-app-shell { background:var(--background); }
 .vd-sidebar {
@@ -7415,3 +7417,34 @@ button:not(:disabled):active,
   }
 }
 
+
+
+/* Aplicação da paleta nos elementos estruturais, sem tocar nos fluxos operacionais. */
+.vd-sidebar {
+  background: var(--sidebar) !important;
+  color: var(--sidebar-foreground) !important;
+  border-color: var(--sidebar-border) !important;
+}
+.vd-sidebar .vd-rail-brand > span,
+.vd-sidebar .vd-rail-caption,
+.vd-sidebar .vd-rail-footer {
+  color: var(--sidebar-foreground);
+}
+.vd-sidebar .vd-rail-caption { opacity: .68; }
+.vd-sidebar .vd-nav-link {
+  color: rgba(232, 235, 234, .76) !important;
+}
+.vd-sidebar .vd-nav-link:hover {
+  color: #FFFFFF !important;
+  background: rgba(232, 235, 234, .09) !important;
+}
+.vd-sidebar .vd-nav-link[class*="bg-primary"],
+.vd-sidebar .vd-nav-link[aria-current="page"] {
+  color: #FF6A13 !important;
+  background: rgba(255, 106, 19, .14) !important;
+  box-shadow: inset 3px 0 0 #FF6A13 !important;
+}
+.vd-sidebar .vd-rail-footer { border-color: rgba(232, 235, 234, .16) !important; }
+.vd-sidebar .vd-rail-footer .text-muted-foreground { color: rgba(232, 235, 234, .62) !important; }
+.vd-sidebar .vd-rail-footer .bg-primary\/10 { background: rgba(255, 106, 19, .18) !important; }
+.vd-sidebar .vd-rail-footer .text-primary { color: #FF8A45 !important; }
