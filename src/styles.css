@@ -7590,3 +7590,9 @@ button:not(:disabled):active,
   }
   .vd-sidebar { will-change: auto; }
 }
+
+/* A largura compacta permanece fixa no hover; somente o botão altera o estado. */
+.vd-sidebar:hover:not(.is-expanded) {
+  width: 76px !important;
+  flex-basis: 76px !important;
+}
