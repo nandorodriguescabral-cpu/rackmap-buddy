@@ -220,9 +220,6 @@ export function AppShell({ title, children, hideMobileTitle = false }: { title: 
 
   return (
     <div className="vd-app-shell min-h-screen bg-background lg:flex">
-      <video className="vd-background-video" autoPlay muted loop playsInline preload="auto" aria-hidden="true" tabIndex={-1}>
-        <source src="/vd-ams-background.mp4" type="video/mp4" />
-      </video>
       <aside className={cn("vd-sidebar sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:flex", sidebarExpandida && "is-expanded")}>
         <div className="vd-rail-brand">
           <img src="/vd-ams-icon.svg" alt="VD AMS" />
