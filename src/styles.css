@@ -7319,3 +7319,99 @@ html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton 
 @media (prefers-reduced-motion: reduce) {
   .vd-kpi, .vd-panel { transition: none !important; }
 }
+
+/* VD AMS — sistema de movimento refinado (Design Motion Principles).
+   Transições funcionais, curtas e consistentes; sem alterar fluxos operacionais. */
+:root {
+  --vd-motion-fast: 140ms;
+  --vd-motion-base: 190ms;
+  --vd-motion-page: 240ms;
+  --vd-ease-standard: cubic-bezier(.2, .8, .2, 1);
+  --vd-ease-enter: cubic-bezier(.22, 1, .36, 1);
+  --vd-ease-exit: cubic-bezier(.4, 0, 1, 1);
+}
+
+/* Navegação entre telas: entrada curta e discreta, sem blur pesado. */
+@keyframes vd-motion-page-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+.page-enter {
+  animation: vd-motion-page-enter var(--vd-motion-page) var(--vd-ease-enter) both !important;
+}
+
+/* Feedback tátil rápido para ações; não anima propriedades que recalculam layout. */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  transition:
+    background-color var(--vd-motion-fast) var(--vd-ease-standard),
+    color var(--vd-motion-fast) var(--vd-ease-standard),
+    border-color var(--vd-motion-fast) var(--vd-ease-standard),
+    box-shadow var(--vd-motion-base) var(--vd-ease-standard),
+    transform 110ms var(--vd-ease-standard) !important;
+}
+button:not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active {
+  transform: scale(.985);
+}
+
+/* Navegação e estrutura: estados mudam sem atrasar a operação. */
+.vd-sidebar,
+.vd-topbar,
+.vd-page-heading {
+  transition:
+    background-color var(--vd-motion-base) var(--vd-ease-standard),
+    border-color var(--vd-motion-base) var(--vd-ease-standard),
+    box-shadow var(--vd-motion-base) var(--vd-ease-standard) !important;
+}
+.vd-sidebar .vd-nav-link {
+  transition:
+    background-color var(--vd-motion-fast) var(--vd-ease-standard),
+    color var(--vd-motion-fast) var(--vd-ease-standard) !important;
+}
+.vd-sidebar .vd-nav-link .lucide {
+  transition: color var(--vd-motion-fast) var(--vd-ease-standard) !important;
+}
+
+/* Painéis: resposta curta ao hover, sem movimento em interações de teclado. */
+.vd-kpi,
+.vd-panel {
+  transition:
+    transform var(--vd-motion-base) var(--vd-ease-standard),
+    box-shadow var(--vd-motion-base) var(--vd-ease-standard),
+    border-color var(--vd-motion-base) var(--vd-ease-standard),
+    background-color var(--vd-motion-base) var(--vd-ease-standard) !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  .vd-kpi:hover,
+  .vd-panel[data-motion-hover="true"]:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* Preferência do sistema operacional sempre prevalece. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  .page-enter {
+    animation: none !important;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  .vd-sidebar,
+  .vd-topbar,
+  .vd-page-heading,
+  .vd-sidebar .vd-nav-link,
+  .vd-kpi,
+  .vd-panel {
+    transition: none !important;
+  }
+}
+
