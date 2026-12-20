@@ -7448,3 +7448,62 @@ button:not(:disabled):active,
 .vd-sidebar .vd-rail-footer .text-muted-foreground { color: rgba(232, 235, 234, .62) !important; }
 .vd-sidebar .vd-rail-footer .bg-primary\/10 { background: rgba(255, 106, 19, .18) !important; }
 .vd-sidebar .vd-rail-footer .text-primary { color: #FF8A45 !important; }
+
+
+/* VD AMS — etapa visual 60/30/10: aplicar a identidade também nos componentes que ainda tinham cores fixas. */
+/* Base cinza: o fundo deixa de competir com os conteúdos. */
+.vd-app-shell,
+.vd-main-content {
+  background-color: #E8EBEA !important;
+}
+.vd-topbar {
+  background: rgba(248, 250, 249, .94) !important;
+  border-color: #CCD5D2 !important;
+}
+/* Azul institucional: estrutura principal do dashboard e títulos de seção. */
+.vd-dashboard-hero {
+  border-color: rgba(15, 45, 79, .22) !important;
+  border-left-color: #FF6A13 !important;
+  background:
+    radial-gradient(ellipse at 82% 15%, rgba(232, 235, 234, .12), transparent 36%),
+    linear-gradient(112deg, #0F2D4F 0%, #153B61 62%, #1B456D 100%) !important;
+}
+.vd-dashboard-eyebrow { color: #C5D4DF !important; }
+.vd-dashboard-actions button {
+  border-color: rgba(232, 235, 234, .3) !important;
+  background: rgba(232, 235, 234, .09) !important;
+}
+.vd-dashboard-actions button:hover { background: rgba(232, 235, 234, .17) !important; }
+.vd-dashboard-section-heading {
+  border-bottom-color: #C5D0CC !important;
+}
+.vd-dashboard-section-heading h3,
+.vd-page-heading h1 { color: #0F2D4F !important; }
+/* Cartões e painéis em cinza claro, não branco puro. */
+.vd-kpi,
+.vd-panel {
+  border-color: #CCD5D2 !important;
+  background: #F8FAF9 !important;
+  box-shadow: 0 3px 12px rgba(15, 45, 79, .055) !important;
+}
+.vd-kpi::before { background: #0F2D4F !important; }
+.vd-kpi:hover {
+  border-color: #9EAFB9 !important;
+  background: #FFFFFF !important;
+}
+.vd-progress-panel {
+  border-color: #B8C8D0 !important;
+  background: linear-gradient(145deg, #DCE5E3 0%, #E8EBEA 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.72) !important;
+}
+.vd-progress-panel h3,
+.vd-progress-panel p { color: #0F2D4F !important; }
+.vd-progress-panel > div[role="progressbar"] { background: #C5D0CC !important; }
+.vd-progress-panel > div[role="progressbar"] > div {
+  background: linear-gradient(90deg, #0F2D4F, #315D7E) !important;
+}
+/* Laranja reservado a chamadas e indicadores de ação. */
+.vd-kpi [class*="text-primary"],
+.vd-panel [class*="text-primary"] { color: #FF6A13 !important; }
+.vd-panel table thead { background: #E8EBEA !important; }
+.vd-panel table th { color: #0F2D4F !important; }
