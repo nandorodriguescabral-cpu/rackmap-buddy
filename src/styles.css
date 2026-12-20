@@ -1255,7 +1255,7 @@ button:not(:disabled):active,
 .rack3-physical-count { margin-top:3px; color:var(--muted-foreground); font-size:8px; font-weight:650; }
 .rack3-open-space {
   display:flex; width:100%; height:6.3rem; align-items:center; justify-content:center;
-  border-bottom:2px dashed rgba(67,133,103,.35); color:#0F2D4F;
+  border-bottom:2px dashed rgba(15,45,79,.35); color:#0F2D4F;
 }
 .rack3-open-space small { font-size:8px; font-weight:850; letter-spacing:.13em; }
 .rack3-position-free .rack3-pallet { opacity:.25; }
@@ -4639,7 +4639,7 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
   justify-content:center;
   flex-direction:column;
   gap:1.5rem;
-  border:2px dashed rgba(71,133,103,.35);
+  border:2px dashed rgba(15,45,79,.35);
   color:#0F2D4F;
   background:rgba(255,255,255,.28);
 }
