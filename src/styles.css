@@ -503,7 +503,7 @@ button:not(:disabled):active,
 .rack2-legend > span { display: inline-flex; align-items: center; gap: .38rem; }
 .rack2-dot { width: 9px; height: 9px; display: inline-block; border-radius: 50%; }
 .rack2-dot-occupied { background: #c58b50; }
-.rack2-dot-empty { background: #28a56c; }
+.rack2-dot-empty { background: #0F2D4F; }
 .rack2-dot-alert { background: #e39a32; }
 .rack2-viewport {
   max-height: min(72vh, 820px);
@@ -1255,7 +1255,7 @@ button:not(:disabled):active,
 .rack3-physical-count { margin-top:3px; color:var(--muted-foreground); font-size:8px; font-weight:650; }
 .rack3-open-space {
   display:flex; width:100%; height:6.3rem; align-items:center; justify-content:center;
-  border-bottom:2px dashed rgba(67,133,103,.35); color:#39835f;
+  border-bottom:2px dashed rgba(67,133,103,.35); color:#0F2D4F;
 }
 .rack3-open-space small { font-size:8px; font-weight:850; letter-spacing:.13em; }
 .rack3-position-free .rack3-pallet { opacity:.25; }
@@ -3375,7 +3375,7 @@ button:not(:disabled):active,
   height:.42rem !important;
   transform:none !important;
   z-index:7 !important;
-  background:linear-gradient(180deg,#318a73,#176b57) !important;
+  background:linear-gradient(180deg,#0F2D4F,#0F2D4F) !important;
   border:0 !important;
   box-shadow:inset 0 1px rgba(255,255,255,.2),0 1px 1px rgba(0,0,0,.12) !important;
 }
@@ -3561,25 +3561,25 @@ button:not(:disabled):active,
   --card-foreground: #18334C;
   --popover: #F8FAF9;
   --popover-foreground: #0F2D4F;
-  --primary: #FF6A13;
+  --primary: #0F2D4F;
   --primary-foreground: #FFFFFF;
   --secondary: #D8DEDC;
   --secondary-foreground: #0F2D4F;
   --muted: #DDE3E1;
   --muted-foreground: #536575;
-  --accent: #FFE4D5;
-  --accent-foreground: #8E390B;
+  --accent: #D7E3EB;
+  --accent-foreground: #0F2D4F;
   --border: #CCD5D2;
   --input: #C5D0CC;
-  --ring: #FF6A13;
+  --ring: #0F2D4F;
   --sidebar: #0F2D4F;
   --sidebar-foreground: #F2F5F7;
-  --sidebar-primary: #FF6A13;
+  --sidebar-primary: #0F2D4F;
   --sidebar-primary-foreground: #FFFFFF;
   --sidebar-accent: #1B4165;
   --sidebar-accent-foreground: #FFFFFF;
   --sidebar-border: #294A68;
-  --sidebar-ring: #FF8A45;
+  --sidebar-ring: #0F2D4F;
 }
 .dark {
   color-scheme: dark;
@@ -3589,25 +3589,25 @@ button:not(:disabled):active,
   --card-foreground: #E8EBEA;
   --popover: #172B3D;
   --popover-foreground: #E8EBEA;
-  --primary: #FF7A2A;
+  --primary: #6F9FC2;
   --primary-foreground: #14283A;
   --secondary: #22394C;
   --secondary-foreground: #E8EBEA;
   --muted: #1D3447;
   --muted-foreground: #AAB8C2;
-  --accent: #3A2B24;
-  --accent-foreground: #FFD0B2;
+  --accent: #29445B;
+  --accent-foreground: #DCEAF3;
   --border: #30485A;
   --input: #385164;
-  --ring: #FF7A2A;
+  --ring: #6F9FC2;
   --sidebar: #0F2D4F;
   --sidebar-foreground: #F2F5F7;
-  --sidebar-primary: #FF7A2A;
+  --sidebar-primary: #6F9FC2;
   --sidebar-primary-foreground: #FFFFFF;
   --sidebar-accent: #1B4165;
   --sidebar-accent-foreground: #FFFFFF;
   --sidebar-border: #294A68;
-  --sidebar-ring: #FF8A45;
+  --sidebar-ring: #0F2D4F;
 }
 .vd-app-shell { background:var(--background); }
 .vd-sidebar {
@@ -3999,7 +3999,7 @@ button:not(:disabled):active,
   width: 14% !important;
   height: .34rem !important;
   transform: none !important;
-  background: linear-gradient(180deg,#318a73,#176b57) !important;
+  background: linear-gradient(180deg,#0F2D4F,#0F2D4F) !important;
   border: 0 !important;
 }
 .rack3-carton-tape-left {
@@ -4640,7 +4640,7 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
   flex-direction:column;
   gap:1.5rem;
   border:2px dashed rgba(71,133,103,.35);
-  color:#39835f;
+  color:#0F2D4F;
   background:rgba(255,255,255,.28);
 }
 .rack-position-zoom-empty .rack3-pallet { opacity:.3; }
@@ -4928,7 +4928,7 @@ html body .rack3-load .rack3-carton-front > span.rack3-carton-label > .rack3-lab
   max-height: .34rem !important;
   z-index: 7 !important;
   transform: none !important;
-  background: linear-gradient(180deg,#318a73,#176b57) !important;
+  background: linear-gradient(180deg,#0F2D4F,#0F2D4F) !important;
   box-shadow: inset 0 1px rgba(255,255,255,.2), 0 1px 1px rgba(0,0,0,.12) !important;
 }
 .rack-position-dialog .rack-position-zoom .rack-position-stack-carton .rack3-carton-tape-left,
@@ -6167,22 +6167,22 @@ html body .rack3-level > .rack3-signs > .rack3-sign-slot {
 /* VD AMS — destaque verde forte e contínuo para destinos ideais. */
 html body .rack3-position.rack3-position-suggested {
   z-index: 8 !important;
-  background: rgba(34, 197, 94, .34) !important;
-  outline: 3px solid #22c55e !important;
+  background: rgba(15, 45, 79, .34) !important;
+  outline: 3px solid #0F2D4F !important;
   outline-offset: 3px !important;
-  box-shadow: 0 0 0 5px rgba(34, 197, 94, .2), 0 0 24px 8px rgba(34, 197, 94, .8) !important;
+  box-shadow: 0 0 0 5px rgba(15, 45, 79, .2), 0 0 24px 8px rgba(15, 45, 79, .8) !important;
   animation: rack3-sugestao-verde 1s ease-in-out infinite !important;
 }
 @keyframes rack3-sugestao-verde {
   0%, 100% {
-    background: rgba(34, 197, 94, .28) !important;
-    outline-color: #16a34a !important;
-    box-shadow: 0 0 0 4px rgba(34, 197, 94, .18), 0 0 14px 4px rgba(34, 197, 94, .62) !important;
+    background: rgba(15, 45, 79, .28) !important;
+    outline-color: #0B223A !important;
+    box-shadow: 0 0 0 4px rgba(15, 45, 79, .18), 0 0 14px 4px rgba(15, 45, 79, .62) !important;
   }
   50% {
-    background: rgba(34, 197, 94, .68) !important;
-    outline-color: #4ade80 !important;
-    box-shadow: 0 0 0 7px rgba(34, 197, 94, .3), 0 0 30px 12px rgba(34, 197, 94, .95) !important;
+    background: rgba(15, 45, 79, .68) !important;
+    outline-color: #315D7E !important;
+    box-shadow: 0 0 0 7px rgba(15, 45, 79, .3), 0 0 30px 12px rgba(15, 45, 79, .95) !important;
   }
 }
 
@@ -6191,36 +6191,36 @@ html body .rack3-position.rack3-position-suggested {
 html body button.rack3-position.rack3-position-suggested {
   position: relative !important;
   isolation: isolate !important;
-  outline: 4px solid #00e676 !important;
+  outline: 4px solid #315D7E !important;
   outline-offset: 3px !important;
-  background: #00c853 !important;
-  box-shadow: 0 0 0 5px rgba(0,230,118,.42), 0 0 28px 10px rgba(0,230,118,.95) !important;
+  background: #0F2D4F !important;
+  box-shadow: 0 0 0 5px rgba(15,45,79,.42), 0 0 28px 10px rgba(15,45,79,.95) !important;
   animation: rack3-destino-verde 850ms steps(2, end) infinite !important;
 }
 html body button.rack3-position.rack3-position-suggested > .rack3-load,
 html body button.rack3-position.rack3-position-suggested > .rack3-open-space {
   position: relative !important;
   z-index: 1 !important;
-  outline: 4px solid #00e676 !important;
+  outline: 4px solid #315D7E !important;
   outline-offset: -4px !important;
-  background-color: #00c853 !important;
-  box-shadow: inset 0 0 0 999px rgba(0,230,118,.48), 0 0 22px 8px rgba(0,230,118,.9) !important;
+  background-color: #0F2D4F !important;
+  box-shadow: inset 0 0 0 999px rgba(15,45,79,.48), 0 0 22px 8px rgba(15,45,79,.9) !important;
   animation: rack3-carga-verde 850ms steps(2, end) infinite !important;
 }
 html body button.rack3-position.rack3-position-suggested > .rack3-address,
 html body button.rack3-position.rack3-position-suggested > .rack3-physical-count {
   z-index: 10 !important;
-  color: #064e3b !important;
+  color: #0F2D4F !important;
   font-weight: 950 !important;
   text-shadow: 0 0 3px #fff, 0 1px 2px #fff !important;
 }
 @keyframes rack3-destino-verde {
-  0%, 100% { background: #00a843 !important; outline-color: #00e676 !important; box-shadow: 0 0 0 5px rgba(0,230,118,.45), 0 0 24px 9px rgba(0,230,118,.95) !important; }
-  50% { background: #00e676 !important; outline-color: #008f3d !important; box-shadow: 0 0 0 8px rgba(0,230,118,.58), 0 0 38px 15px rgba(0,230,118,1) !important; }
+  0%, 100% { background: #0B223A !important; outline-color: #315D7E !important; box-shadow: 0 0 0 5px rgba(15,45,79,.45), 0 0 24px 9px rgba(15,45,79,.95) !important; }
+  50% { background: #315D7E !important; outline-color: #0F2D4F !important; box-shadow: 0 0 0 8px rgba(15,45,79,.58), 0 0 38px 15px rgba(15,45,79,1) !important; }
 }
 @keyframes rack3-carga-verde {
-  0%, 100% { background-color: #00a843 !important; box-shadow: inset 0 0 0 999px rgba(0,230,118,.38), 0 0 18px 6px rgba(0,230,118,.8) !important; }
-  50% { background-color: #00e676 !important; box-shadow: inset 0 0 0 999px rgba(0,230,118,.68), 0 0 28px 11px rgba(0,230,118,1) !important; }
+  0%, 100% { background-color: #0B223A !important; box-shadow: inset 0 0 0 999px rgba(15,45,79,.38), 0 0 18px 6px rgba(15,45,79,.8) !important; }
+  50% { background-color: #315D7E !important; box-shadow: inset 0 0 0 999px rgba(15,45,79,.68), 0 0 28px 11px rgba(15,45,79,1) !important; }
 }
 
 /* VD AMS — camada de cor sobre toda a representação da posição sugerida.
@@ -6230,9 +6230,9 @@ html body button.rack3-position.rack3-position-suggested {
   position: relative !important;
   isolation: isolate !important;
   overflow: visible !important;
-  outline: 4px solid #00e676 !important;
+  outline: 4px solid #315D7E !important;
   outline-offset: 3px !important;
-  box-shadow: 0 0 0 5px rgba(0, 230, 118, .55), 0 0 26px 10px rgba(0, 230, 118, .9) !important;
+  box-shadow: 0 0 0 5px rgba(15, 45, 79, .55), 0 0 26px 10px rgba(15, 45, 79, .9) !important;
 }
 html body button.rack3-position.rack3-position-suggested::after {
   content: "" !important;
@@ -6241,24 +6241,24 @@ html body button.rack3-position.rack3-position-suggested::after {
   z-index: 20 !important;
   display: block !important;
   pointer-events: none !important;
-  background: #00e676 !important;
+  background: #315D7E !important;
   opacity: .48 !important;
   animation: rack3-overlay-verde 700ms steps(2, end) infinite !important;
-  outline: 3px solid #00e676 !important;
+  outline: 3px solid #315D7E !important;
   outline-offset: -3px !important;
-  box-shadow: inset 0 0 0 3px rgba(0, 120, 50, .9) !important;
+  box-shadow: inset 0 0 0 3px rgba(15, 45, 79, .9) !important;
 }
 html body button.rack3-position.rack3-position-suggested > .rack3-address,
 html body button.rack3-position.rack3-position-suggested > .rack3-physical-count {
   position: relative !important;
   z-index: 21 !important;
-  color: #064e3b !important;
+  color: #0F2D4F !important;
   font-weight: 950 !important;
   text-shadow: 0 0 3px #fff, 0 1px 2px #fff !important;
 }
 @keyframes rack3-overlay-verde {
-  0%, 100% { opacity: .52; background: #00c853; }
-  50% { opacity: .78; background: #00e676; }
+  0%, 100% { opacity: .52; background: #0F2D4F; }
+  50% { opacity: .78; background: #315D7E; }
 }
 
 /* Separação visual dos seis espaços físicos: 1–3 atrás, 4–6 na frente. */
@@ -6271,9 +6271,9 @@ html body button.rack3-position.rack3-position-suggested > .rack3-physical-count
   letter-spacing: .08em;
 }
 .rack-slot-depth-tag.rack-slot-back {
-  color: #1d5f9f;
+  color: #0F2D4F;
   background: rgba(219, 237, 255, .82);
-  border-color: rgba(59, 130, 246, .38);
+  border-color: rgba(15, 45, 79, .38);
 }
 .rack-slot-depth-tag.rack-slot-front {
   color: #9a5315;
@@ -6281,9 +6281,9 @@ html body button.rack3-position.rack3-position-suggested > .rack3-physical-count
   border-color: rgba(234, 138, 52, .42);
 }
 .rack-slot-number.rack-slot-back {
-  color: #174f87;
-  background: #dbeafe;
-  box-shadow: inset 0 0 0 1px rgba(59, 130, 246, .28);
+  color: #0F2D4F;
+  background: #D7E3EB;
+  box-shadow: inset 0 0 0 1px rgba(15, 45, 79, .28);
 }
 .rack-slot-number.rack-slot-front {
   color: #91440e;
@@ -6291,13 +6291,13 @@ html body button.rack3-position.rack3-position-suggested > .rack3-physical-count
   box-shadow: inset 0 0 0 1px rgba(234, 138, 52, .32);
 }
 .rack-slot-row.rack-slot-back {
-  border-left: 3px solid #60a5fa;
+  border-left: 3px solid #0F2D4F;
 }
 .rack-slot-row.rack-slot-front {
   border-left: 3px solid #fb923c;
 }
 .rack-position-stack-item.rack-slot-back .rack-position-stack-carton {
-  box-shadow: inset 4px 0 0 rgba(59, 130, 246, .9), 0 5px 12px rgba(23, 79, 135, .14);
+  box-shadow: inset 4px 0 0 rgba(15, 45, 79, .9), 0 5px 12px rgba(15, 45, 79, .14);
 }
 .rack-position-stack-item.rack-slot-front .rack-position-stack-carton {
   box-shadow: inset 4px 0 0 rgba(249, 115, 22, .92), 0 5px 12px rgba(145, 68, 14, .14);
@@ -7507,3 +7507,122 @@ button:not(:disabled):active,
 .vd-panel [class*="text-primary"] { color: #FF6A13 !important; }
 .vd-panel table thead { background: #E8EBEA !important; }
 .vd-panel table th { color: #0F2D4F !important; }
+
+
+/* VD AMS — aplicação final da identidade 60/30/10 em toda a interface. */
+:root {
+  --vd-cinza-cais: #E8EBEA;
+  --vd-azul-lago: #0F2D4F;
+  --vd-laranja-colete: #FF6A13;
+  --background: var(--vd-cinza-cais);
+  --foreground: var(--vd-azul-lago);
+  --primary: var(--vd-azul-lago);
+  --primary-foreground: #FFFFFF;
+  --ring: var(--vd-azul-lago);
+  --accent: #D7E3EB;
+  --accent-foreground: var(--vd-azul-lago);
+  --sidebar-primary: var(--vd-azul-lago);
+  --sidebar-ring: var(--vd-azul-lago);
+}
+.dark {
+  --primary: #6F9FC2;
+  --primary-foreground: #10283D;
+  --ring: #6F9FC2;
+  --accent: #29445B;
+  --accent-foreground: #DCEAF3;
+  --sidebar-primary: #6F9FC2;
+  --sidebar-ring: #6F9FC2;
+}
+
+/* Azul estrutural com presença: bordas, ícones e elementos de orientação. */
+.vd-topbar { border-bottom: 2px solid rgba(15,45,79,.28) !important; }
+.vd-page-heading { border-color: rgba(15,45,79,.24) !important; }
+.vd-page-heading > div > div { border-left-color: var(--vd-azul-lago) !important; }
+.vd-page-heading h1,
+.vd-dashboard-section-heading h3,
+.vd-panel h3,
+.vd-kpi p.font-mono { color: var(--vd-azul-lago) !important; }
+.vd-main-content .text-primary,
+.vd-main-content [class*="text-primary"] { color: var(--vd-azul-lago) !important; }
+.vd-main-content [class*="border-primary"] { border-color: var(--vd-azul-lago) !important; }
+.vd-main-content [class*="bg-primary/"] { background-color: rgba(15,45,79,.10) !important; }
+.vd-dashboard-hero { border: 2px solid rgba(15,45,79,.5) !important; border-left: 6px solid var(--vd-laranja-colete) !important; }
+.vd-kpi { border: 2px solid rgba(15,45,79,.24) !important; }
+.vd-kpi::before { width: 5px !important; background: var(--vd-azul-lago) !important; }
+.vd-kpi > div:first-child > span {
+  color: var(--vd-azul-lago) !important;
+  background: #D7E3EB !important;
+  border: 1px solid rgba(15,45,79,.24) !important;
+}
+.vd-progress-panel, .vd-panel {
+  border: 2px solid rgba(15,45,79,.20) !important;
+}
+.vd-progress-panel > div[role="progressbar"] > div {
+  background: var(--vd-azul-lago) !important;
+}
+.vd-panel table thead { background: #D7E3EB !important; }
+.vd-panel table th { color: var(--vd-azul-lago) !important; }
+
+/* Balões, avisos e superfícies flutuantes usam azul em vez de verde. */
+[role="tooltip"],
+[role="alert"],
+[data-sonner-toast],
+[data-radix-popper-content-wrapper] > [data-state],
+.vd-ai-note {
+  border-color: rgba(15,45,79,.34) !important;
+}
+[role="tooltip"],
+.vd-ai-note {
+  background: #D7E3EB !important;
+  color: var(--vd-azul-lago) !important;
+}
+
+/* A cor laranja permanece pontual: ação, seleção de atenção e pequenos sinais. */
+.vd-dashboard-actions button:hover,
+.vd-main-content button[class*="bg-primary"]:hover {
+  border-color: var(--vd-laranja-colete) !important;
+}
+.vd-dashboard-eyebrow,
+.vd-dashboard-actions button:first-child svg {
+  color: var(--vd-laranja-colete) !important;
+}
+
+/* Posições sugeridas: pulso azul forte, substituindo integralmente o verde. */
+html body .rack3-position.rack3-position-suggested,
+html body button.rack3-position.rack3-position-suggested {
+  background: rgba(15,45,79,.34) !important;
+  outline: 4px solid #0F2D4F !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 5px rgba(15,45,79,.24), 0 0 24px 8px rgba(15,45,79,.62) !important;
+  animation: rack3-destino-azul 850ms ease-in-out infinite !important;
+}
+html body button.rack3-position.rack3-position-suggested::after {
+  background: #0F2D4F !important;
+  outline-color: #0F2D4F !important;
+  box-shadow: inset 0 0 0 3px rgba(255,255,255,.34) !important;
+  animation: rack3-overlay-azul 850ms ease-in-out infinite !important;
+}
+html body button.rack3-position.rack3-position-suggested > .rack3-load,
+html body button.rack3-position.rack3-position-suggested > .rack3-open-space {
+  outline-color: #0F2D4F !important;
+  background-color: #0F2D4F !important;
+  box-shadow: inset 0 0 0 999px rgba(15,45,79,.48), 0 0 22px 8px rgba(15,45,79,.62) !important;
+  animation: rack3-carga-azul 850ms ease-in-out infinite !important;
+}
+html body button.rack3-position.rack3-position-suggested > .rack3-address,
+html body button.rack3-position.rack3-position-suggested > .rack3-physical-count {
+  color: #FFFFFF !important;
+  text-shadow: 0 1px 3px rgba(15,45,79,.8) !important;
+}
+@keyframes rack3-destino-azul {
+  0%, 100% { background: rgba(15,45,79,.28) !important; outline-color: #0F2D4F !important; box-shadow: 0 0 0 4px rgba(15,45,79,.18), 0 0 14px 4px rgba(15,45,79,.48) !important; }
+  50% { background: rgba(15,45,79,.58) !important; outline-color: #315D7E !important; box-shadow: 0 0 0 7px rgba(15,45,79,.28), 0 0 30px 12px rgba(15,45,79,.72) !important; }
+}
+@keyframes rack3-carga-azul {
+  0%, 100% { background-color: #0B223A !important; box-shadow: inset 0 0 0 999px rgba(15,45,79,.38), 0 0 18px 6px rgba(15,45,79,.55) !important; }
+  50% { background-color: #315D7E !important; box-shadow: inset 0 0 0 999px rgba(15,45,79,.60), 0 0 28px 11px rgba(15,45,79,.75) !important; }
+}
+@keyframes rack3-overlay-azul {
+  0%, 100% { opacity: .48; background: #0F2D4F; }
+  50% { opacity: .72; background: #315D7E; }
+}
