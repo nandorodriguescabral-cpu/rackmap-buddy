@@ -7626,3 +7626,33 @@ html body button.rack3-position.rack3-position-suggested > .rack3-physical-count
   0%, 100% { opacity: .48; background: #0F2D4F; }
   50% { opacity: .72; background: #315D7E; }
 }
+
+
+/* Correção direta da paleta: os utilitários success ainda apontavam para verde. */
+:root {
+  --success: #0F2D4F;
+  --success-foreground: #FFFFFF;
+}
+.dark {
+  --success: #6F9FC2;
+  --success-foreground: #10283D;
+}
+
+/* Laranja Colete: reservado à ação prioritária da sugestão FEFO. */
+.catalog-product-card .fefo-suggestion {
+  border-left: 4px solid #FF6A13 !important;
+  background: rgba(255,106,19,.075) !important;
+}
+.catalog-product-card .fefo-suggestion .fefo-eyebrow {
+  color: #D94F00 !important;
+}
+.catalog-product-card .fefo-action {
+  border: 1px solid #FF6A13 !important;
+  background: #FF6A13 !important;
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+}
+.catalog-product-card .fefo-action:hover {
+  background: #E95B08 !important;
+  border-color: #E95B08 !important;
+}
