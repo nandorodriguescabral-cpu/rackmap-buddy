@@ -240,12 +240,12 @@ function Painel() {
 
       <div className="vd-dashboard-hero flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-[25px] font-semibold tracking-[-0.04em] text-white sm:text-[32px]">
+          <div className="vd-dashboard-welcome"><span className="vd-dashboard-eyebrow">VISÃO GERAL · OPERAÇÃO</span><h2 className="text-[25px] font-semibold tracking-[-0.04em] text-white sm:text-[32px]">
             Olá{primeiroNome ? `, ${primeiroNome}` : ""}!
           </h2>
-          <p className="mt-1 text-sm text-white/65">Central gerencial de estoque, endereçamento, caixas, validade e movimentações.</p>
+          <p className="mt-1 text-sm text-white/65">Central gerencial de estoque, endereçamento, caixas, validade e movimentações.</p></div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="vd-dashboard-actions flex items-center gap-3">
         <Button
           variant="outline"
           size="sm"
@@ -283,23 +283,8 @@ function Painel() {
         </div>
       </div>
 
-      <section className="vd-progress-panel mt-5 rounded-2xl border border-border/80 bg-card p-5 shadow-[0_12px_36px_rgba(15,35,65,0.045)] sm:p-7">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Acompanhamento do estoque</p>
-            <h3 className="mt-1 text-base font-semibold tracking-tight">Endereçamento dos produtos em estoque</h3>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {fmt(s.emEstoqueEnderecados)} de {fmt(totalAcompanhado)} produtos acompanhados já possuem endereço.
-            </p>
-          </div>
-          <p className="font-mono text-2xl font-bold tracking-tight text-primary sm:text-3xl">{fmtPct(percentualAcompanhado)}</p>
-        </div>
-        <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Percentual de produtos em estoque endereçados" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0, Math.min(100, percentualAcompanhado))}>
-          <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${Math.max(0, Math.min(100, percentualAcompanhado))}%` }} />
-        </div>
-      </section>
-
-      <div className="mt-4 grid grid-cols-2 gap-3 lg:gap-4 xl:grid-cols-4">
+      <div className="vd-dashboard-overview">
+      <div className="vd-kpi-grid grid grid-cols-2 gap-3 lg:gap-4 xl:grid-cols-4">
         <Kpi
           icone={Package}
           tom="primary"
@@ -328,6 +313,24 @@ function Painel() {
           rotulo="Validade Crítica"
           nota={`${fmt(caixas.vencidos)} vencidas • ${fmt(caixas.criticos)} em até 3 meses`}
         />
+      </div>
+
+      <section className="vd-progress-panel rounded-2xl border border-border/80 bg-card p-5 shadow-[0_12px_36px_rgba(15,35,65,0.045)] sm:p-7">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Acompanhamento do estoque</p>
+            <h3 className="mt-1 text-base font-semibold tracking-tight">Endereçamento dos produtos em estoque</h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {fmt(s.emEstoqueEnderecados)} de {fmt(totalAcompanhado)} produtos acompanhados já possuem endereço.
+            </p>
+          </div>
+          <p className="font-mono text-2xl font-bold tracking-tight text-primary sm:text-3xl">{fmtPct(percentualAcompanhado)}</p>
+        </div>
+        <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Percentual de produtos em estoque endereçados" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0, Math.min(100, percentualAcompanhado))}>
+          <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${Math.max(0, Math.min(100, percentualAcompanhado))}%` }} />
+        </div>
+      </section>
+
       </div>
 
       <DashboardGerencial materiais={materiais} espacosCaixa={espacosCaixa} movimentacoes={movimentacoes} importacoes={importacoes} carregando={carregandoGerencial} fmt={fmt} />
@@ -536,8 +539,8 @@ function DashboardGerencial({ materiais, espacosCaixa, movimentacoes, importacoe
   },[importacoes]);
   const totalUnidades = produtos.reduce((n,p)=>n+p.caixas*(p.unPorCaixa??0),0);
   const hora = (d:string) => new Date(d).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
-  return <div className="mt-5 space-y-4">
-    <div className="flex items-end justify-between gap-2"><div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Visão gerencial</p><h3 className="text-lg font-bold">Indicadores detalhados da operação</h3><p className="text-xs text-muted-foreground">Dados atuais e eventos registrados no sistema.</p></div>{carregando&&<span className="text-xs text-muted-foreground">Atualizando…</span>}</div>
+  return <div className="vd-dashboard-gerencial mt-6 space-y-4">
+    <div className="vd-dashboard-section-heading flex items-end justify-between gap-2"><div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Visão gerencial</p><h3 className="text-lg font-bold">Indicadores detalhados da operação</h3><p className="text-xs text-muted-foreground">Dados atuais e eventos registrados no sistema.</p></div>{carregando&&<span className="text-xs text-muted-foreground">Atualizando…</span>}</div>
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
       <Kpi icone={ArrowLeftRight} tom="primary" valor={movimentacoes.length} rotulo="Eventos no histórico" nota="Até 250 registros recentes" onClick={abrirHistorico}/>
       <Kpi icone={Boxes} tom="success" valor={caixasAtuais.length} rotulo="Caixas ocupadas" nota="Posições atualmente com produto" onClick={abrirCaixas}/>
