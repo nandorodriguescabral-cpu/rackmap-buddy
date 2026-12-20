@@ -789,10 +789,10 @@ function Pesquisa() {
                       )}
 
                       {sugestaoFefo && (
-                        <div className="mt-1 min-w-0 border-l-2 border-success/50 bg-success/[0.035] px-2.5 py-2">
+                        <div className="fefo-suggestion mt-1 min-w-0 border-l-2 border-success/50 bg-success/[0.035] px-2.5 py-2">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="min-w-0">
-                              <p className="text-[9px] font-extrabold uppercase tracking-[0.13em] text-success">Sugestão de retirada · FEFO + facilidade</p>
+                              <p className="fefo-eyebrow text-[9px] font-extrabold uppercase tracking-[0.13em] text-success">Sugestão de retirada · FEFO + facilidade</p>
                               <p className="mt-1 text-sm font-extrabold tracking-tight text-foreground">
                                 RACK {String(sugestaoFefo.rack).replace(/^RACK\s*/i, "").padStart(1, "0")} - LINHA {sugestaoFefo.linha} - COLUNA {String(sugestaoFefo.coluna).toUpperCase()}
                               </p>
@@ -801,7 +801,7 @@ function Pesquisa() {
                             </div>
                             <button
                               onClick={() => navigate({ to: "/caixas-fechadas", search: { endereco: sugestaoFefo.endereco, sku: r.codigo, edicao: true } })}
-                              className="mt-2 inline-flex min-h-9 items-center justify-center border border-success/35 bg-success/5 px-3.5 py-2 text-xs font-bold text-success transition-colors hover:bg-success/10"
+                              className="fefo-action mt-2 inline-flex min-h-9 items-center justify-center border border-success/35 bg-success/5 px-3.5 py-2 text-xs font-bold text-success transition-colors hover:bg-success/10"
                             >
                               Abrir posição
                             </button>
