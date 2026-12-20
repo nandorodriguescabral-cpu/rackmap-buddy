@@ -7417,64 +7417,33 @@ button:not(:disabled):active,
 
 
 
-/* VD AMS — atmosfera animada de fundo: profundidade sutil, sem competir com a operação. */
+/* VD AMS — vídeo de fundo cinematográfico. Mantém a interface acima da mídia. */
 .vd-app-shell {
   position: relative;
   isolation: isolate;
-  background-color: transparent !important;
+  background: transparent !important;
 }
-.vd-app-shell::before,
-.vd-app-shell::after {
-  content: "";
+.vd-background-video {
   position: fixed;
-  inset: -12%;
-  z-index: -1;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
   pointer-events: none;
+  opacity: .82;
+  filter: brightness(.72) saturate(.86);
 }
 .vd-app-shell::before {
-  background:
-    radial-gradient(ellipse at 14% 18%, rgba(69, 139, 210, .13), transparent 34%),
-    radial-gradient(ellipse at 82% 24%, rgba(106, 170, 220, .12), transparent 32%),
-    radial-gradient(ellipse at 68% 88%, rgba(43, 105, 169, .10), transparent 38%),
-    linear-gradient(135deg, #edf3f9 0%, #f7f9fc 48%, #eaf1f8 100%);
-  background-size: 140% 140%;
-  animation: vd-atmosphere-drift 34s ease-in-out infinite alternate;
-  will-change: background-position;
-}
-.vd-app-shell::after {
+  content: "";
+  position: fixed;
   inset: 0;
-  opacity: .22;
-  background-image:
-    linear-gradient(rgba(70, 111, 153, .045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(70, 111, 153, .045) 1px, transparent 1px);
-  background-size: 46px 46px;
-  mask-image: linear-gradient(135deg, rgba(0,0,0,.55), transparent 72%);
-}
-.dark .vd-app-shell::before {
-  background:
-    radial-gradient(ellipse at 14% 18%, rgba(42, 111, 181, .24), transparent 34%),
-    radial-gradient(ellipse at 82% 24%, rgba(69, 135, 196, .18), transparent 32%),
-    radial-gradient(ellipse at 68% 88%, rgba(28, 79, 137, .2), transparent 38%),
-    linear-gradient(135deg, #101d2c 0%, #172638 48%, #101d2b 100%);
-}
-.dark .vd-app-shell::after {
-  opacity: .16;
-  background-image:
-    linear-gradient(rgba(150, 190, 226, .07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(150, 190, 226, .07) 1px, transparent 1px);
-}
-@keyframes vd-atmosphere-drift {
-  0% { background-position: 0% 0%; }
-  50% { background-position: 55% 35%; }
-  100% { background-position: 100% 70%; }
-}
-@media (max-width: 640px) {
-  .vd-app-shell::before {
-    animation-duration: 48s;
-    background-size: 180% 180%;
-  }
-  .vd-app-shell::after { opacity: .12; background-size: 56px 56px; }
+  z-index: -1;
+  pointer-events: none;
+  background: rgba(5, 12, 22, .32);
 }
 @media (prefers-reduced-motion: reduce) {
-  .vd-app-shell::before { animation: none !important; }
+  .vd-background-video { display: none; }
+  .vd-app-shell::before { background: #111c2a; }
 }
