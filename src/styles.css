@@ -7026,3 +7026,149 @@ html body .rack-position-dialog .rack-position-zoom .rack-position-stack-carton 
     transition: none !important;
   }
 }
+
+
+/* VD AMS — direção visual profissional baseada no Taste Skill.
+   Camada exclusivamente visual: preserva componentes, eventos e regras operacionais. */
+.vd-topbar {
+  background: var(--card) !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  border-bottom-color: color-mix(in oklab, var(--foreground) 10%, transparent) !important;
+}
+.vd-sidebar {
+  background: var(--card) !important;
+  box-shadow: none !important;
+  border-right-color: color-mix(in oklab, var(--foreground) 10%, transparent) !important;
+}
+.vd-sidebar .vd-nav-link {
+  min-height: 42px;
+  border-radius: 8px !important;
+  transition: background-color 180ms ease, color 180ms ease !important;
+}
+.vd-sidebar .vd-nav-link:hover {
+  transform: none !important;
+}
+.vd-sidebar .vd-nav-link[aria-current="page"] {
+  background: color-mix(in oklab, var(--primary) 9%, transparent) !important;
+  box-shadow: inset 2px 0 0 var(--primary) !important;
+}
+.vd-main-content {
+  max-width: 1560px !important;
+}
+.vd-dashboard-hero {
+  min-height: 142px !important;
+  padding: 26px 28px !important;
+  border: 1px solid color-mix(in oklab, var(--foreground) 10%, transparent) !important;
+  border-left: 3px solid var(--primary) !important;
+  border-radius: 12px !important;
+  background: var(--card) !important;
+  box-shadow: none !important;
+  color: var(--foreground) !important;
+}
+.vd-dashboard-hero::before,
+.vd-dashboard-hero::after {
+  content: none !important;
+  display: none !important;
+}
+.vd-dashboard-hero h2 {
+  color: var(--foreground) !important;
+  font-size: clamp(25px, 2.2vw, 32px) !important;
+  font-weight: 650 !important;
+  letter-spacing: -.045em !important;
+}
+.vd-dashboard-hero p {
+  color: var(--muted-foreground) !important;
+}
+.vd-dashboard-hero button {
+  color: var(--foreground) !important;
+  background: var(--background) !important;
+  border-color: var(--border) !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+.vd-dashboard-hero button:hover {
+  background: var(--muted) !important;
+}
+.vd-progress-panel,
+.vd-panel,
+.vd-kpi {
+  border: 1px solid color-mix(in oklab, var(--foreground) 11%, transparent) !important;
+  border-radius: 12px !important;
+  background: var(--card) !important;
+  box-shadow: none !important;
+}
+.vd-progress-panel {
+  padding: 22px 24px !important;
+}
+.vd-progress-panel::after {
+  content: none !important;
+}
+.vd-panel {
+  padding: 20px 21px !important;
+}
+.vd-panel h3 {
+  font-size: 14px !important;
+  font-weight: 650 !important;
+  letter-spacing: -.02em !important;
+}
+.vd-kpi {
+  min-height: 124px !important;
+  padding: 17px 18px !important;
+  transition: border-color 180ms ease, background-color 180ms ease !important;
+}
+.vd-kpi:hover {
+  transform: none !important;
+  border-color: color-mix(in oklab, var(--primary) 38%, var(--border)) !important;
+  box-shadow: none !important;
+}
+.vd-kpi p.font-mono {
+  font-size: clamp(24px, 2vw, 30px) !important;
+  line-height: 1.15 !important;
+}
+.vd-kpi p.line-clamp-2 {
+  font-size: 11px !important;
+  line-height: 1.45 !important;
+}
+.vd-panel table thead {
+  background: var(--muted) !important;
+}
+.vd-panel table tbody tr {
+  border-color: color-mix(in oklab, var(--foreground) 9%, transparent) !important;
+}
+.vd-panel table tbody tr:hover {
+  background: color-mix(in oklab, var(--primary) 4%, transparent) !important;
+}
+.vd-panel button {
+  box-shadow: none !important;
+}
+@media (max-width: 640px) {
+  .vd-dashboard-hero {
+    min-height: 0 !important;
+    padding: 18px 16px !important;
+    border-radius: 10px !important;
+  }
+  .vd-dashboard-hero > div {
+    min-width: 0;
+  }
+  .vd-dashboard-hero > div:last-child {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .vd-progress-panel {
+    padding: 17px !important;
+  }
+  .vd-panel {
+    padding: 16px !important;
+  }
+  .vd-kpi {
+    min-height: 116px !important;
+    padding: 14px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vd-sidebar .vd-nav-link,
+  .vd-kpi {
+    transition: none !important;
+  }
+}
