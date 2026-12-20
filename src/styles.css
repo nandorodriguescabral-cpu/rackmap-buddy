@@ -7447,3 +7447,146 @@ button:not(:disabled):active,
   .vd-background-video { display: none; }
   .vd-app-shell::before { background: #111c2a; }
 }
+
+
+/* VD AMS — etapa 1: navegação estável, com expansão acionada pelo usuário.
+   Mantém a estrutura atual e evita abrir a barra apenas ao passar o mouse. */
+.vd-sidebar {
+  width: 76px !important;
+  flex: 0 0 76px !important;
+  overflow: visible !important;
+  background: color-mix(in oklab, var(--card) 86%, transparent) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  backdrop-filter: blur(18px) saturate(1.15);
+  transition:
+    width 360ms cubic-bezier(.22, 1, .36, 1),
+    flex-basis 360ms cubic-bezier(.22, 1, .36, 1),
+    background-color 220ms ease,
+    border-color 220ms ease !important;
+  will-change: width, flex-basis;
+}
+.vd-sidebar.is-expanded {
+  width: 248px !important;
+  flex-basis: 248px !important;
+}
+.vd-rail-brand {
+  justify-content: center;
+  min-width: 0;
+  overflow: visible;
+}
+.vd-rail-brand > span,
+.vd-rail-caption span,
+.vd-sidebar .vd-nav-link .vd-nav-label,
+.vd-sidebar .vd-nav-link > span:last-child:not(.vd-nav-label),
+.vd-rail-footer > div > div,
+.vd-rail-footer > div > button {
+  display: block !important;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 180ms ease,
+    visibility 180ms ease,
+    transform 260ms cubic-bezier(.22, 1, .36, 1) !important;
+}
+.vd-sidebar.is-expanded .vd-rail-brand > span,
+.vd-sidebar.is-expanded .vd-rail-caption span,
+.vd-sidebar.is-expanded .vd-nav-link .vd-nav-label,
+.vd-sidebar.is-expanded .vd-nav-link > span:last-child:not(.vd-nav-label),
+.vd-sidebar.is-expanded .vd-rail-footer > div > div,
+.vd-sidebar.is-expanded .vd-rail-footer > div > button {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.vd-rail-brand > span,
+.vd-sidebar .vd-nav-link .vd-nav-label,
+.vd-rail-footer > div > div {
+  transform: translateX(-5px);
+}
+.vd-sidebar.is-expanded .vd-rail-brand > span,
+.vd-sidebar.is-expanded .vd-nav-link .vd-nav-label,
+.vd-sidebar.is-expanded .vd-rail-footer > div > div {
+  transform: translateX(0);
+}
+.vd-rail-brand button {
+  opacity: .72 !important;
+  right: -12px;
+  transition:
+    opacity 160ms ease,
+    color 160ms ease,
+    background-color 160ms ease,
+    transform 220ms cubic-bezier(.22, 1, .36, 1) !important;
+}
+.vd-rail-brand button:hover {
+  opacity: 1 !important;
+  transform: scale(1.06);
+}
+.vd-sidebar:not(.is-expanded) .vd-rail-brand {
+  justify-content: center;
+  padding-inline: 0;
+}
+.vd-sidebar:not(.is-expanded) .vd-rail-brand img {
+  width: 36px;
+  height: 36px;
+}
+.vd-sidebar:not(.is-expanded) .vd-rail-caption {
+  padding-inline: 0;
+}
+.vd-sidebar .vd-nav-link {
+  min-height: 44px !important;
+  margin-inline: 1px;
+  border-radius: 11px !important;
+  gap: 13px;
+  transition:
+    background-color 170ms ease,
+    color 170ms ease,
+    box-shadow 220ms cubic-bezier(.22, 1, .36, 1) !important;
+}
+.vd-sidebar:not(.is-expanded) .vd-nav-link {
+  justify-content: center !important;
+  padding-inline: 0 !important;
+}
+.vd-sidebar .vd-nav-link > svg {
+  transition: color 170ms ease, transform 220ms cubic-bezier(.22, 1, .36, 1) !important;
+}
+.vd-sidebar .vd-nav-link:hover > svg {
+  transform: translateY(-1px);
+}
+.vd-sidebar .vd-nav-link[aria-current="page"] {
+  background: color-mix(in oklab, var(--primary) 12%, transparent) !important;
+  box-shadow: inset 3px 0 0 var(--primary) !important;
+}
+.vd-sidebar:not(.is-expanded) .vd-nav-link[aria-current="page"] {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary) 20%, transparent) !important;
+}
+.vd-sidebar:not(.is-expanded) .vd-rail-footer > div {
+  justify-content: center;
+}
+.vd-sidebar:not(.is-expanded) .vd-rail-footer > div > span {
+  margin-inline: auto;
+}
+.vd-topbar {
+  background: color-mix(in oklab, var(--card) 82%, transparent) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.12);
+  backdrop-filter: blur(18px) saturate(1.12);
+  border-bottom-color: color-mix(in oklab, var(--foreground) 9%, transparent) !important;
+  transition: background-color 220ms ease, border-color 220ms ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vd-sidebar,
+  .vd-rail-brand > span,
+  .vd-rail-caption span,
+  .vd-sidebar .vd-nav-link .vd-nav-label,
+  .vd-sidebar .vd-nav-link > span:last-child:not(.vd-nav-label),
+  .vd-rail-footer > div > div,
+  .vd-rail-footer > div > button,
+  .vd-rail-brand button,
+  .vd-sidebar .vd-nav-link,
+  .vd-sidebar .vd-nav-link > svg,
+  .vd-topbar {
+    transition: none !important;
+    transform: none !important;
+  }
+  .vd-sidebar { will-change: auto; }
+}
